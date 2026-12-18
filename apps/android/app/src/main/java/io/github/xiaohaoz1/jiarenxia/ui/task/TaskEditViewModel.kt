@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.xiaohaoz1.jiarenxia.core.model.FamilyTask
 import io.github.xiaohaoz1.jiarenxia.core.model.MoneyText
+import io.github.xiaohaoz1.jiarenxia.core.model.SharedTaskText
 import io.github.xiaohaoz1.jiarenxia.core.model.TASK_OFFSETS
 import io.github.xiaohaoz1.jiarenxia.core.model.TaskKind
 import io.github.xiaohaoz1.jiarenxia.core.model.TaskRepeat
@@ -30,6 +31,9 @@ typealias TaskPersonOption = io.github.xiaohaoz1.jiarenxia.domain.PersonPickItem
 
 /** 重复事项「标记已办」确认框：这一期日期与办完后的下一期日期。 */
 data class DoneConfirm(val current: LocalDate, val next: LocalDate)
+
+/** 转发事项在确认前可回看原消息，并标出使用今天兜底的日期。 */
+data class SharedTaskSource(val text: String, val needsDateReview: Boolean)
 
 data class TaskEditUiState(
     val taskId: String? = null,
@@ -61,7 +65,8 @@ data class TaskEditUiState(
     val saving: Boolean = false,
     val error: String? = null,
     val saved: Boolean = false,
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    val sharedSource: SharedTaskSource? = null
 ) {
     val templateHint: String get() = TaskTemplates.of(kind).hint
     /** 「标记已办」入口：仅已有且未办完的事项显示。 */
@@ -91,7 +96,23 @@ class TaskEditViewModel @Inject constructor(
         val pregnancyId = savedState.get<String>("pregnancyId")
             ?.takeIf { it.isNotEmpty() }
         // 文本分享预填（微信等 → 记为家事）
-        val shared = savedState.get<String>("shared")?.takeIf { it.isNotEmpty() }
+        val shared = savedState.get<String>("shared")?.trim()?.takeIf { it.isNotEmpty() }
+        val parsed = shared?.takeIf { taskId == null }?.let {
+            SharedTaskText.parse(it, LocalDate.now())
+        }
+        if (shared != null && parsed != null) {
+            val template = TaskTemplates.of(TaskKind.CUSTOM)
+            _ui.value = TaskEditUiState(
+                title = parsed.title,
+                titleEdited = true,
+                anchorDate = parsed.anchorDate,
+                repeat = template.repeat,
+                offsets = template.offsets,
+                remindMinutes = parsed.remindMinutes,
+                note = parsed.note.orEmpty(),
+                sharedSource = SharedTaskSource(shared, needsDateReview = !parsed.foundDate)
+            )
+        }
         viewModelScope.launch {
             val overview = observeOverview().first()
             val options = io.github.xiaohaoz1.jiarenxia.domain.PersonPickList
@@ -124,10 +145,10 @@ class TaskEditViewModel @Inject constructor(
                     else kindName?.let { runCatching { TaskKind.valueOf(it) }.getOrNull() }
                         ?: TaskKind.CUSTOM
                 val tpl = TaskTemplates.of(kind)
-                // 分享文本：标题/备注/建议日期预填，titleEdited 置位防模板覆盖
-                val parsed = shared?.let {
-                    io.github.xiaohaoz1.jiarenxia.core.model.SharedTaskText.parse(
-                        it, LocalDate.now())
+                if (parsed != null) {
+                    // 先显示预填内容；加载关联人期间保留用户已经改过的字段。
+                    _ui.value = _ui.value.copy(persons = options)
+                    return@launch
                 }
                 val prenatalTitle = if (isPrenatal) {
                     val po = personId?.let { overview?.byId?.get(it) }
@@ -142,14 +163,10 @@ class TaskEditViewModel @Inject constructor(
                     kind = kind,
                     personId = personId,
                     pregnancyId = pregnancyId,
-                    title = parsed?.title ?: prenatalTitle
-                        ?: defaultTitle(kind, personId, overview),
-                    titleEdited = parsed != null || isPrenatal,
-                    anchorDate = parsed?.anchorDate ?: LocalDate.now(),
+                    title = prenatalTitle ?: defaultTitle(kind, personId, overview),
+                    titleEdited = isPrenatal,
                     repeat = if (isPrenatal) TaskRepeat.NONE else tpl.repeat,
                     offsets = if (isPrenatal) setOf(1, 0) else tpl.offsets,
-                    remindMinutes = parsed?.remindMinutes,
-                    note = parsed?.note ?: "",
                     persons = options
                 )
             }
@@ -193,7 +210,11 @@ class TaskEditViewModel @Inject constructor(
     }
 
     fun setDate(d: LocalDate) {
-        _ui.value = _ui.value.copy(anchorDate = d)
+        val st = _ui.value
+        _ui.value = st.copy(
+            anchorDate = d,
+            sharedSource = st.sharedSource?.copy(needsDateReview = false)
+        )
     }
 
     fun setRepeat(r: TaskRepeat) {

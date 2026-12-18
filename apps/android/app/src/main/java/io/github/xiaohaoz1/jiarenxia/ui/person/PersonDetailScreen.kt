@@ -101,6 +101,9 @@ import io.github.xiaohaoz1.jiarenxia.domain.ask.AskText
 import io.github.xiaohaoz1.jiarenxia.ui.common.AskDialog
 import io.github.xiaohaoz1.jiarenxia.ui.common.CommonChildrenDialog
 import io.github.xiaohaoz1.jiarenxia.ui.common.ConfirmDialog
+import io.github.xiaohaoz1.jiarenxia.ui.common.rememberNotificationPermissionRequester
+import io.github.xiaohaoz1.jiarenxia.data.ContactIntervals
+import io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule
 import io.github.xiaohaoz1.jiarenxia.ui.common.PostCallPromptEffect
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.BirthdayMath
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarFormat
@@ -153,19 +156,43 @@ fun PersonDetailScreen(
     onOpenMedEdit: (String?) -> Unit = {},
     /** 「给医生看」页。 */
     onOpenMedDoctor: () -> Unit = {},
+    /** 创建第一位家人后，可直接设每周联系提醒。 */
+    offerContactReminder: Boolean = false,
     viewModel: PersonDetailViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val contactPermission = rememberNotificationPermissionRequester(
+        "开启通知后，到了联系家人的日子，家人侠会提醒你。"
+    )
+    val setContactPlan: (Int?) -> Unit = { days ->
+        viewModel.setContactPlan(days) {
+            if (days != null) {
+                contactPermission.request {
+                    val enabled = androidx.core.app.NotificationManagerCompat
+                        .from(context).areNotificationsEnabled()
+                    scope.launch {
+                        snackbar.showSnackbar(
+                            if (enabled) "联系提醒已保存"
+                            else "联系提醒已保存，开启系统通知后才能收到"
+                        )
+                    }
+                }
+            }
+        }
+    }
+    var showContactOffer by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf(offerContactReminder)
+    }
     // 打完电话回来的“联系上了吗”提示（10 分钟窗口；含要问的事划掉区）
     PostCallPromptEffect(viewModel.postCall, viewModel::logCallContact)
-    val context = LocalContext.current
     // 拨号前「打给…之前」待确认（该人有要问的事时先弹框）
     var preCall by remember {
         mutableStateOf<io.github.xiaohaoz1.jiarenxia.ui.common
             .PreCallRequest?>(null)
     }
-    val scope = rememberCoroutineScope()
     // 「按时吃提醒」系统状态提示：每次回到前台重算（授权/通知设置返回后生效）
     var medHint by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(medOnTimeHint(context))
@@ -268,7 +295,7 @@ fun PersonDetailScreen(
         onConfirmCommonChildren = { viewModel.confirmCommonChildren() },
         onDismissCommonChildren = { viewModel.dismissCommonChildren() },
         onParentCompletion = viewModel::askParentCompletion,
-        onSetContactPlan = viewModel::setContactPlan,
+        onSetContactPlan = setContactPlan,
         onLogContact = viewModel::logContact,
         onDeleteContactLog = viewModel::deleteContactLog,
         onAddFact = viewModel::addFact,
@@ -281,11 +308,37 @@ fun PersonDetailScreen(
         onRemoveRelation = viewModel::removeRelationship
     )
 
+    val contactPerson = st.detail?.person
+    if (showContactOffer && contactPerson != null &&
+        ContactSchedule.eligible(contactPerson) && st.contactPlanDays == null
+    ) {
+        FirstContactReminderDialog(
+            name = contactPerson.name,
+            onEnable = {
+                showContactOffer = false
+                setContactPlan(ContactIntervals.WEEK)
+            },
+            onDismiss = { showContactOffer = false }
+        )
+    }
+
     // 拨号前「打给…之前」：有要问的事时先确认再拨
     preCall?.let { req ->
         io.github.xiaohaoz1.jiarenxia.ui.common.PreCallQuestionsDialog(
             request = req, onDismiss = { preCall = null })
     }
+}
+
+/** 首次添加家人后的可选联系提醒。 */
+@Composable
+internal fun FirstContactReminderDialog(name: String, onEnable: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { DialogTitle("每周提醒你联系" + name + "？") },
+        text = { Text("到日子提醒你。每次记下联系，下一次就从那天算。") },
+        confirmButton = { TextButton(onClick = onEnable) { Text("每周提醒我") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("稍后再说") } }
+    )
 }
 
 /**
@@ -1121,7 +1174,7 @@ fun PersonDetailContent(
                         // 联系周期
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "联系周期",
+                            "多久提醒你联系一次",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1142,6 +1195,15 @@ fun PersonDetailContent(
                                     label = { Text(label) }
                                 )
                             }
+                        }
+                        st.nextContactDate?.let { date ->
+                            val status = if (date <= today) "已经到了该联系的日子"
+                                else "下次该联系 · " + date.monthValue + "月" + date.dayOfMonth + "日"
+                            Text(
+                                status,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                         // 最近 5 条记录（可删除）
                         st.contactLogs.take(5).forEach { log ->

@@ -8,8 +8,11 @@ import { ROOT, shot } from "./helpers";
 
 test("公共页面与导航", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /记住该惦记的事/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /记得联系家人/, level: 1 })).toBeVisible();
   await shot(page, testInfo, "home");
+  await page.getByRole("link", { name: "看看怎么转发" }).click();
+  await expect(page).toHaveURL(/\/help#share-task$/);
+  await expect(page.getByRole("heading", { name: "把微信消息记成家事" })).toBeInViewport();
 
   for (const [path, heading] of [
     ["/download", "下载"],
@@ -65,8 +68,8 @@ test("桌面导航不显示折叠按钮", async ({ page, isMobile }) => {
   await expect(page.getByRole("button", { name: "展开菜单" })).toBeHidden();
 });
 
-test("首页关系图可切换分支并查看人物称谓", async ({ page }, testInfo) => {
-  await page.goto("/");
+test("帮助页关系图可切换分支并查看人物称谓", async ({ page }, testInfo) => {
+  await page.goto("/help#family-graph-demo");
   const demo = page.locator(".family-demo");
 
   const maternal = demo.getByRole("tab", { name: "母系", exact: true });
@@ -287,8 +290,12 @@ test("首页大标题两行各自单行不折行", async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
     const counts = await page
-      .locator(".hero-copy h1 .h1-line")
-      .evaluateAll((els) => els.map((el) => el.getClientRects().length));
+      .locator("#family-home-title .h1-line")
+      .evaluateAll((els) => els.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+      }));
     expect(counts).toEqual([1, 1]);
   }
 });

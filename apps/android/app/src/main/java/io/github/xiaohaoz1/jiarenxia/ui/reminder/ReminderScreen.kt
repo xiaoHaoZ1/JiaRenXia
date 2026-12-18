@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LocalFlorist
@@ -87,6 +89,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -148,6 +151,7 @@ fun ReminderScreen(
     onOpenPerson: (String) -> Unit,
     onOpenTask: (String) -> Unit = {},
     onNewTask: (String) -> Unit = {},
+    onRecordMessage: (String) -> Unit = {},
     /** 顶栏「提醒」按钮：四类提醒的开关与时刻（2026-10-09 从「我的」搬来）。 */
     onReminderSettings: () -> Unit = {},
     /** 上坟节日行点击：跳上坟提醒设置页。 */
@@ -198,6 +202,16 @@ fun ReminderScreen(
         TemplatePickerDialog(
             onPick = { templatePickerOpen = false; onNewTask(it.name) },
             onDismiss = { templatePickerOpen = false }
+        )
+    }
+    var pasteOpen by rememberSaveable { mutableStateOf(false) }
+    if (pasteOpen) {
+        PasteTaskMessageDialog(
+            onReview = { text ->
+                pasteOpen = false
+                onRecordMessage(text)
+            },
+            onDismiss = { pasteOpen = false }
         )
     }
 
@@ -280,6 +294,7 @@ fun ReminderScreen(
                 subtitle = reminderSubtitle(st),
                 onExport = { exportRangeOpen = true },
                 onReminderSettings = onReminderSettings,
+                onRecordMessage = { pasteOpen = true },
                 onNewTask = if (jiashu) {
                     { templatePickerOpen = true }
                 } else null
@@ -295,18 +310,24 @@ fun ReminderScreen(
                         )
                     },
                     onLogContact = viewModel::logContactNow,
-                    onPersonDial = { person, label, number ->
+                    onPersonDial = { personId, label, number ->
                         scope.launch {
                             val req = io.github.xiaohaoz1.jiarenxia.ui.common
                                 .preCallRequest(
                                     questionsFor = viewModel::callQuestionsFor,
-                                    personId = person.id, label = label
+                                    personId = personId, label = label
                                 ) { once ->
-                                    viewModel.onDialMade(person, label, once)
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_DIAL,
-                                            Uri.parse("tel:" + number))
-                                    )
+                                    try {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_DIAL,
+                                                Uri.fromParts("tel", number, null))
+                                        )
+                                        viewModel.onDialMade(personId, label, once)
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("这台设备没有可用的拨号应用")
+                                        }
+                                    }
                                 }
                             if (req != null) preCall = req
                         }
@@ -353,6 +374,59 @@ fun ReminderScreen(
 }
 
 @Composable
+private fun PasteTaskMessageDialog(onReview: (String) -> Unit, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        PasteTaskMessageContent(onReview, onDismiss)
+    }
+}
+
+/** 用户主动粘贴微信等应用里的消息后，交给家事表单预填。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PasteTaskMessageContent(onReview: (String) -> Unit, onDismiss: () -> Unit) {
+    var message by rememberSaveable { mutableStateOf("") }
+    var tooLong by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        tonalElevation = 6.dp
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+            DialogTitle("粘贴消息记家事")
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(
+                value = message,
+                onValueChange = { text ->
+                    tooLong = text.length > 4000
+                    if (!tooLong) message = text
+                },
+                label = { Text("粘贴消息内容") },
+                supportingText = if (tooLong) {
+                    { Text("最多 4000 字，请只复制和这件事有关的片段。") }
+                } else null,
+                isError = tooLong,
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                maxLines = 6
+            )
+            Spacer(Modifier.height(12.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(
+                    onClick = { onReview(message.trim()) },
+                    enabled = message.isNotBlank() && !tooLong
+                ) {
+                    Text("核对事项")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 @OptIn(ExperimentalLayoutApi::class)
 fun ReminderContent(
     st: ReminderUiState,
@@ -360,8 +434,7 @@ fun ReminderContent(
     onOpenPerson: (String) -> Unit,
     onDial: (String) -> Unit,
     /** 拨给家人（人、称谓/姓名、号码）：拨前记待提示，回来弹“联系上了吗”。 */
-    onPersonDial: (io.github.xiaohaoz1.jiarenxia.core.model.Person,
-        String, String) -> Unit = { _, _, n -> onDial(n) },
+    onPersonDial: (String, String, String) -> Unit = { _, _, n -> onDial(n) },
     onLogContact: (String,
         io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
         String?) -> Unit = { _, _, _ -> },
@@ -405,15 +478,15 @@ fun ReminderContent(
             }
         }
         // 横幅
-        if (!st.remindersEnabled) {
+        if (!notifEnabled) {
             item {
-                WarningBanner(Icons.Rounded.NotificationsOff, "生日提醒已关闭，点右上角「提醒」可开启")
-            }
-        } else if (!notifEnabled) {
-            item {
-                WarningBanner(Icons.Rounded.Info, "通知未开启，无法收到生日提醒") {
+                WarningBanner(Icons.Rounded.Info, "系统通知未开启，到期时手机不会弹出提醒") {
                     TextButton(onClick = onNotifSettings) { Text("去设置") }
                 }
+            }
+        } else if (!st.remindersEnabled) {
+            item {
+                WarningBanner(Icons.Rounded.NotificationsOff, "生日提醒已关闭，点右上角「提醒」可开启")
             }
         }
         // 全部时间线内容为空时只显示一套空态，避免再叠加事项空态。
@@ -456,9 +529,12 @@ fun ReminderContent(
                         }
                         // 联系提醒：该联系的放“今天”（记一次打开方式+备注面板）
                         st.contactDue.forEach { row ->
-                            JiashuContactLine(row, onOpenPerson) {
-                                contactLogFor = row.personId
-                            }
+                            ContactLine(
+                                row, jiashu = true,
+                                number = st.defaultNumbers[row.personId],
+                                onOpenPerson = onOpenPerson, onDial = onPersonDial,
+                                onLogContact = { contactLogFor = row.personId }
+                            )
                             HairLine()
                         }
                         // 回家看看：到期的家放在联系提醒之后
@@ -475,7 +551,7 @@ fun ReminderContent(
                                 onOpenPerson = onOpenPerson,
                                 onDial = { n ->
                                     onPersonDial(
-                                        row.person,
+                                        row.person.id,
                                         row.title?.takeUnless { it.isBlank() }
                                             ?: row.person.name,
                                         n)
@@ -525,9 +601,12 @@ fun ReminderContent(
                         // 联系提醒：该联系的放“今天”（记一次打开方式+备注面板）
                         st.contactDue.forEach { row ->
                             CardRow(divider(), 0.dp) {
-                                ContactLine(row, onOpenPerson) {
-                                    contactLogFor = row.personId
-                                }
+                                ContactLine(
+                                    row, jiashu = false,
+                                    number = st.defaultNumbers[row.personId],
+                                    onOpenPerson = onOpenPerson, onDial = onPersonDial,
+                                    onLogContact = { contactLogFor = row.personId }
+                                )
                             }
                         }
                         // 回家看看：到期的家放在联系提醒之后
@@ -546,7 +625,7 @@ fun ReminderContent(
                                     onOpenPerson = onOpenPerson,
                                     onDial = { n ->
                                         onPersonDial(
-                                            row.person,
+                                            row.person.id,
                                             row.title?.takeUnless { it.isBlank() }
                                                 ?: row.person.name,
                                             n)
@@ -987,23 +1066,46 @@ private fun TaskLine(
     )
 }
 
-/** 联系提醒行：“该联系 X 了” + 距上次联系；尾部“记一次”。 */
+/** 到期的联系提醒。尾部可打开拨号，也可手动记一次其他方式的联系。 */
 @Composable
 private fun ContactLine(
     row: ContactDueRow,
+    jiashu: Boolean,
+    number: String?,
     onOpenPerson: (String) -> Unit,
+    onDial: (String, String, String) -> Unit,
     onLogContact: () -> Unit
 ) {
-    AffairLine(
-        icon = Icons.Rounded.Call,
-        iconTint = MaterialTheme.colorScheme.primary,
-        title = "该联系" + row.label + "了",
-        subtitle = if (row.daysSinceLast == null) "还没有联系记录"
-        else "已 " + row.daysSinceLast + " 天",
-        onClick = { onOpenPerson(row.personId) },
-        subtitleColor = MaterialTheme.colorScheme.error,
-        trailing = { TextButton(onClick = onLogContact) { Text("记一次") } }
-    )
+    val title = "该联系" + row.label + "了"
+    val subtitle = if (row.daysSinceLast == null) "还没有联系记录"
+        else row.daysSinceLast.toString() + " 天没联系"
+    val openPerson = { onOpenPerson(row.personId) }
+    val actions: @Composable () -> Unit = {
+        if (number != null) {
+            IconButton(onClick = { onDial(row.personId, row.label, number) }) {
+                Icon(
+                    Icons.Rounded.Call,
+                    contentDescription = "打电话给" + row.label,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        if (jiashu) JrxLink("记一次", onClick = onLogContact)
+        else TextButton(onClick = onLogContact) { Text("记一次") }
+    }
+    if (jiashu) {
+        JiashuLine(title, subtitle, onClick = openPerson, trailing = actions)
+    } else {
+        AffairLine(
+            icon = Icons.Rounded.Call,
+            iconTint = MaterialTheme.colorScheme.primary,
+            title = title,
+            subtitle = subtitle,
+            onClick = openPerson,
+            subtitleColor = MaterialTheme.colorScheme.error,
+            trailing = actions
+        )
+    }
 }
 
 /** 回家看看行（经典）：“该回家看看{家名}了” + 距上次见面；尾部“回家了”。 */
@@ -1343,23 +1445,6 @@ private fun JiashuTaskLine(
                 )
             }
         }
-    }
-}
-
-/** 「家书」联系提醒行：“该联系 X 了” + 距上次联系；尾部「记一次」墨青链。 */
-@Composable
-private fun JiashuContactLine(
-    row: ContactDueRow,
-    onOpenPerson: (String) -> Unit,
-    onLogContact: () -> Unit
-) {
-    JiashuLine(
-        title = "该联系" + row.label + "了",
-        subtitle = if (row.daysSinceLast == null) "还没有联系记录"
-        else row.daysSinceLast.toString() + " 天没联系",
-        onClick = { onOpenPerson(row.personId) }
-    ) {
-        JrxLink("记一次", onClick = onLogContact)
     }
 }
 

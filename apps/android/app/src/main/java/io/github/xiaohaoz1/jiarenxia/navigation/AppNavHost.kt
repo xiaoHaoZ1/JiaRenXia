@@ -77,7 +77,7 @@ object Routes {
     /** 长辈模式：人物只读详情。 */
     const val ELDER_PERSON = "elder/person/{personId}"
     fun elderPerson(id: String) = "elder/person/" + id
-    const val PERSON = "person/{personId}"
+    const val PERSON = "person/{personId}?offerContactReminder={offerContactReminder}"
     const val PERSON_EDIT = "person/{personId}/edit"
     const val PERSON_RELATE = "person/{personId}/relate"
     const val PERSON_NEW = "person/new?anchorId={anchorId}&roles={roles}&anchors={anchors}"
@@ -86,7 +86,8 @@ object Routes {
     fun graph(focus: String = "") =
         "graph" + if (focus.isBlank()) "" else "?focus=" + android.net.Uri.encode(focus)
 
-    fun person(id: String) = "person/" + id
+    fun person(id: String, offerContactReminder: Boolean = false) =
+        "person/" + id + if (offerContactReminder) "?offerContactReminder=true" else ""
     fun personEdit(id: String) = "person/" + id + "/edit"
     fun personRelate(id: String) = "person/" + id + "/relate"
     fun personNew(
@@ -121,11 +122,11 @@ object Routes {
         fun shareImport(uri: String?): String =
         if (uri == null) "share/import" else "share/import?uri=" + uri
 
-fun taskEdit(
+    fun taskEdit(
         taskId: String = "", kind: String = "", personId: String = "",
         shared: String = "", pregnancyId: String = ""
     ): String = "task/edit?taskId=" + taskId + "&kind=" + kind +
-        "&personId=" + personId + "&shared=" + shared +
+        "&personId=" + personId + "&shared=" + android.net.Uri.encode(shared) +
         "&pregnancyId=" + pregnancyId
 
     /** 家人共享导入（FAMILY_AFFAIRS 9.4）：uri 为可选来源（外部 intent）。 */
@@ -293,18 +294,18 @@ fun AppNavHost(
             Routes.shareImport(android.net.Uri.encode(uri.toString()))
         ) { launchSingleTop = true }
     }
-    // 文本分享「记为家事」：启动页/欢迎页/引导页期间不消费（数据层未就绪），
-    // 正常页面时带 shared 参数打开事项编辑页，由用户确认后保存
+    // 文本分享须先建好“我”；从微信首次进入时，建好“我”就继续处理原消息。
     LaunchedEffect(pendingText, currentRoute) {
         val text = pendingText ?: return@LaunchedEffect
         val route = currentRoute ?: return@LaunchedEffect
         if (route == Routes.LAUNCH || route == Routes.WELCOME ||
-            route == Routes.INTRO ||
-            route.startsWith("onboarding")) return@LaunchedEffect
+            route == Routes.INTRO || route == Routes.ONBOARD_SELF) return@LaunchedEffect
+        if (route == Routes.ONBOARD_FAMILY) {
+            navController.navigate(Routes.MAIN) { popUpTo(0) { inclusive = true } }
+        }
+        // 每条新消息各开一份草稿；同路由 singleTop 会复用已有表单。
         onShareTextPendingConsumed()
-        navController.navigate(
-            Routes.taskEdit(shared = android.net.Uri.encode(text))
-        ) { launchSingleTop = true }
+        navController.navigate(Routes.taskEdit(shared = text))
     }
 
     // 恢复流程（我的/欢迎页）识别出共享文件 → 由各自 onShareImport 回调导航
@@ -322,14 +323,9 @@ fun AppNavHost(
     NavHost(navController = navController, startDestination = startRoute) {
 
         composable(Routes.LAUNCH) {
-            LaunchScreen(onFinished = { hasSelf, introSeen ->
+            LaunchScreen(onFinished = { hasSelf ->
                 navController.navigate(
-                    when {
-                        hasSelf -> Routes.MAIN
-                        // 未看过引导的新用户先看四页新手引导
-                        introSeen -> Routes.WELCOME
-                        else -> Routes.intro()
-                    }
+                    if (hasSelf) Routes.MAIN else Routes.WELCOME
                 ) {
                     popUpTo(Routes.LAUNCH) { inclusive = true }
                 }
@@ -429,6 +425,9 @@ fun AppNavHost(
                         Routes.taskEdit(taskId ?: "", kind ?: "", personId ?: "")
                     )
                 },
+                onRecordMessage = { text ->
+                    navController.navigate(Routes.taskEdit(shared = text))
+                },
                 onDataManage = { navController.navigate(Routes.SETTINGS_DATA) },
                 onAppearance = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
                 onModules = { navController.navigate(Routes.SETTINGS_MODULES) },
@@ -448,10 +447,17 @@ fun AppNavHost(
 
         composable(
             Routes.PERSON,
-            arguments = listOf(navArgument("personId") { type = NavType.StringType })
+            arguments = listOf(
+                navArgument("personId") { type = NavType.StringType },
+                navArgument("offerContactReminder") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                }
+            )
         ) {
             val personId = it.arguments?.getString("personId").orEmpty()
             PersonDetailScreen(
+                offerContactReminder = it.arguments?.getBoolean("offerContactReminder") == true,
                 onBack = { navController.popBackStack() },
                 onEdit = { navController.navigate(Routes.personEdit(it)) },
                 onRelate = { navController.navigate(Routes.personRelate(it)) },
@@ -567,10 +573,16 @@ fun AppNavHost(
                 navArgument("anchors") { type = NavType.StringType; defaultValue = "" }
             )
         ) {
+            val onboarding = navController.previousBackStackEntry?.destination?.route ==
+                Routes.ONBOARD_FAMILY
             PersonEditScreen(
                 mode = PersonEditMode.NEW,
                 onDone = { navController.popBackStack() },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onFirstFamilySaved = if (onboarding) { id ->
+                    navController.navigate(Routes.MAIN) { popUpTo(0) { inclusive = true } }
+                    navController.navigate(Routes.person(id, offerContactReminder = true))
+                } else null
             )
         }
 
@@ -799,7 +811,13 @@ fun AppNavHost(
             )
         ) {
             io.github.xiaohaoz1.jiarenxia.ui.task.TaskEditScreen(
-                onDone = { navController.popBackStack() }
+                onDone = { navController.popBackStack() },
+                onSharedSaved = {
+                    navController.popBackStack()
+                    if (navController.currentDestination?.route == Routes.MAIN) {
+                        tabRequests.value = "reminder"
+                    }
+                }
             )
         }
     }

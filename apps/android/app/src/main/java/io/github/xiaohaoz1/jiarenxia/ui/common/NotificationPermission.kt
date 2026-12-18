@@ -72,7 +72,9 @@ class NotificationPermissionRequester(
  * 组合函数：返回请求器；当需要时渲染说明对话框。
  */
 @Composable
-fun rememberNotificationPermissionRequester(): NotificationPermissionRequester {
+fun rememberNotificationPermissionRequester(
+    explanation: String = "开启通知后，家人生日当天和前一天会提醒你。"
+): NotificationPermissionRequester {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
@@ -104,7 +106,7 @@ fun rememberNotificationPermissionRequester(): NotificationPermissionRequester {
                 pending = null
             },
             title = { Text("开启通知") },
-            text = { Text("开启通知后，家人生日当天和前一天会提醒你。") },
+            text = { Text(explanation) },
             confirmButton = {
                 TextButton(onClick = {
                     showDialog = false

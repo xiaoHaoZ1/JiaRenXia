@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -40,7 +41,7 @@ private data class PersonDetailCombine(val values: Array<out Any?>) {
     val dateEntries get() =
         values[3] as List<io.github.xiaohaoz1.jiarenxia.data.DateEntry>
     @Suppress("UNCHECKED_CAST")
-    val contactPlans get() = values[4] as Map<String, Int>
+    val contactPlan get() = values[4] as io.github.xiaohaoz1.jiarenxia.data.ContactPlan?
     @Suppress("UNCHECKED_CAST")
     val contactLogs get() =
         values[5] as List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog>
@@ -85,6 +86,7 @@ data class PersonDetailUiState(
     val deathDate: io.github.xiaohaoz1.jiarenxia.data.DateEntry? = null,
     /** 联系周期（天）；null = 不提醒。 */
     val contactPlanDays: Int? = null,
+    val nextContactDate: java.time.LocalDate? = null,
     /** 联系记录（新的在前）。 */
     val contactLogs: List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog> =
         emptyList(),
@@ -201,7 +203,9 @@ class PersonDetailViewModel @Inject constructor(
                 observeOverview(),
                 taskRepository.observeTasksForPerson(personId),
                 repository.observeDateEntries(),
-                contactRepository.observePlans(),
+                contactRepository.observePlanList().map { plans ->
+                    plans.firstOrNull { it.personId == personId }
+                },
                 contactRepository.observeLogs(personId),
                 factRepository.observeForPerson(personId),
                 pregnancyRepository.observeForPerson(personId),
@@ -235,6 +239,13 @@ class PersonDetailViewModel @Inject constructor(
                         if (detail?.person?.isSelf == true)
                             repository.coParentCandidate(personId)
                         else null
+                    val today = java.time.LocalDate.now()
+                    val contactPlan = comb.contactPlan
+                    val contactStatus = contactPlan?.let { plan ->
+                        io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule.status(
+                            comb.contactLogs, plan.intervalDays, plan.createdAt, today
+                        )
+                    }
                     _ui.update {
                         it.copy(
                             loading = false,
@@ -260,8 +271,10 @@ class PersonDetailViewModel @Inject constructor(
                                     .DEATH_ANNIVERSARY &&
                                     it.person.id == personId
                             },
-                            contactPlanDays =
-                                comb.contactPlans[personId],
+                            contactPlanDays = contactPlan?.intervalDays,
+                            nextContactDate = contactStatus?.let {
+                                today.minusDays(it.overdueDays.toLong())
+                            },
                             contactLogs = comb.contactLogs,
                             facts = comb.facts,
                             pregnancies = comb.pregnancies,
@@ -660,9 +673,15 @@ class PersonDetailViewModel @Inject constructor(
     }
 
     /** 联系周期：null 关闭提醒。 */
-    fun setContactPlan(days: Int?) {
+    fun setContactPlan(days: Int?, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
-            contactRepository.setPlan(personId, days)
+            try {
+                contactRepository.setPlan(personId, days)
+            } catch (_: android.database.sqlite.SQLiteException) {
+                _ui.update { it.copy(error = "联系提醒保存失败，请重试") }
+                return@launch
+            }
+            onSaved()
         }
     }
 

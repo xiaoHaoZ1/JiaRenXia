@@ -2,8 +2,10 @@ package io.github.xiaohaoz1.jiarenxia.core.model
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 分享文本 → 家事预填：标题截断、备注保留、日期说法识别（today 固定为周三）。 */
@@ -23,6 +25,19 @@ class SharedTaskTextTest {
         assertEquals("取快递", p.title)
         assertNull(p.note)
         assertEquals(today, p.anchorDate)
+        assertFalse(p.foundDate)
+    }
+
+    @Test
+    fun `明确约今天与没有可用日期可以区分`() {
+        assertTrue(SharedTaskText.parse("今晚取快递", today)!!.foundDate)
+        assertTrue(SharedTaskText.parse("周三复查", today)!!.foundDate)
+        for (text in listOf("下月0号交材料", "2月31日交材料", "0号交材料")) {
+            val parsed = SharedTaskText.parse(text, today)!!
+            assertFalse(parsed.foundDate)
+            assertEquals(today, parsed.anchorDate)
+        }
+        assertNull(SharedTaskText.parse("明天24点寄快递", today)!!.remindMinutes)
     }
 
     @Test
