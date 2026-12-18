@@ -308,13 +308,13 @@ class ReminderViewModel @Inject constructor(
      * [oneTimeQuestions] 为这次拨号前弹过的「只问一次」条目，
      * “联系上了”时按勾选删除（只在内存里，不持久化）。
      */
-    fun onDialMade(person: io.github.xiaohaoz1.jiarenxia.core.model.Person,
+    fun onDialMade(personId: String,
         label: String,
         oneTimeQuestions: List<io.github.xiaohaoz1.jiarenxia.domain.call
             .CallQuestionPrompt> = emptyList()) {
         postCall.dialMade(
             io.github.xiaohaoz1.jiarenxia.data.ContactPrompt(
-                person.id, label, System.currentTimeMillis(), oneTimeQuestions))
+                personId, label, System.currentTimeMillis(), oneTimeQuestions))
     }
 
     /**

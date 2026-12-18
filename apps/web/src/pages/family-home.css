@@ -1,0 +1,193 @@
+.family-home {
+  --family-ink: #203e36;
+  --family-muted: #54635a;
+  display: grid;
+  gap: clamp(48px, 7vw, 96px);
+  padding-block: clamp(28px, 5vw, 64px) 16px;
+}
+
+.family-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(22px, 4vw, 56px);
+  align-items: center;
+}
+
+.family-home .family-home-intro h1 {
+  margin: 0;
+  color: var(--family-ink);
+  font-size: clamp(31px, 3.85vw, 54px);
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+}
+
+.family-home-intro h1 .h1-line { display: block; }
+.family-home-intro h1 .h1-line + .h1-line { margin-top: 0.12em; }
+.family-home-intro p {
+  max-width: 32em;
+  margin: 20px 0 26px;
+  color: var(--family-muted);
+  font-size: clamp(17px, 1.65vw, 20px);
+  line-height: 1.7;
+}
+
+.family-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 4px;
+}
+
+.family-home-actions .btn {
+  min-height: 48px;
+  padding-inline: 18px;
+  background: var(--family-ink);
+  border-color: var(--family-ink);
+  border-radius: 10px;
+}
+
+.family-home-actions .btn:hover { background: #33574b; }
+.family-home-guide,
+.family-home-privacy a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--family-ink);
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+
+.family-home-intro .family-home-system { margin: 12px 0 0; font-size: 14px; }
+
+.family-home-preview {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1.18;
+  min-width: 0;
+  overflow: hidden;
+  background: #e6ded1;
+  border-radius: 24px;
+}
+
+.family-home-photo {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  width: 88%;
+  height: 86%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 0 0 24px 0;
+}
+
+.family-home-phone {
+  position: absolute;
+  right: 5%;
+  top: 32%;
+  width: 35%;
+  padding: 5px;
+  background: #20332d;
+  border-radius: clamp(12px, 2vw, 23px);
+  box-shadow: 0 12px 30px #1f211d58;
+}
+
+.family-home-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(8px, 1.5vw, 17px);
+}
+
+.family-home h2 {
+  margin: 0;
+  color: var(--family-ink);
+  font-size: clamp(25px, 2.8vw, 38px);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.family-home-scene-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.family-home-scene {
+  padding: clamp(18px, 2.2vw, 28px);
+  border: 1px solid #e8e0d6;
+  border-radius: 16px;
+  background: #fffdfa;
+}
+
+.family-home-example {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #e5eee7;
+  color: #2e5445;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.family-home-scene--birthday .family-home-example { background: #f7e7df; color: #913e31; }
+.family-home-scene--tasks .family-home-example { background: #f3ebd9; color: #705122; }
+.family-home-scene h3 { margin: 18px 0 6px; font-size: 21px; line-height: 1.4; }
+.family-home-scene p,
+.family-home-privacy p { margin: 0; color: var(--family-muted); font-size: 16px; line-height: 1.65; }
+.family-home-scene .family-home-guide { font-size: 15px; }
+
+.family-home-privacy {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: clamp(19px, 3vw, 36px);
+  background: #e7ede4;
+  border-radius: 18px;
+}
+
+.family-home-lock {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: #f8faf4;
+  border-radius: 12px;
+  color: var(--family-ink);
+}
+
+.family-home-privacy h2 { margin-bottom: 6px; font-size: clamp(22px, 2.5vw, 32px); }
+.family-home-privacy a { flex: none; margin-left: auto; white-space: nowrap; }
+.family-home-guardian {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: fit-content;
+  color: var(--family-ink);
+  text-decoration: none;
+}
+
+.family-home-guardian img { border-radius: 10px; background: #f9c147; }
+.family-home-guardian strong,
+.family-home-guardian small { display: block; }
+.family-home-guardian small { color: var(--family-muted); font-size: 14px; }
+.family-home-guardian:hover strong { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .family-home-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .family-home-preview { aspect-ratio: 1.24; }
+  .family-home .family-home-intro h1 { font-size: clamp(30px, 7.2vw, 49px); }
+  .family-home-intro p { margin-block: 14px 18px; }
+  .family-home-scene-grid { grid-template-columns: minmax(0, 1fr); }
+  .family-home-privacy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .family-home-privacy a { grid-column: 2; margin: 0; }
+}

@@ -1569,7 +1569,7 @@ class ScreenShotsTest {
                     BirthdayRow(mil.person, listOf(mil.birthday!!), mil.displayTitle, 18, true,
                         nextSolar = LocalDate.of(2026, 10, 20))
                 ),
-                defaultNumbers = mapOf("mom" to "13912345678"),
+                defaultNumbers = mapOf("mom" to "13912345678", "gmd" to "13912345679"),
                 contactDue = listOf(
                     io.github.xiaohaoz1.jiarenxia.ui.reminder.ContactDueRow(
                         "gmd", "奶奶李桂英", 23, 9)
@@ -2386,12 +2386,21 @@ class ScreenShotsTest {
         )
     }.also {
         assertTexts(
-            "欢迎使用家人侠", "新建我的家庭", "开始填写",
+            "欢迎使用家人侠", "新建我的家庭", "开始添加家人",
             "用已有资料开始", "选择文件", "用其他应用打开"
         )
     }
 
-    // ---------- 新手引导（单页版，首启一次） ----------
+    @Test
+    fun firstContactReminder() = shot("first_contact_reminder") {
+        io.github.xiaohaoz1.jiarenxia.ui.person.FirstContactReminderDialog(
+            name = "王秀兰", onEnable = {}, onDismiss = {}
+        )
+    }.also {
+        assertTexts("每周提醒你联系王秀兰？", "每周提醒我", "稍后再说")
+    }
+
+    // ---------- 新手引导 ----------
 
     @Test
     fun intro() = shot("intro") {

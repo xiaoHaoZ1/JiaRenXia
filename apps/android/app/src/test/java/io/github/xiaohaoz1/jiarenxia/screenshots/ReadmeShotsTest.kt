@@ -43,6 +43,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.person.PersonDetailContent
 import io.github.xiaohaoz1.jiarenxia.reminder.BirthdayRow
 import io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderContent
 import io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderUiState
+import io.github.xiaohaoz1.jiarenxia.ui.reminder.ContactDueRow
 import io.github.xiaohaoz1.jiarenxia.ui.theme.JiaRenXiaTheme
 import org.junit.Assume
 import org.junit.Rule
@@ -343,7 +344,12 @@ class ReadmeShotsTest {
                 BirthdayRow(mil.person, listOf(mil.birthday!!), mil.result.displayTitle, 18, true,
                     nextSolar = LocalDate.of(2026, 10, 20))
             ),
-            defaultNumbers = mapOf("mom" to "13912345678"),
+            defaultNumbers = if (aliveChinese) {
+                mapOf("mom" to "13912345678", "gmd" to "13912345679")
+            } else mapOf("mom" to "13912345678"),
+            contactDue = if (aliveChinese) {
+                listOf(ContactDueRow("gmd", gmd.result.displayTitle, 7, 0))
+            } else emptyList(),
             // 演示事项：一条逾期 + 今天到期 + 未来 30 天
             tasksToday = listOf(
                 task("t-od", "医保缴费", -2, "妈妈", 38000),

@@ -40,14 +40,14 @@ private const val LAUNCH_DURATION_MS = 1200L
 /**
  * Compose 启动页：竖向渐变底 + 圆形图标 + 应用名 + 献词。
  * 入场为约 400ms 的淡入 + 0.96→1.0 缩放。
- * 结束后回调携带“是否存在我”与“是否已看新手引导”，由导航层决定去向。
+ * 结束后回调是否已创建“我”，由导航层决定去向。
  */
 @Composable
-fun LaunchScreen(onFinished: (hasSelf: Boolean, introSeen: Boolean) -> Unit) {
+fun LaunchScreen(onFinished: (hasSelf: Boolean) -> Unit) {
     val viewModel: LaunchViewModel = hiltViewModel()
     LaunchedEffect(Unit) {
         delay(LAUNCH_DURATION_MS)
-        onFinished(viewModel.hasSelf(), viewModel.introSeen())
+        onFinished(viewModel.hasSelf())
     }
     LaunchContent()
 }

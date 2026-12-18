@@ -77,7 +77,7 @@ object Routes {
     /** 长辈模式：人物只读详情。 */
     const val ELDER_PERSON = "elder/person/{personId}"
     fun elderPerson(id: String) = "elder/person/" + id
-    const val PERSON = "person/{personId}"
+    const val PERSON = "person/{personId}?offerContactReminder={offerContactReminder}"
     const val PERSON_EDIT = "person/{personId}/edit"
     const val PERSON_RELATE = "person/{personId}/relate"
     const val PERSON_NEW = "person/new?anchorId={anchorId}&roles={roles}&anchors={anchors}"
@@ -86,7 +86,8 @@ object Routes {
     fun graph(focus: String = "") =
         "graph" + if (focus.isBlank()) "" else "?focus=" + android.net.Uri.encode(focus)
 
-    fun person(id: String) = "person/" + id
+    fun person(id: String, offerContactReminder: Boolean = false) =
+        "person/" + id + if (offerContactReminder) "?offerContactReminder=true" else ""
     fun personEdit(id: String) = "person/" + id + "/edit"
     fun personRelate(id: String) = "person/" + id + "/relate"
     fun personNew(
@@ -322,14 +323,9 @@ fun AppNavHost(
     NavHost(navController = navController, startDestination = startRoute) {
 
         composable(Routes.LAUNCH) {
-            LaunchScreen(onFinished = { hasSelf, introSeen ->
+            LaunchScreen(onFinished = { hasSelf ->
                 navController.navigate(
-                    when {
-                        hasSelf -> Routes.MAIN
-                        // 未看过引导的新用户先看四页新手引导
-                        introSeen -> Routes.WELCOME
-                        else -> Routes.intro()
-                    }
+                    if (hasSelf) Routes.MAIN else Routes.WELCOME
                 ) {
                     popUpTo(Routes.LAUNCH) { inclusive = true }
                 }
@@ -448,10 +444,17 @@ fun AppNavHost(
 
         composable(
             Routes.PERSON,
-            arguments = listOf(navArgument("personId") { type = NavType.StringType })
+            arguments = listOf(
+                navArgument("personId") { type = NavType.StringType },
+                navArgument("offerContactReminder") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                }
+            )
         ) {
             val personId = it.arguments?.getString("personId").orEmpty()
             PersonDetailScreen(
+                offerContactReminder = it.arguments?.getBoolean("offerContactReminder") == true,
                 onBack = { navController.popBackStack() },
                 onEdit = { navController.navigate(Routes.personEdit(it)) },
                 onRelate = { navController.navigate(Routes.personRelate(it)) },
@@ -567,10 +570,16 @@ fun AppNavHost(
                 navArgument("anchors") { type = NavType.StringType; defaultValue = "" }
             )
         ) {
+            val onboarding = navController.previousBackStackEntry?.destination?.route ==
+                Routes.ONBOARD_FAMILY
             PersonEditScreen(
                 mode = PersonEditMode.NEW,
                 onDone = { navController.popBackStack() },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onFirstFamilySaved = if (onboarding) { id ->
+                    navController.navigate(Routes.MAIN) { popUpTo(0) { inclusive = true } }
+                    navController.navigate(Routes.person(id, offerContactReminder = true))
+                } else null
             )
         }
 

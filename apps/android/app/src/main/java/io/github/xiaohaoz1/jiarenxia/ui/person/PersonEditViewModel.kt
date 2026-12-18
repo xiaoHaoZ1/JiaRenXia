@@ -191,6 +191,8 @@ data class PersonEditUiState(
     val titleTouched: Boolean = false,
     /** “保存并继续添加”后的提示（消费一次）。 */
     val savedNotice: String? = null,
+    /** 保存完成后交给首次引导的在世家人。 */
+    val savedContactPersonId: String? = null,
     /** 需要滚动定位的电话行 rowKey（界面消费后回调清除）。 */
     val focusPhoneKey: String? = null,
     /** 定位电话行时是否顺带唤起键盘聚焦号码框（“手动填写”聚焦空行时为真）。 */
@@ -929,6 +931,9 @@ class PersonEditViewModel @Inject constructor(
                     } else {
                         _ui.update {
                             it.copy(saving = false, done = !hasAsk,
+                                savedContactPersonId = pid.takeIf {
+                                    st.mode == PersonEditMode.NEW && !st.deceased
+                                },
                                 spouseAsk = ask, commonChildrenAsk = childAsk)
                         }
                     }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -135,7 +136,7 @@ fun WelcomeContent(
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Text(
-                        "选一种方式开始",
+                        "记住该联系的人、家人的生日和家里的待办。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -146,7 +147,7 @@ fun WelcomeContent(
                     Text("新建我的家庭", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "从填写自己开始，再添加家人。",
+                        "先填写自己，再给一位家人设个联系提醒。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -155,7 +156,7 @@ fun WelcomeContent(
                         shape = jrxActionShape(),
                         onClick = onNewFamily,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("开始填写") }
+                    ) { Text("开始添加家人") }
                 }
                 JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Text("用已有资料开始", style = MaterialTheme.typography.titleMedium)
@@ -166,7 +167,7 @@ fun WelcomeContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(10.dp))
-                    Button(
+                    OutlinedButton(
                         shape = jrxActionShape(),
                         onClick = onPickFile,
                         modifier = Modifier.fillMaxWidth()

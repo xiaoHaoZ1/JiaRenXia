@@ -8,6 +8,8 @@ import { useLang } from "../i18n";
 import { QqGroup } from "../ui";
 import KinshipDemo from "../KinshipDemo";
 import homeShot from "../assets/shots/home.png";
+import FamilyGraphDemo from "./FamilyGraphDemo";
+import "./home.css";
 import detailShot from "../assets/shots/detail.png";
 import affairsShot from "../assets/shots/affairs.png";
 import graphShot from "../assets/shots/graph.png";
@@ -41,6 +43,12 @@ const T = {
       "事办完了，点右边的 ✓",
       "顶栏「提醒」（小铃铛）设置每天几点提醒、哪类要不要提醒",
       "右上角「新建」记缴费、医保等到点要办的事",
+    ],
+    shareTaskH: "把微信消息记成家事",
+    shareTaskSteps: [
+      "在微信长按要记的文字消息，点「转发」，再选「其他应用」。",
+      "在系统分享面板选「家人侠」。打开后核对事项标题、日期和提醒时间。",
+      "点「保存」。在家事时间线里能看到这条待办，办完可以打勾。",
     ],
     shot4Alt: "家庭关系图截图：一家人按辈分画在一张图上，红框标出“我”，每个名字下面写着称谓，顶部按钮可只看父系、母系或配偶一方",
     sec4H: "谁该叫什么，看图就明白",
@@ -93,6 +101,12 @@ const T = {
       "Done with an item? Tap the ✓ on the right",
       "\"Reminders\" (the bell) in the top bar sets reminder times and which kinds to notify",
       "\"New\" at the top right records things like bills and insurance renewals",
+    ],
+    shareTaskH: "Save a WeChat message as a to-do",
+    shareTaskSteps: [
+      "In WeChat, press and hold the text message, then choose Forward and Other apps.",
+      "Select JiaRenXia in Android’s share sheet. Check the title, date, and reminder time.",
+      "Tap Save. The to-do appears on the Matters timeline, where you can mark it done.",
     ],
     shot4Alt: "Family graph screenshot: the whole family laid out by generation with \"me\" outlined in red, a kinship title under each name, and buttons on top to show only the paternal, maternal or spouse's side",
     sec4H: "What to call everyone — the graph tells you",
@@ -170,6 +184,13 @@ export default function Help() {
         </div>
       </div>
 
+      <section className="card" id="share-task" aria-labelledby="share-task-heading">
+        <h2 id="share-task-heading">{t.shareTaskH}</h2>
+        <ol className="help-steps">
+          {t.shareTaskSteps.map((step) => <li key={step}>{step}</li>)}
+        </ol>
+      </section>
+
       <div className="card help-sec">
         <Shot src={graphShot} alt={t.shot4Alt} />
         <div>
@@ -180,6 +201,10 @@ export default function Help() {
           </ol>
         </div>
       </div>
+
+      <section id="family-graph-demo" aria-label={t.sec4H}>
+        <FamilyGraphDemo />
+      </section>
 
       <div className="card" id="kinship">
         <KinshipDemo />

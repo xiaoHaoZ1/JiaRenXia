@@ -13,3 +13,7 @@
   .help-sec { flex-direction: column; align-items: center; }
   .help-sec > div { width: 100%; }
 }
+#share-task,
+#family-graph-demo {
+  scroll-margin-top: 85px;
+}

@@ -143,6 +143,7 @@ fun PersonEditScreen(
     mode: PersonEditMode,
     onDone: () -> Unit,
     onBack: () -> Unit,
+    onFirstFamilySaved: ((String) -> Unit)? = null,
     viewModel: PersonEditViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
@@ -196,7 +197,13 @@ fun PersonEditScreen(
             .takeIf { it.isNotEmpty() }
             ?.let { "还差：" + it.joinToString("、") },
         snackbar = snackbar,
-        onDone = onDone, onBack = onBack, cb = callbacks,
+        onDone = {
+            val id = st.savedContactPersonId
+            if (id != null && onFirstFamilySaved != null) onFirstFamilySaved(id)
+            else onDone()
+        },
+        onBack = onBack, cb = callbacks,
+        allowContinueAdding = onFirstFamilySaved == null,
         lunar = viewModel.lunar,
         onConfirmSpouse = { viewModel.confirmSpouse() },
         onDismissSpouseAsk = { viewModel.dismissSpouseAsk() },
@@ -222,7 +229,8 @@ fun PersonEditContent(
     onDismissSpouseAsk: () -> Unit = {},
     onToggleCommonChild: (String) -> Unit = {},
     onConfirmCommonChildren: () -> Unit = {},
-    onDismissCommonChildren: () -> Unit = {}
+    onDismissCommonChildren: () -> Unit = {},
+    allowContinueAdding: Boolean = true
 ) {
     var showDiscard by remember { mutableStateOf(false) }
     val permissionRequester = rememberNotificationPermissionRequester()
@@ -330,8 +338,11 @@ fun PersonEditContent(
                 onPrimary = { cb.onSave() },
                 primaryEnabled = st.loaded && !st.done,
                 busy = st.saving,
-                secondaryText = if (st.mode == PersonEditMode.NEW) "保存并继续添加" else null,
-                onSecondary = if (st.mode == PersonEditMode.NEW) cb.onSaveAndContinue else null,
+                secondaryText = if (st.mode == PersonEditMode.NEW && allowContinueAdding)
+                    "保存并继续添加" else null,
+                onSecondary = cb.onSaveAndContinue.takeIf {
+                    st.mode == PersonEditMode.NEW && allowContinueAdding
+                },
                 secondaryEnabled = st.loaded && !st.done,
                 missingText = if (st.saving) null else missingText,
                 onMissingClick = cb.onMissingClick

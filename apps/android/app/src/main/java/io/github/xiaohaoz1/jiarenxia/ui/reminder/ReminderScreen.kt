@@ -295,18 +295,24 @@ fun ReminderScreen(
                         )
                     },
                     onLogContact = viewModel::logContactNow,
-                    onPersonDial = { person, label, number ->
+                    onPersonDial = { personId, label, number ->
                         scope.launch {
                             val req = io.github.xiaohaoz1.jiarenxia.ui.common
                                 .preCallRequest(
                                     questionsFor = viewModel::callQuestionsFor,
-                                    personId = person.id, label = label
+                                    personId = personId, label = label
                                 ) { once ->
-                                    viewModel.onDialMade(person, label, once)
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_DIAL,
-                                            Uri.parse("tel:" + number))
-                                    )
+                                    try {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_DIAL,
+                                                Uri.fromParts("tel", number, null))
+                                        )
+                                        viewModel.onDialMade(personId, label, once)
+                                    } catch (_: android.content.ActivityNotFoundException) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("这台设备没有可用的拨号应用")
+                                        }
+                                    }
                                 }
                             if (req != null) preCall = req
                         }
@@ -360,8 +366,7 @@ fun ReminderContent(
     onOpenPerson: (String) -> Unit,
     onDial: (String) -> Unit,
     /** 拨给家人（人、称谓/姓名、号码）：拨前记待提示，回来弹“联系上了吗”。 */
-    onPersonDial: (io.github.xiaohaoz1.jiarenxia.core.model.Person,
-        String, String) -> Unit = { _, _, n -> onDial(n) },
+    onPersonDial: (String, String, String) -> Unit = { _, _, n -> onDial(n) },
     onLogContact: (String,
         io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
         String?) -> Unit = { _, _, _ -> },
@@ -405,15 +410,15 @@ fun ReminderContent(
             }
         }
         // 横幅
-        if (!st.remindersEnabled) {
+        if (!notifEnabled) {
             item {
-                WarningBanner(Icons.Rounded.NotificationsOff, "生日提醒已关闭，点右上角「提醒」可开启")
-            }
-        } else if (!notifEnabled) {
-            item {
-                WarningBanner(Icons.Rounded.Info, "通知未开启，无法收到生日提醒") {
+                WarningBanner(Icons.Rounded.Info, "系统通知未开启，到期时手机不会弹出提醒") {
                     TextButton(onClick = onNotifSettings) { Text("去设置") }
                 }
+            }
+        } else if (!st.remindersEnabled) {
+            item {
+                WarningBanner(Icons.Rounded.NotificationsOff, "生日提醒已关闭，点右上角「提醒」可开启")
             }
         }
         // 全部时间线内容为空时只显示一套空态，避免再叠加事项空态。
@@ -456,9 +461,12 @@ fun ReminderContent(
                         }
                         // 联系提醒：该联系的放“今天”（记一次打开方式+备注面板）
                         st.contactDue.forEach { row ->
-                            JiashuContactLine(row, onOpenPerson) {
-                                contactLogFor = row.personId
-                            }
+                            ContactLine(
+                                row, jiashu = true,
+                                number = st.defaultNumbers[row.personId],
+                                onOpenPerson = onOpenPerson, onDial = onPersonDial,
+                                onLogContact = { contactLogFor = row.personId }
+                            )
                             HairLine()
                         }
                         // 回家看看：到期的家放在联系提醒之后
@@ -475,7 +483,7 @@ fun ReminderContent(
                                 onOpenPerson = onOpenPerson,
                                 onDial = { n ->
                                     onPersonDial(
-                                        row.person,
+                                        row.person.id,
                                         row.title?.takeUnless { it.isBlank() }
                                             ?: row.person.name,
                                         n)
@@ -525,9 +533,12 @@ fun ReminderContent(
                         // 联系提醒：该联系的放“今天”（记一次打开方式+备注面板）
                         st.contactDue.forEach { row ->
                             CardRow(divider(), 0.dp) {
-                                ContactLine(row, onOpenPerson) {
-                                    contactLogFor = row.personId
-                                }
+                                ContactLine(
+                                    row, jiashu = false,
+                                    number = st.defaultNumbers[row.personId],
+                                    onOpenPerson = onOpenPerson, onDial = onPersonDial,
+                                    onLogContact = { contactLogFor = row.personId }
+                                )
                             }
                         }
                         // 回家看看：到期的家放在联系提醒之后
@@ -546,7 +557,7 @@ fun ReminderContent(
                                     onOpenPerson = onOpenPerson,
                                     onDial = { n ->
                                         onPersonDial(
-                                            row.person,
+                                            row.person.id,
                                             row.title?.takeUnless { it.isBlank() }
                                                 ?: row.person.name,
                                             n)
@@ -987,23 +998,46 @@ private fun TaskLine(
     )
 }
 
-/** 联系提醒行：“该联系 X 了” + 距上次联系；尾部“记一次”。 */
+/** 到期的联系提醒。尾部可打开拨号，也可手动记一次其他方式的联系。 */
 @Composable
 private fun ContactLine(
     row: ContactDueRow,
+    jiashu: Boolean,
+    number: String?,
     onOpenPerson: (String) -> Unit,
+    onDial: (String, String, String) -> Unit,
     onLogContact: () -> Unit
 ) {
-    AffairLine(
-        icon = Icons.Rounded.Call,
-        iconTint = MaterialTheme.colorScheme.primary,
-        title = "该联系" + row.label + "了",
-        subtitle = if (row.daysSinceLast == null) "还没有联系记录"
-        else "已 " + row.daysSinceLast + " 天",
-        onClick = { onOpenPerson(row.personId) },
-        subtitleColor = MaterialTheme.colorScheme.error,
-        trailing = { TextButton(onClick = onLogContact) { Text("记一次") } }
-    )
+    val title = "该联系" + row.label + "了"
+    val subtitle = if (row.daysSinceLast == null) "还没有联系记录"
+        else row.daysSinceLast.toString() + " 天没联系"
+    val openPerson = { onOpenPerson(row.personId) }
+    val actions: @Composable () -> Unit = {
+        if (number != null) {
+            IconButton(onClick = { onDial(row.personId, row.label, number) }) {
+                Icon(
+                    Icons.Rounded.Call,
+                    contentDescription = "打电话给" + row.label,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        if (jiashu) JrxLink("记一次", onClick = onLogContact)
+        else TextButton(onClick = onLogContact) { Text("记一次") }
+    }
+    if (jiashu) {
+        JiashuLine(title, subtitle, onClick = openPerson, trailing = actions)
+    } else {
+        AffairLine(
+            icon = Icons.Rounded.Call,
+            iconTint = MaterialTheme.colorScheme.primary,
+            title = title,
+            subtitle = subtitle,
+            onClick = openPerson,
+            subtitleColor = MaterialTheme.colorScheme.error,
+            trailing = actions
+        )
+    }
 }
 
 /** 回家看看行（经典）：“该回家看看{家名}了” + 距上次见面；尾部“回家了”。 */
@@ -1343,23 +1377,6 @@ private fun JiashuTaskLine(
                 )
             }
         }
-    }
-}
-
-/** 「家书」联系提醒行：“该联系 X 了” + 距上次联系；尾部「记一次」墨青链。 */
-@Composable
-private fun JiashuContactLine(
-    row: ContactDueRow,
-    onOpenPerson: (String) -> Unit,
-    onLogContact: () -> Unit
-) {
-    JiashuLine(
-        title = "该联系" + row.label + "了",
-        subtitle = if (row.daysSinceLast == null) "还没有联系记录"
-        else row.daysSinceLast.toString() + " 天没联系",
-        onClick = { onOpenPerson(row.personId) }
-    ) {
-        JrxLink("记一次", onClick = onLogContact)
     }
 }
 
