@@ -16,21 +16,21 @@ export const SITE = {
   qqGroupUrl: "https://qm.qq.com/q/Z94pErlPmo",
   qqGroupQr: "/qq-group.jpg",
   /** 当前可下载的 Android 版本；留空表示尚未发布。 */
-  apkVersion: "2.4.5",
+  apkVersion: "2.4.6",
   /** 与安装包一致的 versionCode；App 端「联网检查更新」按它判断新旧。 */
-  apkVersionCode: 63,
+  apkVersionCode: 64,
   /** 本版更新说明（App 更新弹窗与下载页都可能展示；发布时与安装包同步更新）。 */
-  apkNotes: "桌面插件「家事时间线」顶部新增一张卡片：今天是你来到这世界的第几天，离下一个整千天还有多久（需在自己的资料里填好出生年月日，农历也可以）。同时包含 2.4.4 新功能：「孕期」记下预产期就能看孕几周几天和下次产检，孕 36 周提醒备齐待产包；宝宝出生后一步加进家谱、报喜，列出出生后要办的事，提醒满月和百天。「用药」记下每种药怎么吃、吃多久，疗程到期和长期药拿药会提醒，到点提醒按时吃药，看病时打开「给医生看」。打电话前提醒要问的事；「问一问」把情况整理成一段话发给医生或家人。「我的」页新增守护侠推荐。",
+  apkNotes: "事项编辑页新增「标记已办」：从通知、插件或家事页打开已有且没办完的事项，改完直接标记完成，不用再回家事页打勾。打完电话会发一条通知，锁屏时也能直接点「联系上了」或「没联系上」，不用回到 App。新添加第一位家人后会问你要不要每周提醒联系；微信转发的文字消息会自动整理成待办，核对日期后点「保存到家事」即可，也能在「家事 → 更多 → 粘贴消息记家事」里粘贴文字。同时包含 2.4.5 新功能：桌面插件「家事时间线」顶部新增一张卡片：今天是你来到这世界的第几天，离下一个整千天还有多久（需在自己的资料里填好出生年月日，农历也可以）。同时包含 2.4.4 新功能：「孕期」记下预产期就能看孕几周几天和下次产检，孕 36 周提醒备齐待产包；宝宝出生后一步加进家谱、报喜，列出出生后要办的事，提醒满月和百天。「用药」记下每种药怎么吃、吃多久，疗程到期和长期药拿药会提醒，到点提醒按时吃药，看病时打开「给医生看」。打电话前提醒要问的事；「问一问」把情况整理成一段话发给医生或家人。「我的」页新增守护侠推荐。",
   /** APK 文件大小与 SHA-256（供下载页核对；发布时与安装包同步更新）。 */
-  apkSizeBytes: 3_977_919,
-  apkSha256: "f94c92909abd08200331e4bb15490bb714acb1df3e213af5865246e5ab3a0157",
+  apkSizeBytes: 3_994_323,
+  apkSha256: "a588e94ebab8e90fc82c931d5c63287c43167e3fa838e65deed76cecc9f88cf9",
   /** APK 下载地址：下载服务 dl.jiarenxia.com（Worker jrx-dl + R2 jrx-download），
    * 按版本命名；按 ?src=（web/update/legacy/direct）分日期计数到 D1。 */
-  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.4.5.apk`,
+  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.4.6.apk`,
   /** 备用下载：同一个正式包上传到公开仓库 GitHub Release（tag v<版本>，文件名同 R2），
    * 国内部分线路比 dl 快。留空则下载页不显示备用链接；须与 apkVersion 一致，
    * 不一致时 prerender 直接让构建失败。 */
-  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.4.5/jiarenxia-2.4.5.apk",
+  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.4.6/jiarenxia-2.4.6.apk",
 };
 
 /** 家人侠测试版：debug 构建（applicationId com.jiarenxia.app.debug、debug 签名，
@@ -40,12 +40,12 @@ export const SITE = {
  * 并同步这里的版本/大小/校验值。version 留空表示暂无测试版。 */
 export const APK_BETA = {
   /** 安装包的 versionName，含 -debug 后缀 */
-  version: "2.4.5-debug",
+  version: "2.4.6-debug",
   /** 与安装包一致的 versionCode；更新清单 channels.beta 用 */
-  versionCode: 63,
-  sizeBytes: 26_263_586,
-  sha256: "c7c5116053aaa5867f24e02b46f1fc3bcb6cece4adb6c5eef04af0417e90c7b1",
-  file: `${DOWNLOAD_BASE}/jiarenxia-beta-2.4.5.apk`,
+  versionCode: 64,
+  sizeBytes: 26_701_021,
+  sha256: "ac219454c9a7adc698a3e4d3c0ff11a9937c1a4c36ba5c46c16812776c067988",
+  file: `${DOWNLOAD_BASE}/jiarenxia-beta-2.4.6.apk`,
 };
 
 /** 家人侠演示版：demo 构建（applicationId com.jiarenxia.app.demo、debug 签名，
@@ -55,20 +55,20 @@ export const APK_BETA = {
  * 两台手机各装一个即可演示「碰一碰结为夫妻」。version 留空表示暂无演示版。 */
 export const APK_DEMO = {
   /** 安装包的 versionName，含 -demo 后缀 */
-  version: "2.4.5-demo",
+  version: "2.4.6-demo",
   /** 与安装包一致的 versionCode；更新清单 channels.demo 用 */
-  versionCode: 63,
+  versionCode: 64,
   groom: {
     label: "朱棣",
-    sizeBytes: 26_050_341,
-    sha256: "e793d1bcd3d5f892b62f91d544e9057ddce58091dbd7ccb722fc262e9fa5973b",
-    file: `${DOWNLOAD_BASE}/jiarenxia-demo-zhudi-2.4.5.apk`,
+    sizeBytes: 26_099_521,
+    sha256: "acdf174f6da096edbe0d1041217d49ae0c5c8befb7a8802bd3752c451ae0c1b3",
+    file: `${DOWNLOAD_BASE}/jiarenxia-demo-zhudi-2.4.6.apk`,
   },
   bride: {
     label: "徐皇后",
-    sizeBytes: 26_470_928,
-    sha256: "24be92ccdfaf7dca8440425fd7fa94d788168236a777804e87c37c739b062c6b",
-    file: `${DOWNLOAD_BASE}/jiarenxia-demo-xu-2.4.5.apk`,
+    sizeBytes: 26_520_468,
+    sha256: "fba75daebcea80fd8d3de9731637b16e953954386e68abc8df783cb92806ed42",
+    file: `${DOWNLOAD_BASE}/jiarenxia-demo-xu-2.4.6.apk`,
   },
 };
 
