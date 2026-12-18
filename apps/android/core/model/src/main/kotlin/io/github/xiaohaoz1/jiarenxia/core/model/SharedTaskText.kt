@@ -14,12 +14,13 @@ import java.time.LocalDate
  */
 object SharedTaskText {
 
-    /** 预填结果：标题、备注（原文较长或跨行时保留全文）、建议日期、建议提醒时刻（一天内分钟数，可空）。 */
+    /** 预填结果。没有可用日期时，[anchorDate] 暂用当天，并用 [foundDate] 标明。 */
     data class Parsed(
         val title: String,
         val note: String?,
         val anchorDate: LocalDate,
-        val remindMinutes: Int? = null
+        val remindMinutes: Int? = null,
+        val foundDate: Boolean
     )
 
     const val TITLE_MAX = 30
@@ -41,10 +42,12 @@ object SharedTaskText {
         } else {
             null
         }
+        val date = anchorDateOf(raw, today)
         return Parsed(
             title = title, note = note,
-            anchorDate = anchorDateOf(raw, today),
-            remindMinutes = remindMinutesOf(raw)
+            anchorDate = date ?: today,
+            remindMinutes = remindMinutesOf(raw),
+            foundDate = date != null
         )
     }
 
@@ -66,7 +69,7 @@ object SharedTaskText {
                 "半" -> 30
                 else -> m.groupValues[3].removeSuffix("分").toIntOrNull() ?: 0
             }
-            if (h > 24 || min >= 60) return@let
+            if (h >= 24 || min >= 60) return null
             h = when (period) {
                 "下午", "晚上", "傍晚", "明晚", "今晚", "夜里" -> if (h < 12) h + 12 else h
                 "中午" -> if (h <= 2) h + 12 else h // 中午1点=13:00；中午11/12点原样
@@ -94,7 +97,7 @@ object SharedTaskText {
      * → 下月X号 → X月X日/号（含明年）→ 月底/月中/月初 → X号。
      * 同一文本多处命中时按此顺序取第一类说法。
      */
-    private fun anchorDateOf(text: String, today: LocalDate): LocalDate {
+    private fun anchorDateOf(text: String, today: LocalDate): LocalDate? {
         DAYS_LATER.find(text)?.let { m ->
             val n = m.groupValues[1].toIntOrNull()
                 ?: cnNum(m.groupValues[1])
@@ -131,6 +134,7 @@ object SharedTaskText {
         }
         NEXT_MONTH.find(text)?.let { m ->
             val day = m.groupValues[1].toIntOrNull() ?: return@let
+            if (day !in 1..31) return null
             val nm = today.plusMonths(1)
             val d = day.coerceAtMost(nm.lengthOfMonth())
             return LocalDate.of(nm.year, nm.month, d)
@@ -140,11 +144,11 @@ object SharedTaskText {
             val month = m.groupValues[2].toIntOrNull() ?: return@let
             val day = m.groupValues[3].toIntOrNull() ?: return@let
             var year = today.year + if (nextYear) 1 else 0
-            var d = runCatching { LocalDate.of(year, month, day) }.getOrNull() ?: return today
+            var d = runCatching { LocalDate.of(year, month, day) }.getOrNull() ?: return null
             // 今年的日期已过 → 顺延到明年（“10月20号交物业费”10月21日说→明年）
             if (!nextYear && d.isBefore(today)) {
                 year += 1
-                d = runCatching { LocalDate.of(year, month, day) }.getOrNull() ?: return today
+                d = runCatching { LocalDate.of(year, month, day) }.getOrNull() ?: return null
             }
             return d
         }
@@ -170,6 +174,7 @@ object SharedTaskText {
         }
         DAY_OF_MONTH.find(text)?.let { m ->
             val day = m.groupValues[1].toIntOrNull() ?: return@let
+            if (day !in 1..31) return null
             var date = runCatching {
                 LocalDate.of(today.year, today.month, day.coerceAtMost(today.lengthOfMonth()))
             }.getOrNull() ?: return@let
@@ -181,7 +186,7 @@ object SharedTaskText {
             }
             return date
         }
-        return today
+        return today.takeIf { REL_TODAY.containsMatchIn(text) }
     }
 
     /** 中文小写数字（十/二十/二十五）转 Int，不支持返回 null。 */
@@ -243,6 +248,7 @@ object SharedTaskText {
     // 时段词兜底（无明表时刻时）
     private val PERIOD_TIME = Regex("(明早|今早|早上|一早|上午|中午|下午|傍晚|明晚|今晚|晚上|夜里)")
     private val REL_TOMORROW = Regex("明天|明早|明晚|明儿")
+    private val REL_TODAY = Regex("今天|今日|今早|今晚|今儿")
     // 「X天后」：阿拉伯数字或中文小写（三天后/15天后）
     private val DAYS_LATER = Regex("(\\d{1,3}|[一二两三四五六七八九十]{1,3})\\s*天后")
     // 「下下周X」不算下周（第一个“下”的前置检查）

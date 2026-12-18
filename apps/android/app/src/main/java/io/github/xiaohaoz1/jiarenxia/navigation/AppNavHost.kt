@@ -122,11 +122,11 @@ object Routes {
         fun shareImport(uri: String?): String =
         if (uri == null) "share/import" else "share/import?uri=" + uri
 
-fun taskEdit(
+    fun taskEdit(
         taskId: String = "", kind: String = "", personId: String = "",
         shared: String = "", pregnancyId: String = ""
     ): String = "task/edit?taskId=" + taskId + "&kind=" + kind +
-        "&personId=" + personId + "&shared=" + shared +
+        "&personId=" + personId + "&shared=" + android.net.Uri.encode(shared) +
         "&pregnancyId=" + pregnancyId
 
     /** 家人共享导入（FAMILY_AFFAIRS 9.4）：uri 为可选来源（外部 intent）。 */
@@ -294,18 +294,18 @@ fun AppNavHost(
             Routes.shareImport(android.net.Uri.encode(uri.toString()))
         ) { launchSingleTop = true }
     }
-    // 文本分享「记为家事」：启动页/欢迎页/引导页期间不消费（数据层未就绪），
-    // 正常页面时带 shared 参数打开事项编辑页，由用户确认后保存
+    // 文本分享须先建好“我”；从微信首次进入时，建好“我”就继续处理原消息。
     LaunchedEffect(pendingText, currentRoute) {
         val text = pendingText ?: return@LaunchedEffect
         val route = currentRoute ?: return@LaunchedEffect
         if (route == Routes.LAUNCH || route == Routes.WELCOME ||
-            route == Routes.INTRO ||
-            route.startsWith("onboarding")) return@LaunchedEffect
+            route == Routes.INTRO || route == Routes.ONBOARD_SELF) return@LaunchedEffect
+        if (route == Routes.ONBOARD_FAMILY) {
+            navController.navigate(Routes.MAIN) { popUpTo(0) { inclusive = true } }
+        }
+        // 每条新消息各开一份草稿；同路由 singleTop 会复用已有表单。
         onShareTextPendingConsumed()
-        navController.navigate(
-            Routes.taskEdit(shared = android.net.Uri.encode(text))
-        ) { launchSingleTop = true }
+        navController.navigate(Routes.taskEdit(shared = text))
     }
 
     // 恢复流程（我的/欢迎页）识别出共享文件 → 由各自 onShareImport 回调导航
@@ -424,6 +424,9 @@ fun AppNavHost(
                     navController.navigate(
                         Routes.taskEdit(taskId ?: "", kind ?: "", personId ?: "")
                     )
+                },
+                onRecordMessage = { text ->
+                    navController.navigate(Routes.taskEdit(shared = text))
                 },
                 onDataManage = { navController.navigate(Routes.SETTINGS_DATA) },
                 onAppearance = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
@@ -808,7 +811,13 @@ fun AppNavHost(
             )
         ) {
             io.github.xiaohaoz1.jiarenxia.ui.task.TaskEditScreen(
-                onDone = { navController.popBackStack() }
+                onDone = { navController.popBackStack() },
+                onSharedSaved = {
+                    navController.popBackStack()
+                    if (navController.currentDestination?.route == Routes.MAIN) {
+                        tabRequests.value = "reminder"
+                    }
+                }
             )
         }
     }

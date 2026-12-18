@@ -83,6 +83,7 @@ class TaskEditViewModelTest : RepoTestBase() {
         val st = vm.ui.first { it.persons.isNotEmpty() }
         assertEquals("去幼儿园接小宝", st.title)
         assertEquals(java.time.LocalDate.now().plusDays(1), st.anchorDate)
+        assertEquals(setOf(0, 1), st.offsets)
         assertNull(st.remindMinutes)
         // 与手工新建同一条保存路径
         vm.save()
@@ -102,6 +103,21 @@ class TaskEditViewModelTest : RepoTestBase() {
         vm.save()
         vm.ui.first { it.saved }
         assertEquals(12 * 60, db.familyTaskDao().getAll().first().remindMinutes)
+    }
+
+    @Test
+    fun 分享未识别日期时保留原消息并允许确认今天() = runTest {
+        createSelf()
+        val message = "记得去医院取结果"
+        val vm = vm(mapOf("shared" to message))
+        val draft = vm.ui.first { it.persons.isNotEmpty() }
+        assertEquals(SharedTaskSource(message, needsDateReview = true), draft.sharedSource)
+        assertEquals(0, db.familyTaskDao().count())
+        vm.setDate(draft.anchorDate)
+        assertEquals(SharedTaskSource(message, needsDateReview = false), vm.ui.value.sharedSource)
+        vm.save()
+        vm.ui.first { it.saved }
+        assertEquals(draft.anchorDate.toEpochDay(), db.familyTaskDao().getAll().single().anchorEpochDay)
     }
 
     @Test

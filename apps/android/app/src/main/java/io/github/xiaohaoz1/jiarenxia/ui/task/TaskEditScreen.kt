@@ -1,5 +1,6 @@
 package io.github.xiaohaoz1.jiarenxia.ui.task
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -45,12 +47,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.app.NotificationManagerCompat
 import io.github.xiaohaoz1.jiarenxia.core.model.TASK_OFFSETS
 import io.github.xiaohaoz1.jiarenxia.core.model.TaskKind
 import io.github.xiaohaoz1.jiarenxia.core.model.TaskRepeat
@@ -59,8 +64,11 @@ import androidx.compose.material3.rememberTimePickerState
 import io.github.xiaohaoz1.jiarenxia.reminder.ReminderTiming
 import io.github.xiaohaoz1.jiarenxia.reminder.TaskTemplates
 import io.github.xiaohaoz1.jiarenxia.ui.common.JrxDatePickerDialog
+import io.github.xiaohaoz1.jiarenxia.ui.common.rememberNotificationPermissionRequester
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /** 编辑页回调集合（截图测试可传全空）。 */
@@ -90,9 +98,14 @@ data class TaskEditCallbacks(
 @Composable
 fun TaskEditScreen(
     onDone: () -> Unit,
+    onSharedSaved: () -> Unit = onDone,
     viewModel: TaskEditViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val permission = rememberNotificationPermissionRequester(
+        "开启通知后，待办到期时，家人侠会在手机上提醒你。"
+    )
     TaskEditContent(
         st = st,
         cb = TaskEditCallbacks(
@@ -113,7 +126,17 @@ fun TaskEditScreen(
             onDelete = viewModel::delete,
             onDismissError = viewModel::dismissError
         ),
-        onDone = onDone
+        onDone = onDone,
+        onSharedSaved = {
+            val finish = {
+                val message = if (st.enabled &&
+                    !NotificationManagerCompat.from(context).areNotificationsEnabled()
+                ) "已保存到家事，系统通知未开启" else "已保存到家事"
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                onSharedSaved()
+            }
+            if (st.enabled) permission.request(finish) else finish()
+        }
     )
 }
 
@@ -123,12 +146,15 @@ fun TaskEditScreen(
 fun TaskEditContent(
     st: TaskEditUiState,
     cb: TaskEditCallbacks,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    onSharedSaved: () -> Unit = onDone
 ) {
     val snack = remember { SnackbarHostState() }
+    val source = st.sharedSource
 
     LaunchedEffect(st.saved, st.deleted) {
-        if (st.saved || st.deleted) onDone()
+        if (st.saved && source != null) onSharedSaved()
+        else if (st.saved || st.deleted) onDone()
     }
     LaunchedEffect(st.error) {
         st.error?.let {
@@ -142,6 +168,31 @@ fun TaskEditContent(
     var dateDialog by remember { mutableStateOf(false) }
     var timeDialog by remember { mutableStateOf(false) }
     var deleteConfirm by remember { mutableStateOf(false) }
+    var expandedMessage by rememberSaveable { mutableStateOf(false) }
+    var expandedSettings by rememberSaveable { mutableStateOf(false) }
+    val showSettings = source == null || expandedSettings || st.offsets.isEmpty()
+    val editClassification: @Composable () -> Unit = {
+        JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            if (st.pregnancyId != null) {
+                EditRow("模板", "产检", enabled = false) {}
+            } else {
+                EditRow("模板", TaskTemplates.of(st.kind).displayName) { templateDialog = true }
+                if (st.templateHint.isNotEmpty()) {
+                    Text(
+                        st.templateHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        }
+        JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            EditRow("关联人", st.personLabel(), enabled = st.pregnancyId == null) {
+                personDialog = true
+            }
+        }
+    }
 
     // 固定底栏缺项定位：标题卡 / 提前提醒卡
     val titleBring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
@@ -156,7 +207,15 @@ fun TaskEditContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (st.taskId == null) "新建事项" else "编辑事项") },
+                title = {
+                    Text(
+                        when {
+                            source != null -> "记为家事"
+                            st.taskId == null -> "新建事项"
+                            else -> "编辑事项"
+                        }
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onDone) {
                         Icon(
@@ -169,7 +228,7 @@ fun TaskEditContent(
         },
         bottomBar = {
             io.github.xiaohaoz1.jiarenxia.ui.common.FormActionBar(
-                primaryText = "保存",
+                primaryText = if (source == null) "保存" else "保存到家事",
                 onPrimary = cb.onSave,
                 primaryEnabled = missing == null,
                 busy = st.saving,
@@ -198,32 +257,7 @@ fun TaskEditContent(
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
             }
-            // 模板（产检锁定显示“产检”，不可改）
-            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                if (st.pregnancyId != null) {
-                    EditRow("模板", "产检", onClick = {}, enabled = false)
-                } else {
-                    EditRow("模板", TaskTemplates.of(st.kind).displayName) {
-                        templateDialog = true
-                    }
-                    if (st.templateHint.isNotEmpty()) {
-                        Text(
-                            st.templateHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                }
-            }
-            // 关联人（可空 = 全家；产检锁定为孕妈）
-            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                if (st.pregnancyId != null) {
-                    EditRow("关联人", st.personLabel(), onClick = {}, enabled = false)
-                } else {
-                    EditRow("关联人", st.personLabel()) { personDialog = true }
-                }
-            }
+            if (source == null) editClassification()
             // 标题
             JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)
                 .bringIntoViewRequester(titleBring)) {
@@ -239,12 +273,45 @@ fun TaskEditContent(
             JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 EditRow(
                     "日期",
-                    st.anchorDate.year.toString() + "年" + st.anchorDate.monthValue + "月" +
-                        st.anchorDate.dayOfMonth + "日"
+                    cnDate(st.anchorDate) + if (source == null) ""
+                        else " · " + taskWeekdayFormat.format(st.anchorDate),
+                    modifier = if (source == null) Modifier else Modifier.heightIn(min = 48.dp)
                 ) { dateDialog = true }
+                if (source != null) {
+                    if (source.needsDateReview) {
+                        Text(
+                            "没识别到日期，暂按今天。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    EditRow(
+                        "提醒",
+                        if (!st.enabled) "已关闭"
+                        else st.remindMinutes?.let(ReminderTiming::format) ?: "家事默认时间",
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) { timeDialog = true }
+                }
+            }
+            if (source != null) {
+                TextButton(onClick = { expandedMessage = !expandedMessage }) {
+                    Text(if (expandedMessage) "收起原消息" else "查看原消息")
+                }
+                if (expandedMessage) {
+                    JrxCard(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                        Text(source.text, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                TextButton(
+                    onClick = { expandedSettings = !expandedSettings },
+                    enabled = st.offsets.isNotEmpty()
+                ) {
+                    Text(if (showSettings) "收起其他设置" else "更多设置")
+                }
+                if (showSettings) editClassification()
             }
             // 重复（产检不重复，隐藏该行）
-            if (st.pregnancyId == null) {
+            if (showSettings && st.pregnancyId == null) {
                 JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Text("重复", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
@@ -263,7 +330,7 @@ fun TaskEditContent(
                 }
             }
             // 提前提醒（至少一项）
-            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)
+            if (showSettings) JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)
                 .bringIntoViewRequester(offsetBring)) {
                 Text("提前提醒", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(4.dp))
@@ -285,16 +352,17 @@ fun TaskEditContent(
                         )
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                // 一天内提醒时刻：null 跟随「家事提醒时刻」全局设置
-                EditRow(
-                    "提醒时刻",
-                    st.remindMinutes?.let { ReminderTiming.format(it) }
-                        ?: "跟随默认（家事提醒时刻）"
-                ) { timeDialog = true }
+                if (source == null) {
+                    Spacer(Modifier.height(4.dp))
+                    EditRow(
+                        "提醒时刻",
+                        st.remindMinutes?.let(ReminderTiming::format)
+                            ?: "跟随默认（家事提醒时刻）"
+                    ) { timeDialog = true }
+                }
             }
             // 金额 + 备注 + 开关
-            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            if (showSettings) JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 OutlinedTextField(
                     value = st.amountText,
                     onValueChange = cb.onAmount,
@@ -448,15 +516,18 @@ internal fun TaskDoneConfirmDialog(
 private fun cnDate(d: LocalDate): String =
     d.year.toString() + "年" + d.monthValue + "月" + d.dayOfMonth + "日"
 
+private val taskWeekdayFormat = DateTimeFormatter.ofPattern("E", Locale.SIMPLIFIED_CHINESE)
+
 /** 编辑页通用行：标题 + 当前值 + 下拉箭头，整行可点。[enabled] 为 false 时锁定（无箭头、不可点）。 */
 @Composable
 private fun EditRow(
     label: String, value: String, enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(vertical = 4.dp)
     ) {

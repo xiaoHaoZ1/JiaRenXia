@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LocalFlorist
@@ -87,6 +89,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -148,6 +151,7 @@ fun ReminderScreen(
     onOpenPerson: (String) -> Unit,
     onOpenTask: (String) -> Unit = {},
     onNewTask: (String) -> Unit = {},
+    onRecordMessage: (String) -> Unit = {},
     /** 顶栏「提醒」按钮：四类提醒的开关与时刻（2026-10-09 从「我的」搬来）。 */
     onReminderSettings: () -> Unit = {},
     /** 上坟节日行点击：跳上坟提醒设置页。 */
@@ -198,6 +202,16 @@ fun ReminderScreen(
         TemplatePickerDialog(
             onPick = { templatePickerOpen = false; onNewTask(it.name) },
             onDismiss = { templatePickerOpen = false }
+        )
+    }
+    var pasteOpen by rememberSaveable { mutableStateOf(false) }
+    if (pasteOpen) {
+        PasteTaskMessageDialog(
+            onReview = { text ->
+                pasteOpen = false
+                onRecordMessage(text)
+            },
+            onDismiss = { pasteOpen = false }
         )
     }
 
@@ -280,6 +294,7 @@ fun ReminderScreen(
                 subtitle = reminderSubtitle(st),
                 onExport = { exportRangeOpen = true },
                 onReminderSettings = onReminderSettings,
+                onRecordMessage = { pasteOpen = true },
                 onNewTask = if (jiashu) {
                     { templatePickerOpen = true }
                 } else null
@@ -352,6 +367,59 @@ fun ReminderScreen(
                     Icon(Icons.Rounded.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("新建事项")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PasteTaskMessageDialog(onReview: (String) -> Unit, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        PasteTaskMessageContent(onReview, onDismiss)
+    }
+}
+
+/** 用户主动粘贴微信等应用里的消息后，交给家事表单预填。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PasteTaskMessageContent(onReview: (String) -> Unit, onDismiss: () -> Unit) {
+    var message by rememberSaveable { mutableStateOf("") }
+    var tooLong by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        tonalElevation = 6.dp
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+            DialogTitle("粘贴消息记家事")
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(
+                value = message,
+                onValueChange = { text ->
+                    tooLong = text.length > 4000
+                    if (!tooLong) message = text
+                },
+                label = { Text("粘贴消息内容") },
+                supportingText = if (tooLong) {
+                    { Text("最多 4000 字，请只复制和这件事有关的片段。") }
+                } else null,
+                isError = tooLong,
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                maxLines = 6
+            )
+            Spacer(Modifier.height(12.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(
+                    onClick = { onReview(message.trim()) },
+                    enabled = message.isNotBlank() && !tooLong
+                ) {
+                    Text("核对事项")
                 }
             }
         }

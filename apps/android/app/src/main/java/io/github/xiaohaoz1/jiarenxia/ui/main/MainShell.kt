@@ -155,6 +155,8 @@ fun MainShell(
     onOpenGraph: () -> Unit,
     /** 打开事项编辑：taskId 空 = 新建；kind/personId 为新建预填。 */
     onOpenTaskEdit: (String?, String?, String?) -> Unit = { _, _, _ -> },
+    /** 家事页手动粘贴的消息，与外部转发走同一份确认表单。 */
+    onRecordMessage: (String) -> Unit = {},
     /** 外部请求切换底部标签（“查看全部”→ 家事）。 */
     tabRequests: kotlinx.coroutines.flow.MutableStateFlow<String?>? = null,
     /** 我的页的四个二级入口（2026-10-09 界面改版）。 */
@@ -220,6 +222,7 @@ fun MainShell(
                     onOpenPerson = onOpenPerson,
                     onOpenTask = { onOpenTaskEdit(it, null, null) },
                     onNewTask = { onOpenTaskEdit(null, it, null) },
+                    onRecordMessage = onRecordMessage,
                     onReminderSettings = onReminderSettings,
                     onOpenTombSettings = onOpenTombSettings,
                     onOpenHomeSettings = onOpenHomeSettings

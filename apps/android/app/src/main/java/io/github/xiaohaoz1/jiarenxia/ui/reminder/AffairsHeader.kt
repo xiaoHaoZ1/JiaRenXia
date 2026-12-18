@@ -50,7 +50,8 @@ internal fun AffairsHeader(
     /** 铃铛：三类提醒的开关与时刻（2026-10-09 从「我的」搬来）。 */
     onReminderSettings: () -> Unit = {},
     /** 「家书」右上「新建」（打开事项模板选择）；经典仍走 FAB，不传。 */
-    onNewTask: (() -> Unit)? = null
+    onNewTask: (() -> Unit)? = null,
+    onRecordMessage: (() -> Unit)? = null
 ) {
     if (LocalJrxStyle.current == JrxStyle.JIASHU) {
         // 「家书」：右上铃铛 + 更多 + 新建；标题 + 摘要 + 双线
@@ -67,23 +68,7 @@ internal fun AffairsHeader(
                     TopTextAction(
                         Icons.Rounded.NotificationsNone, "提醒",
                         onClick = onReminderSettings)
-                    Box {
-                        var menuOpen by remember { mutableStateOf(false) }
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(
-                                Icons.Rounded.MoreVert,
-                                contentDescription = "更多")
-                        }
-                        DropdownMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("导出表格") },
-                                onClick = { menuOpen = false; onExport() }
-                            )
-                        }
-                    }
+                    AffairsOptions(onExport, onRecordMessage)
                     TopTextAction(
                         Icons.Rounded.Add, "新建",
                         onClick = { onNewTask?.invoke() })
@@ -111,18 +96,30 @@ internal fun AffairsHeader(
             TopTextAction(
                 Icons.Rounded.NotificationsNone, "提醒",
                 onClick = onReminderSettings)
-            Box {
-                var menuOpen by remember { mutableStateOf(false) }
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "更多")
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("导出表格") },
-                        onClick = { menuOpen = false; onExport() }
-                    )
-                }
+            AffairsOptions(onExport, onRecordMessage)
+        }
+    }
+}
+
+/** 两套界面共用「更多」菜单。 */
+@Composable
+private fun AffairsOptions(onExport: () -> Unit, onRecordMessage: (() -> Unit)?) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = "更多")
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (onRecordMessage != null) {
+                DropdownMenuItem(
+                    text = { Text("粘贴消息记家事") },
+                    onClick = { menuOpen = false; onRecordMessage() }
+                )
             }
+            DropdownMenuItem(
+                text = { Text("导出表格") },
+                onClick = { menuOpen = false; onExport() }
+            )
         }
     }
 }

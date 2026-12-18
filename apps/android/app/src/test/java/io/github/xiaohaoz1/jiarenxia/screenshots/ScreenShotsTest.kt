@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToLog
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.xiaohaoz1.jiarenxia.core.kinship.FamilyGraph
@@ -1835,6 +1836,61 @@ class ScreenShotsTest {
         // 新建居民医保缴费：预填标题/日期/偏移
         taskEditShot()
     }.also { assertNoTexts("标记已办") }
+
+    @Composable
+    private fun sharedTaskDraftShot(needsDateReview: Boolean) {
+        io.github.xiaohaoz1.jiarenxia.ui.task.TaskEditContent(
+            st = io.github.xiaohaoz1.jiarenxia.ui.task.TaskEditUiState(
+                title = "陪姥姥去复查",
+                anchorDate = LocalDate.of(2026, 10, 17),
+                remindMinutes = if (needsDateReview) null else 9 * 60,
+                sharedSource = io.github.xiaohaoz1.jiarenxia.ui.task.SharedTaskSource(
+                    if (needsDateReview) "记得陪姥姥去复查" else "周六早上 9 点陪姥姥去复查",
+                    needsDateReview = needsDateReview
+                )
+            ),
+            cb = io.github.xiaohaoz1.jiarenxia.ui.task.TaskEditCallbacks(),
+            onDone = {}
+        )
+    }
+
+    @Test
+    fun sharedTaskDraft() = shot("shared_task_draft") {
+        sharedTaskDraftShot(needsDateReview = false)
+    }.also {
+        assertTexts("记为家事", "2026年10月17日", "09:00", "保存到家事")
+        assertNoTexts("模板", "周六早上 9 点陪姥姥去复查")
+        composeRule.onNodeWithText("查看原消息").performClick()
+        assertTexts("周六早上 9 点陪姥姥去复查")
+        composeRule.onNodeWithText("更多设置").performClick()
+        assertTexts("模板", "关联人")
+    }
+
+    @Test
+    fun sharedTaskDraftLarge() = shotLarge("shared_task_draft_today", scale = 1.6f) {
+        sharedTaskDraftShot(needsDateReview = true)
+    }.also {
+        assertTexts("没识别到日期，暂按今天。", "保存到家事")
+    }
+
+    @Test
+    fun pasteTaskMessage() {
+        var result: String? = null
+        shot("paste_task_message") {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                io.github.xiaohaoz1.jiarenxia.ui.reminder.PasteTaskMessageContent(
+                    onReview = { result = it }, onDismiss = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("核对事项").assertIsNotEnabled()
+        composeRule.onNodeWithText("粘贴消息内容").performTextInput(" 周六陪姥姥去复查 ")
+        composeRule.onNodeWithText("核对事项").assertIsEnabled().performClick()
+        check(result == "周六陪姥姥去复查")
+    }
 
     @Test
     fun taskEditExisting() = shot("task_edit_existing") {

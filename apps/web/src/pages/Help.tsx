@@ -48,8 +48,9 @@ const T = {
     shareTaskSteps: [
       "在微信长按要记的文字消息，点「转发」，再选「其他应用」。",
       "在系统分享面板选「家人侠」。打开后核对事项标题、日期和提醒时间。",
-      "点「保存」。在家事时间线里能看到这条待办，办完可以打勾。",
+      "点「保存到家事」。在家事时间线里能看到这条待办，办完可以打勾。",
     ],
+    shareTaskFallback: "如果微信里找不到「其他应用」，可以先复制文字，再在家人侠的「家事 → 更多 → 粘贴消息记家事」里粘贴。",
     shot4Alt: "家庭关系图截图：一家人按辈分画在一张图上，红框标出“我”，每个名字下面写着称谓，顶部按钮可只看父系、母系或配偶一方",
     sec4H: "谁该叫什么，看图就明白",
     sec4P: "家庭页里的「家庭关系图」入口，把一家人自动画在一张图上。",
@@ -106,8 +107,9 @@ const T = {
     shareTaskSteps: [
       "In WeChat, press and hold the text message, then choose Forward and Other apps.",
       "Select JiaRenXia in Android’s share sheet. Check the title, date, and reminder time.",
-      "Tap Save. The to-do appears on the Matters timeline, where you can mark it done.",
+      "Tap Save to Matters. The to-do appears on the timeline, where you can mark it done.",
     ],
+    shareTaskFallback: "If you don’t see Other apps in WeChat, copy the text and paste it in JiaRenXia under Matters → More → Paste a message.",
     shot4Alt: "Family graph screenshot: the whole family laid out by generation with \"me\" outlined in red, a kinship title under each name, and buttons on top to show only the paternal, maternal or spouse's side",
     sec4H: "What to call everyone — the graph tells you",
     sec4P: "The \"Family graph\" entry on the Family tab draws everyone automatically.",
@@ -189,6 +191,7 @@ export default function Help() {
         <ol className="help-steps">
           {t.shareTaskSteps.map((step) => <li key={step}>{step}</li>)}
         </ol>
+        <p>{t.shareTaskFallback}</p>
       </section>
 
       <div className="card help-sec">
