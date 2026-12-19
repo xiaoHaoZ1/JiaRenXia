@@ -122,7 +122,7 @@ fun AppearanceContent(
                 selected = WidgetThemeMode.entries.indexOf(widgetThemeMode),
                 onSelect = { onWidgetThemeMode(WidgetThemeMode.entries[it]) }
             )
-            SettingsHint("只管桌面「家事时间线」插件：系统深色时也可以让插件保持浅色。")
+            SettingsHint("桌面「近期家事」「相恋天数」「来到世界的天数」三个插件共用：系统深色时也可以让插件保持浅色。")
         }
 
         SettingsGroup("字体大小") {

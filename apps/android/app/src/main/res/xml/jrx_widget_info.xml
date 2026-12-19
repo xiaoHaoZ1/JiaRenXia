@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 家事时间线插件：默认 4x3，纵向可缩；系统 30 分钟周期兜底刷新，
-     写库后另有 WidgetRefresh 即时刷新 -->
+<!-- 近期家事插件（沿用原「家事时间线」Provider）：默认 4x4，可纵向缩成 4x2；
+     系统 30 分钟周期兜底刷新，写库后另有 WidgetRefresh 即时刷新，跨天另有广播/零点补刷 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
-    android:minHeight="110dp"
+    android:minHeight="250dp"
     android:targetCellWidth="4"
-    android:targetCellHeight="3"
-    android:minResizeHeight="80dp"
+    android:targetCellHeight="4"
+    android:minResizeHeight="110dp"
     android:resizeMode="vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/jrx_widget_loading"

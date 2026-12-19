@@ -18,8 +18,16 @@ import java.time.temporal.ChronoUnit
  */
 object CoupleCounter {
 
-    /** 插件首行文案：主标题 + 次要备注。 */
-    data class CoupleLine(val partnerId: String, val title: String, val note: String?)
+    /** 插件计数：主标题 + 次要备注；2×2 卡片另用 [days] / [label]。 */
+    data class CoupleLine(
+        val partnerId: String,
+        val title: String,
+        val note: String?,
+        /** 主计数天数（当天算第 1 天）。 */
+        val days: Int = 0,
+        /** 2×2 卡首行标签：“我们相恋第”/“我们结婚第”/“我们领证第”。 */
+        val label: String = "我们相恋第",
+    )
 
     /** 里程碑：相恋/结婚/领证第 N 天临近。 */
     data class Milestone(
@@ -117,10 +125,10 @@ object CoupleCounter {
             if (primary != null) break
         }
         if (primary == null || primaryStart == null) return null
-        val days = ChronoUnit.DAYS.between(primaryStart, today) + 1
+        val days = (ChronoUnit.DAYS.between(primaryStart, today) + 1).toInt()
         val lab = label(overview, primary.partnerId, primary.entry)
-        val title = "和" + lab + AnniversaryDurations.verb(primary.entry.type) +
-            "第 " + days + " 天"
+        val verb = AnniversaryDurations.verb(primary.entry.type)
+        val title = "和" + lab + verb + "第 " + days + " 天"
         val notes = mutableListOf<String>()
         val seen = mutableSetOf<LocalDate>()
         seen += primaryStart
@@ -141,6 +149,8 @@ object CoupleCounter {
             partnerId = primary.partnerId,
             title = title,
             note = notes.joinToString(" · ").ifEmpty { null },
+            days = days,
+            label = "我们" + verb + "第",
         )
     }
 

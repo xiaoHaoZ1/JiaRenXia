@@ -5,10 +5,14 @@
     <string name="tap_aid_desc">家人侠碰一碰</string>
 
     <!-- 桌面插件 -->
-    <string name="widget_affairs_name">家事时间线</string>
+    <string name="widget_affairs_name">近期家事</string>
     <string name="widget_affairs_desc">今天到未来 30 天的生日、纪念日与要办的事</string>
+    <string name="widget_couple_name">相恋天数</string>
+    <string name="widget_couple_desc">我们相恋第几天，以及结婚、领证纪念</string>
+    <string name="widget_life_name">来到世界的天数</string>
+    <string name="widget_life_desc">我来到这世界第几天，距下一个整千天还有多久</string>
     <string name="widget_loading">加载中…</string>
-    <string name="widget_locked">解锁手机后显示家事</string>
+    <string name="widget_locked">解锁手机后显示</string>
     <string name="widget_empty">近期没有家事安排</string>
     <string name="widget_empty_sub">点按查看家事页</string>
     <string name="widget_error">读取失败</string>

@@ -14,8 +14,20 @@ import java.time.temporal.ChronoUnit
  */
 object LifeDays {
 
-    /** 焦点卡文案：主标题 + 副文案。 */
-    data class LifeLine(val personId: String, val title: String, val note: String)
+    /** 焦点卡文案：主标题 + 副文案；2×2 卡片另用结构化天数字段。 */
+    data class LifeLine(
+        val personId: String,
+        val title: String,
+        val note: String,
+        /** 来到这世界第 N 天（出生当天算第 1 天）。 */
+        val days: Int = 0,
+        /** 下一个整千天里程碑（如 10000）。 */
+        val nextMilestone: Int = 0,
+        /** 距下一个整千天还有的天数。 */
+        val daysToMilestone: Int = 0,
+        /** 周岁；未满 1 岁为 null。 */
+        val age: Int? = null,
+    )
 
     /** 副文案里的下一座整千天里程碑步长。 */
     private const val MILESTONE_STEP = 1000
@@ -30,7 +42,7 @@ object LifeDays {
         val values = mine.map { it.birthday }
         val born = BirthdayMath.resolveBirthDate(values, lunar).date ?: return null
         if (born.isAfter(today)) return null
-        val n = ChronoUnit.DAYS.between(born, today) + 1
+        val n = (ChronoUnit.DAYS.between(born, today) + 1).toInt()
         val next = (n / MILESTONE_STEP + 1) * MILESTONE_STEP
         val age = AgeMath.ageAt(values, today, lunar)
         val parts = mutableListOf<String>()
@@ -40,6 +52,10 @@ object LifeDays {
             personId = mine.first().person.id,
             title = "我来到这世界第 " + n + " 天",
             note = parts.joinToString(" · "),
+            days = n,
+            nextMilestone = next,
+            daysToMilestone = next - n,
+            age = age,
         )
     }
 }

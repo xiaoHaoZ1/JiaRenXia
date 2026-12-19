@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
         /** 桌面插件打开指定底部标签（值为 MainShell 的 tab route）。 */
         const val EXTRA_TAB = "openTab"
         const val TAB_REMINDER = "reminder"
+        const val TAB_FAMILY = "family"
         /** 「打完电话记一笔」通知：拨号时刻（毫秒）与拨号时的称呼。 */
         const val EXTRA_POSTCALL_AT = "postcallAt"
         const val EXTRA_POSTCALL_LABEL = "postcallLabel"
