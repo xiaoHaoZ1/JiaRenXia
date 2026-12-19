@@ -192,7 +192,7 @@ class ReminderSettingsNotificationCheckTest : RepoTestBase() {
         // 发送生日测试：渠道被创建，状态刷新为正常并显示反馈
         composeRule.onAllNodesWithText("发送测试").onFirst().performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodes(hasText("已发送测试通知，请查看通知栏"))
+            composeRule.onAllNodes(hasText("已全部提交给系统，请查看通知栏"))
                 .fetchSemanticsNodes().isNotEmpty()
         }
         val notifications = shadowOf(nm).allNotifications.toList()

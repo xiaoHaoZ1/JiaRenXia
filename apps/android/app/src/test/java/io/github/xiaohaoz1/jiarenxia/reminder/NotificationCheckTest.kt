@@ -172,11 +172,19 @@ class NotificationCheckTest {
             context, NotificationCheckCategory.BIRTHDAY
         )
         assertTrue(result.systemEnabled)
+        assertEquals(TestNotificationOutcome.ALL_SUBMITTED, result.outcome)
         assertEquals(
             listOf(ReminderChannel.BIRTHDAY, ReminderChannel.ANNIVERSARY),
-            result.sentChannels
+            result.submittedChannels
         )
         assertTrue(result.closedChannels.isEmpty())
+        assertTrue(result.failedChannels.isEmpty())
+        val feedback = testNotificationFeedback(result)
+        assertEquals("已全部提交给系统，请查看通知栏", feedback)
+        assertTrue(feedback.contains("全部提交"))
+        assertTrue(feedback.contains("提交给系统"))
+        assertTrue(feedback.contains("查看通知栏"))
+        assertFalse(feedback.contains("已发送"))
         // 渠道按正式名称与默认重要级别创建
         val birthday = nm.getNotificationChannel(ReminderChannel.BIRTHDAY.id)
         val anniversary = nm.getNotificationChannel(ReminderChannel.ANNIVERSARY.id)
@@ -213,14 +221,20 @@ class NotificationCheckTest {
         val task = ReminderTestNotificationSender.send(
             context, NotificationCheckCategory.TASK
         )
-        assertEquals(listOf(ReminderChannel.TASK), task.sentChannels)
+        assertEquals(TestNotificationOutcome.ALL_SUBMITTED, task.outcome)
+        assertEquals(listOf(ReminderChannel.TASK), task.submittedChannels)
+        assertTrue(task.closedChannels.isEmpty())
+        assertTrue(task.failedChannels.isEmpty())
         val contact = ReminderTestNotificationSender.send(
             context, NotificationCheckCategory.CONTACT
         )
+        assertEquals(TestNotificationOutcome.ALL_SUBMITTED, contact.outcome)
         assertEquals(
             listOf(ReminderChannel.CONTACT, ReminderChannel.HOME_VISIT),
-            contact.sentChannels
+            contact.submittedChannels
         )
+        assertTrue(contact.closedChannels.isEmpty())
+        assertTrue(contact.failedChannels.isEmpty())
         val channelIds = posted().map { it.channelId }.toSet()
         assertTrue("family_tasks" in channelIds)
         assertTrue("contact" in channelIds)
@@ -233,23 +247,24 @@ class NotificationCheckTest {
     }
 
     @Test
-    fun `系统通知关闭时不发测试通知但渠道仍创建`() {
+    fun `系统通知关闭时不提交测试通知但渠道仍创建`() {
         shadowOf(nm).setNotificationsEnabled(false)
         val result = ReminderTestNotificationSender.send(
             context, NotificationCheckCategory.TASK
         )
         assertFalse(result.systemEnabled)
-        assertTrue(result.sentChannels.isEmpty())
+        assertEquals(TestNotificationOutcome.NONE_SUBMITTED, result.outcome)
+        assertTrue(result.submittedChannels.isEmpty())
+        assertTrue(result.failedChannels.isEmpty())
         assertTrue(posted().isEmpty())
         assertNotNull(nm.getNotificationChannel(ReminderChannel.TASK.id))
-        assertEquals(
-            "系统通知已关闭，测试通知不会显示",
-            testNotificationFeedback(result)
-        )
+        val feedback = testNotificationFeedback(result)
+        assertEquals("没有提交测试通知：系统通知已关闭", feedback)
+        assertFalse(feedback.contains("已发送"))
     }
 
     @Test
-    fun `渠道关闭时测试结果与反馈标出关闭渠道`() {
+    fun `部分渠道关闭时跳过关闭渠道并只提示部分提交`() {
         createChannel(
             ReminderChannel.ANNIVERSARY.id, "纪念日",
             NotificationManager.IMPORTANCE_NONE
@@ -258,21 +273,134 @@ class NotificationCheckTest {
             context, NotificationCheckCategory.BIRTHDAY
         )
         assertTrue(result.systemEnabled)
+        assertEquals(TestNotificationOutcome.PARTIAL_SUBMITTED, result.outcome)
+        assertEquals(listOf(ReminderChannel.BIRTHDAY), result.submittedChannels)
         assertEquals(listOf(ReminderChannel.ANNIVERSARY), result.closedChannels)
+        assertTrue(result.failedChannels.isEmpty())
+        // 关闭渠道被跳过：只提交了生日的测试通知
+        val notifications = posted()
+        assertEquals(1, notifications.size)
+        assertEquals("birthday", notifications.single().channelId)
+        val feedback = testNotificationFeedback(result)
         assertEquals(
-            "已发送测试通知；「纪念日」渠道已关闭，不会显示",
-            testNotificationFeedback(result)
+            "部分提交：已提交给系统 1 条测试通知，请查看通知栏；" +
+                "已跳过关闭的渠道「纪念日」",
+            feedback
         )
+        assertTrue(feedback.contains("部分提交"))
+        assertTrue(feedback.contains("查看通知栏"))
+        assertFalse(feedback.contains("已发送"))
+    }
+
+    @Test
+    fun `全部渠道关闭时没有提交且不显示已发送`() {
+        createChannel(
+            ReminderChannel.BIRTHDAY.id, "生日提醒",
+            NotificationManager.IMPORTANCE_NONE
+        )
+        createChannel(
+            ReminderChannel.ANNIVERSARY.id, "纪念日",
+            NotificationManager.IMPORTANCE_NONE
+        )
+        val birthday = ReminderTestNotificationSender.send(
+            context, NotificationCheckCategory.BIRTHDAY
+        )
+        assertEquals(TestNotificationOutcome.NONE_SUBMITTED, birthday.outcome)
+        assertTrue(birthday.submittedChannels.isEmpty())
         assertEquals(
-            "已发送测试通知，请查看通知栏",
-            testNotificationFeedback(
-                TestNotificationResult(
-                    systemEnabled = true,
-                    sentChannels = listOf(ReminderChannel.TASK),
-                    closedChannels = emptyList()
-                )
-            )
+            listOf(ReminderChannel.BIRTHDAY, ReminderChannel.ANNIVERSARY),
+            birthday.closedChannels
         )
+        assertTrue(birthday.failedChannels.isEmpty())
+        assertTrue(posted().isEmpty())
+        val birthdayFeedback = testNotificationFeedback(birthday)
+        assertEquals(
+            "没有提交测试通知：已跳过关闭的渠道「生日提醒」「纪念日」",
+            birthdayFeedback
+        )
+        assertFalse(birthdayFeedback.contains("已发送"))
+
+        // 单渠道类别关闭同样没有提交
+        createChannel(
+            ReminderChannel.TASK.id, "家庭事项",
+            NotificationManager.IMPORTANCE_NONE
+        )
+        val task = ReminderTestNotificationSender.send(
+            context, NotificationCheckCategory.TASK
+        )
+        assertEquals(TestNotificationOutcome.NONE_SUBMITTED, task.outcome)
+        assertTrue(task.submittedChannels.isEmpty())
+        assertEquals(listOf(ReminderChannel.TASK), task.closedChannels)
+        assertTrue(posted().isEmpty())
+        val taskFeedback = testNotificationFeedback(task)
+        assertEquals(
+            "没有提交测试通知：已跳过关闭的渠道「家庭事项」",
+            taskFeedback
+        )
+        assertFalse(taskFeedback.contains("已发送"))
+    }
+
+    @Test
+    fun `系统调用失败时区分部分提交与没有提交`() {
+        // 两个渠道都开着，纪念日调用失败 → 部分提交
+        val attempted = mutableListOf<ReminderChannel>()
+        val partial = ReminderTestNotificationSender.send(
+            context, NotificationCheckCategory.BIRTHDAY
+        ) { _, notification ->
+            val channel = ReminderChannel.entries.first { it.id == notification.channelId }
+            attempted += channel
+            if (channel == ReminderChannel.ANNIVERSARY) error("system reject")
+        }
+        assertEquals(listOf(ReminderChannel.BIRTHDAY, ReminderChannel.ANNIVERSARY), attempted)
+        assertEquals(TestNotificationOutcome.PARTIAL_SUBMITTED, partial.outcome)
+        assertEquals(listOf(ReminderChannel.BIRTHDAY), partial.submittedChannels)
+        assertTrue(partial.closedChannels.isEmpty())
+        assertEquals(listOf(ReminderChannel.ANNIVERSARY), partial.failedChannels)
+        val partialFeedback = testNotificationFeedback(partial)
+        assertEquals(
+            "部分提交：已提交给系统 1 条测试通知，请查看通知栏；未能提交「纪念日」",
+            partialFeedback
+        )
+        assertTrue(partialFeedback.contains("查看通知栏"))
+        assertFalse(partialFeedback.contains("已发送"))
+
+        // 全部调用失败 → 没有提交
+        val none = ReminderTestNotificationSender.send(
+            context, NotificationCheckCategory.BIRTHDAY
+        ) { _, _ -> error("system down") }
+        assertEquals(TestNotificationOutcome.NONE_SUBMITTED, none.outcome)
+        assertTrue(none.submittedChannels.isEmpty())
+        assertTrue(none.closedChannels.isEmpty())
+        assertEquals(
+            listOf(ReminderChannel.BIRTHDAY, ReminderChannel.ANNIVERSARY),
+            none.failedChannels
+        )
+        val noneFeedback = testNotificationFeedback(none)
+        assertEquals(
+            "没有提交测试通知：系统未能接收「生日提醒」「纪念日」",
+            noneFeedback
+        )
+        assertFalse(noneFeedback.contains("已发送"))
+
+        // 关闭 + 失败混合：同样没有提交
+        createChannel(
+            ReminderChannel.ANNIVERSARY.id, "纪念日",
+            NotificationManager.IMPORTANCE_NONE
+        )
+        val mixed = ReminderTestNotificationSender.send(
+            context, NotificationCheckCategory.BIRTHDAY
+        ) { _, _ -> error("system down") }
+        assertEquals(TestNotificationOutcome.NONE_SUBMITTED, mixed.outcome)
+        assertTrue(mixed.submittedChannels.isEmpty())
+        assertEquals(listOf(ReminderChannel.ANNIVERSARY), mixed.closedChannels)
+        assertEquals(listOf(ReminderChannel.BIRTHDAY), mixed.failedChannels)
+        val mixedFeedback = testNotificationFeedback(mixed)
+        assertEquals(
+            "没有提交测试通知：已跳过关闭的渠道「纪念日」；" +
+                "系统未能接收「生日提醒」",
+            mixedFeedback
+        )
+        assertFalse(mixedFeedback.contains("已发送"))
     }
 
     @Test

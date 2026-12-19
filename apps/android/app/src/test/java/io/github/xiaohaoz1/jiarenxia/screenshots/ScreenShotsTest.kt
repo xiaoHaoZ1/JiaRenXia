@@ -2238,14 +2238,14 @@ class ScreenShotsTest {
     fun reminderSettingsCheckLarge() = shotLarge("reminder_settings_check") {
         io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderSettingsContent(
             state = reminderCheckIssuesState().copy(
-                testNotificationMessage = "已发送测试通知，请查看通知栏"
+                testNotificationMessage = "已全部提交给系统，请查看通知栏"
             ),
             onBack = {}
         )
     }.also {
         assertTexts("通知检查", "「纪念日」渠道已关闭", "App 内开关已关闭",
             "渠道尚未创建（首次提醒时自动创建）", "发送测试通知", "发送测试",
-            "已发送测试通知，请查看通知栏", "不能保证后台到点调度")
+            "已全部提交给系统，请查看通知栏", "不能保证后台到点调度")
     }
 
     // ---------- 上坟提醒设置（FAMILY_AFFAIRS 19） ----------
