@@ -2050,7 +2050,8 @@ class ScreenShotsTest {
     fun dataManage() = shot("data_manage") {
         io.github.xiaohaoz1.jiarenxia.ui.mine.DataManageContent(onBack = {})
     }.also {
-        assertTexts("备份到文件", "从备份恢复", "清空所有数据")
+        assertTexts("备份到文件", "从备份恢复", "检查备份文件",
+            "换机前确认密码和文件可用，不改动资料", "清空所有数据")
         assertNoTexts("历史资料")
     }
 
