@@ -72,10 +72,20 @@ fun BackupExportDialogs(
         )
         is BackupExportStep.Saved -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { DialogTitle("备份已保存") },
-            text = { BackupExportSavedBody(step.persons, step.fileName) },
+            title = {
+                AppDialogFontScale {
+                    DialogTitle("备份已保存")
+                }
+            },
+            text = {
+                AppDialogFontScale {
+                    BackupExportSavedBody(step.persons, step.fileName)
+                }
+            },
             confirmButton = {
-                TextButton(onClick = onDismiss) { Text("知道了") }
+                AppDialogFontScale {
+                    TextButton(onClick = onDismiss) { Text("知道了") }
+                }
             }
         )
     }
