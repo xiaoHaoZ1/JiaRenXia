@@ -2177,6 +2177,77 @@ class ScreenShotsTest {
             "上坟的日子与家人", "回家看看", "爸爸妈妈 每季度")
     }
 
+    /** 通知检查演示状态：渠道关闭 + App 内开关关闭 + 渠道尚未创建。 */
+    private fun reminderCheckIssuesState() =
+        io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderSettingsUi(
+            taskEnabled = false,
+            notificationCheck = io.github.xiaohaoz1.jiarenxia.ui.reminder
+                .NotificationCheckUi(
+                    systemEnabled = true,
+                    channels = mapOf(
+                        io.github.xiaohaoz1.jiarenxia.reminder.ReminderChannel.BIRTHDAY to
+                            io.github.xiaohaoz1.jiarenxia.reminder.ChannelAvailability.ENABLED,
+                        io.github.xiaohaoz1.jiarenxia.reminder.ReminderChannel.ANNIVERSARY to
+                            io.github.xiaohaoz1.jiarenxia.reminder.ChannelAvailability.DISABLED,
+                        io.github.xiaohaoz1.jiarenxia.reminder.ReminderChannel.TASK to
+                            io.github.xiaohaoz1.jiarenxia.reminder.ChannelAvailability.ENABLED,
+                        io.github.xiaohaoz1.jiarenxia.reminder.ReminderChannel.CONTACT to
+                            io.github.xiaohaoz1.jiarenxia.reminder.ChannelAvailability.NOT_CREATED,
+                        io.github.xiaohaoz1.jiarenxia.reminder.ReminderChannel.HOME_VISIT to
+                            io.github.xiaohaoz1.jiarenxia.reminder.ChannelAvailability.NOT_CREATED
+                    )
+                )
+        )
+
+    /** 提醒设置·通知检查：系统通知开启时的渠道关闭、App 内关闭、渠道未创建。 */
+    @Test
+    @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
+    fun reminderSettingsCheckIssues() = shot("reminder_settings_check_issues") {
+        io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderSettingsContent(
+            state = reminderCheckIssuesState(),
+            onBack = {}
+        )
+    }.also {
+        assertTexts("通知检查", "系统通知", "已开启",
+            "「纪念日」渠道已关闭", "去开启",
+            "App 内开关已关闭", "开启",
+            "渠道尚未创建（首次提醒时自动创建）",
+            "发送测试通知", "发送测试",
+            "不能保证后台到点调度")
+    }
+
+    /** 提醒设置·通知检查：系统通知总开关关闭。 */
+    @Test
+    @Config(qualifiers = "w412dp-h1400dp-xxhdpi")
+    fun reminderSettingsCheckSystemOff() = shot("reminder_settings_check_system_off") {
+        io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderSettingsContent(
+            state = io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderSettingsUi(
+                notificationCheck = io.github.xiaohaoz1.jiarenxia.ui.reminder
+                    .NotificationCheckUi(systemEnabled = false)
+            ),
+            onBack = {}
+        )
+    }.also {
+        assertTexts("通知检查", "系统通知", "已关闭，所有提醒都收不到",
+            "系统通知已关闭", "去设置")
+    }
+
+    /** 提醒设置·通知检查·大字号（×1.3）：检查行与测试按钮不挤压。 */
+    @Test
+    @Config(qualifiers = "w412dp-h1800dp-xxhdpi")
+    fun reminderSettingsCheckLarge() = shotLarge("reminder_settings_check") {
+        io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderSettingsContent(
+            state = reminderCheckIssuesState().copy(
+                testNotificationMessage = "已全部提交给系统，请查看通知栏"
+            ),
+            onBack = {}
+        )
+    }.also {
+        assertTexts("通知检查", "「纪念日」渠道已关闭", "App 内开关已关闭",
+            "渠道尚未创建（首次提醒时自动创建）", "发送测试通知", "发送测试",
+            "已全部提交给系统，请查看通知栏", "不能保证后台到点调度")
+    }
+
     // ---------- 上坟提醒设置（FAMILY_AFFAIRS 19） ----------
 
     /** 上坟设置演示数据：三位已故家人——爷爷默认开、奶奶被关掉、大伯（旁系）默认关。 */
