@@ -180,12 +180,15 @@ class MineViewModelBackupTest : RepoTestBase() {
     @After
     fun tearDownVm() = Dispatchers.resetMain()
 
-    /** 等导出协程收尾（withContext(IO) 不在测试调度器上）。 */
+    /** 等导出协程收尾（withContext(IO) 不在测试调度器上）；成功后关掉 Saved 对话框。 */
     private fun waitIdle() {
         val deadline = System.currentTimeMillis() + 10_000
-        while (vm.backupExport.step.value != BackupExportStep.Idle &&
+        while (vm.backupExport.step.value is BackupExportStep.Working &&
             System.currentTimeMillis() < deadline
         ) Thread.sleep(50)
+        val step = vm.backupExport.step.value
+        assertTrue("期望 Saved，实际 $step", step is BackupExportStep.Saved)
+        vm.backupExport.dismiss()
         assertEquals(BackupExportStep.Idle, vm.backupExport.step.value)
     }
 

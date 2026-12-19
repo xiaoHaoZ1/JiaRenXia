@@ -1,7 +1,11 @@
 package io.github.xiaohaoz1.jiarenxia.ui.backup
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
 import io.github.xiaohaoz1.jiarenxia.core.model.BirthdayValue
 import io.github.xiaohaoz1.jiarenxia.core.model.Gender
@@ -31,6 +35,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.Robolectric
 import org.robolectric.annotation.ConscryptMode
 
 /**
@@ -343,14 +348,90 @@ class BackupCheckFlowTest : RepoTestBase() {
     }
 
     @Test
-    fun 无法读取所选文件_提示失败且不改动数据() = runTest {
+    fun 无法读取所选文件_提示读取失败且不改动数据() = runTest {
         seedFamily("本机")
         val before = dbDump()
         flow.onSource(Uri.parse("content://jrx.invalid.test/missing.jrxb"))
         flow.submitPassword(PASSWORD.toCharArray(), ctx)
         val step = waitDone()
         assertTrue("期望 Failed，实际 $step", step is BackupCheckStep.Failed)
-        assertTrue((step as BackupCheckStep.Failed).message.isNotBlank())
+        assertEquals("无法读取备份文件", (step as BackupCheckStep.Failed).message)
         assertEquals(before, dbDump())
     }
+
+    /** 选完文件后文件消失/无法打开：应与密码错误、内容无效区分开。 */
+    @Test
+    fun 文件无法打开_提示读取失败而非内容无效() = runTest {
+        seedFamily("备份")
+        val src = exportBackup("check_vanished.jrxb")
+        repo.clearAllData()
+        seedFamily("本机")
+        val before = dbDump()
+
+        flow.onSource(Uri.fromFile(src))
+        assertTrue(src.delete())
+        flow.submitPassword(PASSWORD.toCharArray(), ctx)
+        val step = waitDone()
+        assertTrue("期望 Failed，实际 $step", step is BackupCheckStep.Failed)
+        assertEquals("无法读取备份文件", (step as BackupCheckStep.Failed).message)
+        assertEquals(before, dbDump())
+    }
+
+    /** 打开文件在 IO 线程执行（不在测试主线程），读取与校验成功仍不改数据。 */
+    @Test
+    fun 打开文件在IO线程_不在主线程打开() = runTest {
+        seedFamily("备份")
+        val src = exportBackup("check_io.jrxb")
+        repo.clearAllData()
+        seedFamily("本机")
+        val before = dbDump()
+
+        IoCheckProvider.file = src
+        IoCheckProvider.openedThread = null
+        Robolectric.buildContentProvider(IoCheckProvider::class.java)
+            .create("jrx.test.checkdocs")
+        val mainThread = Thread.currentThread().name
+
+        flow.onSource(Uri.parse("content://jrx.test.checkdocs/check_io.jrxb"))
+        flow.submitPassword(PASSWORD.toCharArray(), ctx)
+        val step = waitDone()
+        assertTrue("期望 Passed，实际 $step", step is BackupCheckStep.Passed)
+        val openedThread = IoCheckProvider.openedThread
+        assertTrue("未调用 openInputStream", openedThread != null)
+        assertTrue(
+            "打开文件不应在主线程执行（实际 $openedThread）",
+            openedThread != mainThread
+        )
+        assertEquals(before, dbDump())
+    }
+}
+
+/** 记录打开线程的假 DocumentsProvider，用真实文件字节走 inspect。 */
+private class IoCheckProvider : ContentProvider() {
+    companion object {
+        @JvmStatic var file: File? = null
+        @JvmStatic var openedThread: String? = null
+    }
+
+    override fun onCreate() = true
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        openedThread = Thread.currentThread().name
+        val f = file ?: return null
+        return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    override fun query(
+        uri: Uri, projection: Array<out String>?, selection: String?,
+        selectionArgs: Array<out String>?, sortOrder: String?
+    ): Cursor? = null
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(
+        uri: Uri, selection: String?, selectionArgs: Array<out String>?
+    ): Int = 0
+    override fun update(
+        uri: Uri, values: ContentValues?, selection: String?,
+        selectionArgs: Array<out String>?
+    ): Int = 0
 }

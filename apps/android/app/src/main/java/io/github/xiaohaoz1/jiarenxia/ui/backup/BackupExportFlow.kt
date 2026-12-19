@@ -21,6 +21,8 @@ sealed interface BackupExportStep {
     data object PickExportTarget : BackupExportStep
     /** 耗时操作进行中（加密写盘）。 */
     data class Working(val label: String) : BackupExportStep
+    /** 导出成功：展示系统实际保存的文件名与换机提醒，关闭后复位。 */
+    data class Saved(val persons: Int, val fileName: String?) : BackupExportStep
 }
 
 /**
@@ -60,6 +62,7 @@ class BackupExportFlow(
         if (uri == null) { clearPending(); _step.value = BackupExportStep.Idle; return }
         _step.value = BackupExportStep.Working("正在加密备份…")
         scope.launch {
+            var saved: BackupExportStep.Saved? = null
             try {
                 context.contentResolver.openOutputStream(uri)?.use { out ->
                     val summary = backup.export(out, pw)
@@ -71,13 +74,13 @@ class BackupExportFlow(
                     val savedName = withContext(Dispatchers.IO) {
                         backupDisplayName(context, uri)
                     }
-                    onMessage(backupSavedMessage(summary.persons, savedName))
+                    saved = BackupExportStep.Saved(summary.persons, savedName)
                 } ?: run { onMessage("备份失败，请重试") }
             } catch (e: Exception) {
                 onMessage("备份失败，请重试")
             } finally {
                 clearPending()
-                _step.value = BackupExportStep.Idle
+                _step.value = saved ?: BackupExportStep.Idle
             }
         }
     }
@@ -90,12 +93,15 @@ class BackupExportFlow(
 }
 
 /**
- * 导出成功提示：带系统实际保存的文件名（能取到才显示），
+ * 导出成功对话框正文：带系统实际保存的文件名（能取到才显示），
  * 提醒用户把备份文件留一份到另一台设备。
+ * 长文件名/提醒用对话框完整展示（Android 12+ 的 Toast 只显示两行，会截断）。
  */
 internal fun backupSavedMessage(persons: Int, fileName: String?): String {
-    val saved = fileName?.takeIf { it.isNotBlank() }?.let { "，已保存为「$it」" } ?: ""
-    return "已备份 $persons 位家人$saved。\n请把备份文件留一份到另一台设备"
+    val lines = mutableListOf("已备份 $persons 位家人。")
+    fileName?.takeIf { it.isNotBlank() }?.let { lines += "文件名：$it" }
+    lines += "请把备份文件留一份到另一台设备，换机时用它恢复。"
+    return lines.joinToString("\n")
 }
 
 /**

@@ -85,15 +85,23 @@ class BackupExportFlowTest : RepoTestBase() {
         flow.submitPassword("pw123456".toCharArray())
         assertEquals(BackupExportStep.PickExportTarget, flow.step.value)
         flow.onTarget(Uri.fromFile(out), ctx)
-        assertEquals(BackupExportStep.Idle, waitDone())
+        val step = waitDone()
+        assertTrue("期望 Saved，实际 $step", step is BackupExportStep.Saved)
+        step as BackupExportStep.Saved
+        assertEquals(1, step.persons)
+        assertEquals("be_ok.jrxb", step.fileName)
 
         assertTrue("导出文件未生成", out.isFile && out.length() > 0)
         BackupCrypto.decrypt(out.readBytes(), "pw123456".toCharArray())
         assertNotNull("成功导出后应写入 lastBackupAt", settings.lastBackupAt.first())
-        val msg = messages.single()
-        assertTrue(msg, "已备份 1 位家人" in msg)
-        assertTrue("成功提示应带系统实际保存的文件名: $msg", "be_ok.jrxb" in msg)
-        assertTrue("成功提示应提醒留一份到另一台设备: $msg", "另一台设备" in msg)
+        assertTrue("成功应由 Saved 对话框展示，不重复弹 Toast: $messages", messages.isEmpty())
+        val text = backupSavedMessage(step.persons, step.fileName)
+        assertTrue(text, "已备份 1 位家人" in text)
+        assertTrue("成功文案应带系统实际保存的文件名: $text", "be_ok.jrxb" in text)
+        assertTrue("成功文案应提醒留一份到另一台设备: $text", "另一台设备" in text)
+
+        flow.dismiss()
+        assertEquals(BackupExportStep.Idle, flow.step.value)
     }
 
     /** 保存对话框取消（uri=null）：暂存密码清空、状态复位、不写备份时间。 */

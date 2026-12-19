@@ -147,6 +147,38 @@ class BackupCheckShotsTest {
     }
 
     @Test
+    fun backupExportSavedDialog() = shot("backup_export_saved_dialog") {
+        BackupExportDialogs(
+            step = BackupExportStep.Saved(55, "家人侠备份_20261219_0739.jrxb"),
+            onSubmitPassword = {},
+            onDismiss = {}
+        )
+    }.also {
+        assertTexts(
+            "备份已保存", "已备份 55 位家人",
+            "文件名：家人侠备份_20261219_0739.jrxb",
+            "请把备份文件留一份到另一台设备", "知道了"
+        )
+    }
+
+    @Test
+    fun backupExportSavedDialogLarge() = shot(
+        "backup_export_saved_dialog", large = true
+    ) {
+        BackupExportDialogs(
+            step = BackupExportStep.Saved(55, "家人侠备份_20261219_0739.jrxb"),
+            onSubmitPassword = {},
+            onDismiss = {}
+        )
+    }.also {
+        assertTexts(
+            "备份已保存",
+            "文件名：家人侠备份_20261219_0739.jrxb",
+            "请把备份文件留一份到另一台设备"
+        )
+    }
+
+    @Test
     fun backupCheckFailedDialog() = shot("backup_check_dialog_failed") {
         BackupCheckDialogs(
             step = BackupCheckStep.Failed("密码错误或文件已损坏"),
