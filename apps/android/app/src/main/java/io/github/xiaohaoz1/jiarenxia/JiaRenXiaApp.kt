@@ -23,7 +23,7 @@ import javax.inject.Inject
  *
  * 生日提醒调度经 [StartupGate] 门控，等用户解锁后启动（Direct Boot 下
  * credential-protected 的 Room/DataStore/WorkManager 尚不可用）。
- * 守护功能已拆为独立应用「守护侠」（C3），本应用不再初始化守护模块。
+ * 守护功能已拆为独立应用「守护家人侠」（C3），本应用不再初始化守护模块。
  */
 @HiltAndroidApp
 class JiaRenXiaApp : Application(), Configuration.Provider {

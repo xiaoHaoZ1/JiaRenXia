@@ -37,7 +37,7 @@ export function Modal({
   );
 }
 
-/** 复制按钮：点一下复制文本，短暂显示“已复制”（原守护侠页内，公共化）。 */
+/** 复制按钮：点一下复制文本，短暂显示“已复制”（原守护家人侠页内，公共化）。 */
 export function CopyButton({ text, label, copiedLabel }: {
   text: string; label: string; copiedLabel: string;
 }) {

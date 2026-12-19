@@ -226,7 +226,7 @@ interface SettingsRepository {
     val updateSkippedCode: Flow<Int> get() = kotlinx.coroutines.flow.flowOf(0)
     suspend fun setUpdateSkippedCode(code: Int) {}
 
-    /** “我的”页「守护侠」推荐卡是否已被“不再显示”（本机设置，不进备份）。 */
+    /** “我的”页「守护家人侠」推荐卡是否已被“不再显示”（本机设置，不进备份）。 */
     val guardianPromoDismissed: Flow<Boolean>
         get() = kotlinx.coroutines.flow.flowOf(false)
     suspend fun setGuardianPromoDismissed(dismissed: Boolean) {}

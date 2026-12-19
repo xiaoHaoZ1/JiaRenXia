@@ -58,7 +58,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 
 /**
  * 主界面外壳：底部导航 3 个标签——家庭 / 家事 / 我的。
- * 守护已拆为独立应用「守护侠」（C3），不再有守护标签。
+ * 守护已拆为独立应用「守护家人侠」（C3），不再有守护标签。
  */
 private data class MainTab(
     val route: String,

@@ -81,7 +81,7 @@ fun AboutContent(
 ) {
     val context = LocalContext.current
     var showChangelog by remember { mutableStateOf(false) }
-    // 「守护侠」链接：ACTION_VIEW 交给浏览器；没有能处理的应用时 snackbar 提示
+    // 「守护家人侠」链接：ACTION_VIEW 交给浏览器；没有能处理的应用时 snackbar 提示
     val snack = remember { SnackbarHostState() }
     val snackScope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
@@ -149,10 +149,10 @@ fun AboutContent(
                 onClick = { openSite(context) }
             )
             RowDivider()
-            // 「守护侠」常驻入口：不受「我的」页推荐卡的“不再显示”影响
+            // 「守护家人侠」常驻入口：不受「我的」页推荐卡的“不再显示”影响
             SettingsNavRow(
                 icon = Icons.Rounded.Security,
-                title = "守护侠",
+                title = "守护家人侠",
                 subtitle = "装在独居长辈手机上的守护应用",
                 onClick = {
                     if (!openGuardianPage(context)) {

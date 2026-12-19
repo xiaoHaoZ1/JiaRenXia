@@ -2025,7 +2025,7 @@ class ScreenShotsTest {
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineWithNav() = navShot("mine_with_nav", "mine") {
-        // 隐藏守护侠推荐卡：本截图只验底栏，「守护」断言防的是守护标签复活
+        // 隐藏守护家人侠推荐卡：本截图只验底栏，「守护」断言防的是守护标签复活
         MineContent(
             self = Demo.demoOverview().self.person,
             guardianPromoDismissed = true
@@ -5036,7 +5036,7 @@ class ScreenShotsTest {
         assertTexts("问一问", "改预产期", "结束这条孕期记录", "删除这条记录")
     }
 
-    // ---------- 第 7 批：守护侠推荐 + 打电话要问的事 ----------
+    // ---------- 第 7 批：守护家人侠推荐 + 打电话要问的事 ----------
 
     private fun shotCallQuestion(
         id: String, text: String, keep: Boolean = false
@@ -5053,7 +5053,7 @@ class ScreenShotsTest {
             onAdd = { _, _ -> }, onUpdate = { _, _, _ -> }, onDelete = {})
     }
 
-    /** 「我的」页守护侠推荐卡（经典）。 */
+    /** 「我的」页守护家人侠推荐卡（经典）。 */
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineGuardianPromo() = shot(
@@ -5062,16 +5062,16 @@ class ScreenShotsTest {
     ) {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("给爸妈的手机装上「守护侠」", "去看看", "不再显示")
+        assertTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
     }
 
-    /** 「我的」页守护侠推荐卡（家书）。 */
+    /** 「我的」页守护家人侠推荐卡（家书）。 */
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineGuardianPromoJiashu() = shot("mine_guardian_promo_jiashu") {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("给爸妈的手机装上「守护侠」", "去看看", "不再显示")
+        assertTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
     }
 
     /** 「不再显示」后推荐卡整卡隐藏（本机设置，不进备份）。 */
@@ -5082,20 +5082,20 @@ class ScreenShotsTest {
             guardianPromoDismissed = true
         )
     }.also {
-        assertNoTexts("给爸妈的手机装上「守护侠」")
+        assertNoTexts("给爸妈的手机装上「守护家人侠」")
     }
 
-    /** 「帮助与关于」常驻守护侠入口行。 */
+    /** 「帮助与关于」常驻守护家人侠入口行。 */
     @Test
     fun aboutGuardianRow() = shot("about_guardian_row") {
         io.github.xiaohaoz1.jiarenxia.ui.mine.AboutContent(
             onBack = {}, onPrivacy = {}, onIntro = {}
         )
     }.also {
-        assertTexts("守护侠", "装在独居长辈手机上的守护应用")
+        assertTexts("守护家人侠", "装在独居长辈手机上的守护应用")
     }
 
-    /** 长辈模式确认框末尾的守护侠推荐段。 */
+    /** 长辈模式确认框末尾的守护家人侠推荐段。 */
     @Test
     fun elderConfirmGuardian() {
         elderConfirmShot(
@@ -5103,7 +5103,7 @@ class ScreenShotsTest {
             io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle.JIASHU,
             large = false
         )
-        assertTexts("建议在这台手机上同时安装「守护侠」")
+        assertTexts("建议在这台手机上同时安装「守护家人侠」")
     }
 
     /** 人物页「打电话要问的事」卡：2 条，其中 1 条「每次都问」。 */

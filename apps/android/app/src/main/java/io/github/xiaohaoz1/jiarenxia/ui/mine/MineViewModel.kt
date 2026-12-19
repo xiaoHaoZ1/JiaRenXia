@@ -46,7 +46,7 @@ data class MineUiState(
     val lastBackupAt: Long? = null,
     /** Snackbar 提示（备份/恢复结果等），一次性事件。 */
     val message: String? = null,
-    /** 「守护侠」推荐卡是否已被“不再显示”（本机设置，不进备份）。 */
+    /** 「守护家人侠」推荐卡是否已被“不再显示”（本机设置，不进备份）。 */
     val guardianPromoDismissed: Boolean = false,
     /** 婚礼祝词原始串（“左|右”），展示经 WeddingWords.split。 */
     val weddingWords: String = WeddingWords.join(WeddingWords.DEFAULT)
@@ -140,7 +140,7 @@ class MineViewModel @Inject constructor(
         viewModelScope.launch { settings.setElderMode(enabled) }
     }
 
-    /** 「守护侠」推荐卡「不再显示」（本机设置，不进备份）。 */
+    /** 「守护家人侠」推荐卡「不再显示」（本机设置，不进备份）。 */
     fun onGuardianPromoDismiss() {
         viewModelScope.launch { settings.setGuardianPromoDismissed(true) }
     }

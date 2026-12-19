@@ -130,7 +130,7 @@ fun MineScreen(
         }
     }
 
-    // 「守护侠」链接：ACTION_VIEW 交给浏览器；没有能处理的应用时 snackbar 提示
+    // 「守护家人侠」链接：ACTION_VIEW 交给浏览器；没有能处理的应用时 snackbar 提示
     val snack = remember { SnackbarHostState() }
     val snackScope = rememberCoroutineScope()
 
@@ -229,7 +229,7 @@ fun MineContent(
     /** 演示版「我」的展示名；非 null 时在四个二级入口后加「重置演示数据」行。 */
     demoName: String? = null,
     onDemoResetRequest: () -> Unit = {},
-    /** 「守护侠」推荐卡：「不再显示」已点过则整卡不渲染（默认显示）。 */
+    /** 「守护家人侠」推荐卡：「不再显示」已点过则整卡不渲染（默认显示）。 */
     guardianPromoDismissed: Boolean = false,
     onOpenGuardian: () -> Unit = {},
     onGuardianPromoDismiss: () -> Unit = {},
@@ -289,7 +289,7 @@ fun MineContent(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                    // 「守护侠」推荐卡：个人资料之后、备份块之前；
+                    // 「守护家人侠」推荐卡：个人资料之后、备份块之前；
                     // 「不再显示」后 guardianPromoDismissed 置位、整卡不渲染
                     if (!guardianPromoDismissed) {
                         GuardianPromoCard(
@@ -436,7 +436,7 @@ fun MineContent(
                     }
                 }
 
-                // 「守护侠」推荐卡：个人资料之后、备份卡之前
+                // 「守护家人侠」推荐卡：个人资料之后、备份卡之前
                 if (!guardianPromoDismissed) {
                     Spacer(Modifier.height(10.dp))
                     GuardianPromoCard(
@@ -543,7 +543,7 @@ fun MineContent(
 }
 
 /**
- * 「我的」页「守护侠」推荐卡（FAMILY_AFFAIRS 26 第 7 批）：
+ * 「我的」页「守护家人侠」推荐卡（FAMILY_AFFAIRS 26 第 7 批）：
  * primaryContainer 底色的醒目卡；「去看看」打开官网单品页，
  * 「不再显示」写本机设置后整卡消失（不进备份）。
  */
@@ -558,7 +558,7 @@ private fun GuardianPromoCard(
         containerColor = MaterialTheme.colorScheme.primaryContainer
     ) {
         Text(
-            "给爸妈的手机装上「守护侠」",
+            "给爸妈的手机装上「守护家人侠」",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )

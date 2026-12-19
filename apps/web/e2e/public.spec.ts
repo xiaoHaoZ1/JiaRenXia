@@ -272,7 +272,7 @@ test("微信内打开：提示条 + 拦截下载弹窗", async ({ browser }) => 
     await dialog.getByRole("button", { name: "知道了" }).click();
     await expect(dialog).toBeHidden();
 
-    // 守护侠页下载卡同样拦截
+    // 守护家人侠页下载卡同样拦截
     await page.goto("/shouhuxia");
     await page.locator("#dl a[href*='dl.jiarenxia.com']").click();
     await expect(dialog).toBeVisible();
