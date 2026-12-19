@@ -1,7 +1,5 @@
 package io.github.xiaohaoz1.jiarenxia.reminder
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -779,59 +777,26 @@ class BirthdayReminderWorker @AssistedInject constructor(
             .build()
     }
 
-    private fun ensureMedChannel() {
-        val channel = NotificationChannel(
-            MED_CHANNEL_ID, "用药提醒", NotificationManager.IMPORTANCE_DEFAULT
-        )
-        context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(channel)
-    }
+    private fun ensureMedChannel() =
+        ReminderChannels.ensure(context, ReminderChannel.MEDICATION)
 
-    private fun ensureHomeChannel() {
-        val channel = NotificationChannel(
-            HOME_CHANNEL_ID, "回家看看", NotificationManager.IMPORTANCE_DEFAULT
-        )
-        context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(channel)
-    }
+    private fun ensureHomeChannel() =
+        ReminderChannels.ensure(context, ReminderChannel.HOME_VISIT)
 
-    private fun ensureContactChannel() {
-        val channel = NotificationChannel(
-            CONTACT_CHANNEL_ID, "联系提醒", NotificationManager.IMPORTANCE_DEFAULT
-        )
-        context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(channel)
-    }
+    private fun ensureContactChannel() =
+        ReminderChannels.ensure(context, ReminderChannel.CONTACT)
 
-    private fun ensureTaskChannel() {
-        val channel = NotificationChannel(
-            TASK_CHANNEL_ID, "家庭事项", NotificationManager.IMPORTANCE_DEFAULT
-        )
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
+    private fun ensureTaskChannel() =
+        ReminderChannels.ensure(context, ReminderChannel.TASK)
 
-    private fun ensureAnnivChannel() {
-        val chan = NotificationChannel(
-            ANNIV_CHANNEL_ID, "纪念日", NotificationManager.IMPORTANCE_DEFAULT
-        )
-        context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(chan)
-    }
+    private fun ensureAnnivChannel() =
+        ReminderChannels.ensure(context, ReminderChannel.ANNIVERSARY)
 
-    private fun ensureTombChannel() {
-        val channel = NotificationChannel(
-            TOMB_CHANNEL_ID, "上坟提醒", NotificationManager.IMPORTANCE_DEFAULT
-        )
-        context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(channel)
-    }
+    private fun ensureTombChannel() =
+        ReminderChannels.ensure(context, ReminderChannel.TOMB)
 
-    private fun ensureChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID, "生日提醒", NotificationManager.IMPORTANCE_DEFAULT
-        )
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
+    private fun ensureChannel() =
+        ReminderChannels.ensure(context, ReminderChannel.BIRTHDAY)
 
     companion object {
         const val CHANNEL_ID = "birthday"
