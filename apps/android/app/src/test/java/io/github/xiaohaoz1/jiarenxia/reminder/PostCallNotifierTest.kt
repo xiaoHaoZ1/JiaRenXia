@@ -14,6 +14,8 @@ import io.github.xiaohaoz1.jiarenxia.data.PersonDraft
 import io.github.xiaohaoz1.jiarenxia.data.RepoTestBase
 import io.github.xiaohaoz1.jiarenxia.data.TimeSource
 import io.github.xiaohaoz1.jiarenxia.domain.call.CallQuestionPrompt
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -163,6 +165,75 @@ class PostCallNotifierTest : RepoTestBase() {
     fun 通知联系上了_人物已删不记() = runTest {
         assertFalse(notifier.logConnectedFromNotification("ghost", now))
         assertTrue(contacts.getLogs().isEmpty())
+    }
+
+    @Test
+    fun 通知渠道静音但默认优先级_锁屏可见且公开版带操作() = runTest {
+        notifier.dialMade(prompt(mom()))
+        val channel = nm.getNotificationChannel(PostCallNotifier.CHANNEL_ID)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+        assertNull(channel.sound)
+        assertFalse(channel.shouldVibrate())
+        val n = posted()
+        assertEquals(2, n.publicVersion.actions.size)
+    }
+
+    @Test
+    fun 通知正文点开先收起待提示_rearm沿用快照并带force() = runTest {
+        val m = mom()
+        val snapshot = questions.add(m, "拨号时的只问一次", keep = false).ok()
+        notifier.dialMade(prompt(m).copy(
+            oneTimeQuestions = listOf(CallQuestionPrompt(snapshot, "拨号时的只问一次"))))
+        // 点通知正文时离场页面还在前台：先把待提示收起，避免被它先消费
+        notifier.holdForOpen(prompt(m))
+        assertNull(notifier.pending.value)
+
+        // 等待落位期间库里又新增了「只问一次」，仍沿用拨号时的快照
+        questions.add(m, "拨号后新增的只问一次", keep = false)
+        notifier.rearm(prompt(m))
+        val restored = notifier.pending.value!!
+        assertTrue(restored.force)
+        assertEquals(
+            listOf(CallQuestionPrompt(snapshot, "拨号时的只问一次")),
+            restored.prompt.oneTimeQuestions)
+    }
+
+    @Test
+    fun 冷启动无待提示_rearm按库重建并带force() = runTest {
+        val m = mom()
+        val q = questions.add(m, "冷启动后重建", keep = false).ok()
+        notifier.holdForOpen(prompt(m))
+        notifier.rearm(prompt(m))
+        val restored = notifier.pending.value!!
+        assertTrue(restored.force)
+        assertEquals(listOf(q), restored.prompt.oneTimeQuestions.map { it.id })
+    }
+
+    @Test
+    fun 同一次拨号多处并发答复只记一条() = runTest {
+        val m = mom()
+        val p = prompt(m)
+        // 模拟弹窗与通知动作（含重复点击）同时答复：去重逻辑须串行
+        val delayed = object : io.github.xiaohaoz1.jiarenxia.data.ContactRepository
+            by contacts {
+            override suspend fun getLogs():
+                List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog> {
+                delay(20)
+                return contacts.getLogs()
+            }
+        }
+        val concurrent = PostCallNotifier(
+            ApplicationProvider.getApplicationContext(),
+            delayed, questions)
+        concurrent.dialMade(p)
+        val jobs = listOf(
+            async { concurrent.logConnected(p, emptySet()) },
+            async { concurrent.logConnectedFromNotification(m, now) },
+            async { concurrent.logConnectedFromNotification(m, now) }
+        )
+        jobs.forEach { it.await() }
+        assertEquals(1, contacts.getLogs().size)
+        assertNull(concurrent.pending.value)
     }
 
     @Test

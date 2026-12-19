@@ -47,6 +47,9 @@ class MainActivity : ComponentActivity() {
     /** 起始路由判定：就绪前为 null，系统启动页由此保持。 */
     private val startVm: StartViewModel by viewModels()
 
+    /** 「打完电话记一笔」通知器：通知正文点开时先收起待提示，避免离场页先消费。 */
+    @Inject lateinit var postCall: io.github.xiaohaoz1.jiarenxia.reminder.PostCallNotifier
+
     /** 待消费的通知深链目标（人物详情）。 */
     private val pendingPersonId = MutableStateFlow<String?>(null)
     private val pendingShareUri = MutableStateFlow<Uri?>(null)
@@ -84,7 +87,10 @@ class MainActivity : ComponentActivity() {
         pendingPersonId.value = intent.getStringExtra(EXTRA_PERSON_ID)
         pendingTaskId.value = intent.getStringExtra(EXTRA_TASK_ID)
         pendingTab.value = intent.getStringExtra(EXTRA_TAB)
-        pendingPostCall.value = postCallPromptOf(intent)
+        postCallPromptOf(intent)?.let {
+            postCall.holdForOpen(it)
+            pendingPostCall.value = it
+        }
         resolveShareIntent(intent)
         lifecycleScope.launch { settings.themeMode.collect { themeMode.value = it } }
         lifecycleScope.launch { settings.themeStyle.collect { themeStyle.value = it } }
@@ -138,6 +144,7 @@ class MainActivity : ComponentActivity() {
                         pendingPostCall = pendingPostCall,
                         onPostCallPendingConsumed = {
                             pendingPostCall.value = null
+                            postCall.discardHeldOpen()
                         }
                     )
                 }
@@ -158,7 +165,10 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(EXTRA_PERSON_ID)?.let { pendingPersonId.value = it }
         intent.getStringExtra(EXTRA_TASK_ID)?.let { pendingTaskId.value = it }
         intent.getStringExtra(EXTRA_TAB)?.let { pendingTab.value = it }
-        postCallPromptOf(intent)?.let { pendingPostCall.value = it }
+        postCallPromptOf(intent)?.let {
+            postCall.holdForOpen(it)
+            pendingPostCall.value = it
+        }
         resolveShareIntent(intent)
     }
 
