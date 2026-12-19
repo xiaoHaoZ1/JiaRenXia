@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.xiaohaoz1.jiarenxia.ui.common.AppDialogFontScale
 import io.github.xiaohaoz1.jiarenxia.data.backup.BackupSummary
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
 
@@ -51,33 +52,45 @@ fun RestoreDialogs(
         is RestoreStep.Working -> AlertDialog(
             onDismissRequest = {},
             text = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(step.label)
+                AppDialogFontScale {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(step.label)
+                    }
                 }
             },
             confirmButton = {}
         )
         is RestoreStep.Confirm -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { DialogTitle("恢复此备份？") },
+            title = {
+                AppDialogFontScale {
+                    DialogTitle("恢复此备份？")
+                }
+            },
             text = {
-                RestoreConfirmBody(step.summary, step.overwrites, onNotMe)
+                AppDialogFontScale {
+                    RestoreConfirmBody(step.summary, step.overwrites, onNotMe)
+                }
             },
             confirmButton = {
-                TextButton(onClick = onConfirm) {
-                    // 覆盖现有数据才用警示色（空机恢复无风险）
-                    Text(
-                        "恢复",
-                        color = if (step.overwrites)
-                            MaterialTheme.colorScheme.error
-                        else androidx.compose.ui.graphics.Color.Unspecified
-                    )
+                AppDialogFontScale {
+                    TextButton(onClick = onConfirm) {
+                        // 覆盖现有数据才用警示色（空机恢复无风险）
+                        Text(
+                            "恢复",
+                            color = if (step.overwrites)
+                                MaterialTheme.colorScheme.error
+                            else androidx.compose.ui.graphics.Color.Unspecified
+                        )
+                    }
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) { Text("取消") }
+                AppDialogFontScale {
+                    TextButton(onClick = onDismiss) { Text("取消") }
+                }
             }
         )
     }
@@ -126,21 +139,33 @@ internal fun PasswordDialog(
     var visible by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { DialogTitle(title) },
+        title = {
+            AppDialogFontScale {
+                DialogTitle(title)
+            }
+        },
         text = {
-            Column {
-                io.github.xiaohaoz1.jiarenxia.ui.common.DisableAutofill()
-                PasswordField(pw, { pw = it }, visible, { visible = !visible }, "密码")
+            AppDialogFontScale {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    io.github.xiaohaoz1.jiarenxia.ui.common.DisableAutofill()
+                    PasswordField(pw, { pw = it }, visible, { visible = !visible }, "密码")
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                val arr = pw.toCharArray()
-                onSubmit(arr)
-                arr.fill(' ')
-            }) { Text("确定") }
+            AppDialogFontScale {
+                TextButton(onClick = {
+                    val arr = pw.toCharArray()
+                    onSubmit(arr)
+                    arr.fill(' ')
+                }) { Text("确定") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = {
+            AppDialogFontScale {
+                TextButton(onClick = onDismiss) { Text("取消") }
+            }
+        }
     )
 }
 

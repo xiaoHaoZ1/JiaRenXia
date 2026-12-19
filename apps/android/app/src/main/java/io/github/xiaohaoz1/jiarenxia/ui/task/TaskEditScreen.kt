@@ -273,8 +273,9 @@ fun TaskEditContent(
             JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 EditRow(
                     "日期",
-                    cnDate(st.anchorDate) + if (source == null) ""
-                        else " · " + taskWeekdayFormat.format(st.anchorDate),
+                    cnDate(st.anchorDate),
+                    valueSuffix = if (source == null) null
+                        else "· " + taskWeekdayFormat.format(st.anchorDate),
                     modifier = if (source == null) Modifier else Modifier.heightIn(min = 48.dp)
                 ) { dateDialog = true }
                 if (source != null) {
@@ -519,10 +520,13 @@ private fun cnDate(d: LocalDate): String =
 private val taskWeekdayFormat = DateTimeFormatter.ofPattern("E", Locale.SIMPLIFIED_CHINESE)
 
 /** 编辑页通用行：标题 + 当前值 + 下拉箭头，整行可点。[enabled] 为 false 时锁定（无箭头、不可点）。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditRow(
     label: String, value: String, enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    /** 跟在同一行末尾的补充（如「· 周四」）：整体不拆词，放不下时整段换行。 */
+    valueSuffix: String? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -533,11 +537,27 @@ private fun EditRow(
     ) {
         Text(label, style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.width(64.dp))
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
-        )
+        if (valueSuffix == null) {
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            // 日期与「· 周X」各成一段：大字号放不下时「周四」整体换到下一行，不被拆成「周」「四」
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(value, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    valueSuffix,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
         if (enabled) {
             Icon(
                 Icons.Rounded.KeyboardArrowDown, contentDescription = null,
