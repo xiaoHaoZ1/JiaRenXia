@@ -50,7 +50,16 @@ class PostCallReceiver : BroadcastReceiver() {
                 }
             }
             PostCallNotifier.ACTION_NOT_CONNECTED,
-            PostCallNotifier.ACTION_DISMISSED -> notifier.answered()
+            PostCallNotifier.ACTION_DISMISSED -> {
+                // 带上这则通知对应的拨号时刻：上一通延迟到达的答复不能清掉下一通
+                val personId = intent.getStringExtra(MainActivity.EXTRA_PERSON_ID)
+                val at = intent.getLongExtra(MainActivity.EXTRA_POSTCALL_AT, 0L)
+                if (!personId.isNullOrEmpty() && at > 0L) {
+                    notifier.answered(personId, at)
+                } else {
+                    notifier.answered()
+                }
+            }
         }
     }
 }

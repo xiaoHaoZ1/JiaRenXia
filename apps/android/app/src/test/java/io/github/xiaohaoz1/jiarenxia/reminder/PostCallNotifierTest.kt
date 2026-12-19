@@ -1,11 +1,14 @@
 package io.github.xiaohaoz1.jiarenxia.reminder
 
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod
 import io.github.xiaohaoz1.jiarenxia.core.model.Gender
 import io.github.xiaohaoz1.jiarenxia.core.model.RelationRole
+import io.github.xiaohaoz1.jiarenxia.data.CallQuestionRepository
+import io.github.xiaohaoz1.jiarenxia.data.db.CallQuestionEntity
 import io.github.xiaohaoz1.jiarenxia.data.CallQuestionRepositoryImpl
 import io.github.xiaohaoz1.jiarenxia.data.ContactPrompt
 import io.github.xiaohaoz1.jiarenxia.data.ContactRepositoryImpl
@@ -14,6 +17,12 @@ import io.github.xiaohaoz1.jiarenxia.data.PersonDraft
 import io.github.xiaohaoz1.jiarenxia.data.RepoTestBase
 import io.github.xiaohaoz1.jiarenxia.data.TimeSource
 import io.github.xiaohaoz1.jiarenxia.domain.call.CallQuestionPrompt
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -163,6 +172,235 @@ class PostCallNotifierTest : RepoTestBase() {
     fun 通知联系上了_人物已删不记() = runTest {
         assertFalse(notifier.logConnectedFromNotification("ghost", now))
         assertTrue(contacts.getLogs().isEmpty())
+    }
+
+    @Test
+    fun 通知渠道静音但默认优先级_锁屏可见且公开版带操作() = runTest {
+        notifier.dialMade(prompt(mom()))
+        val channel = nm.getNotificationChannel(PostCallNotifier.CHANNEL_ID)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+        assertNull(channel.sound)
+        assertFalse(channel.shouldVibrate())
+        val n = posted()
+        assertEquals(2, n.publicVersion.actions.size)
+    }
+
+    @Test
+    fun 旧渠道被用户关闭时_升级后不创建新渠道也不发通知_待提示仍保留() = runTest {
+        val m = mom()
+        nm.createNotificationChannel(NotificationChannel(
+            PostCallNotifier.LEGACY_CHANNEL_ID, "打完电话记一笔",
+            NotificationManager.IMPORTANCE_NONE))
+
+        notifier.dialMade(prompt(m))
+
+        assertNull("旧渠道关闭，不能在新渠道突然弹通知", posted())
+        assertNull(
+            "旧渠道关闭时不应创建新渠道",
+            nm.getNotificationChannel(PostCallNotifier.CHANNEL_ID))
+        assertEquals(
+            NotificationManager.IMPORTANCE_NONE,
+            nm.getNotificationChannel(PostCallNotifier.LEGACY_CHANNEL_ID)?.importance)
+        assertEquals(m, notifier.pending.value?.prompt?.personId)
+    }
+
+    @Test
+    fun 新渠道被用户关闭后不再发通知_待提示仍留() = runTest {
+        val m = mom()
+        nm.createNotificationChannel(NotificationChannel(
+            PostCallNotifier.CHANNEL_ID, "打完电话记一笔",
+            NotificationManager.IMPORTANCE_NONE))
+
+        notifier.dialMade(prompt(m))
+
+        assertNull(posted())
+        assertEquals(m, notifier.pending.value?.prompt?.personId)
+    }
+
+    @Test
+    fun 查库期间已答复_rearm返回后不复活提示且只记一条() = runTest {
+        val m = mom()
+        val p = prompt(m, at = now - 1_000)
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var queryCount = 0
+        val gatedQuestions = object : CallQuestionRepository by questions {
+            override suspend fun getForPerson(personId: String): List<CallQuestionEntity> {
+                if (queryCount++ == 0) {
+                    started.complete(Unit)
+                    release.await()
+                }
+                return questions.getForPerson(personId)
+            }
+        }
+        val gated = PostCallNotifier(
+            ApplicationProvider.getApplicationContext(), contacts, gatedQuestions)
+        gated.dialMade(p)
+        gated.consumeForDisplay() // 快照已被页面消费，rearm 必须查库重建
+
+        val rearmJob = async { gated.rearm(p) }
+        started.await()
+        // 查库挂起期间通知按钮完成答复并记一条联系
+        assertTrue(gated.logConnectedFromNotification(m, p.atMillis))
+        release.complete(Unit)
+        rearmJob.await()
+
+        assertNull("答复后 rearm 恢复不能把待提示写回来", gated.pending.value)
+        assertEquals(1, contacts.getLogs().size)
+        assertEquals(p.atMillis, gated.answeredKey.value?.atMillis)
+    }
+
+    @Test
+    fun A准备取消时B发出新通知_A迟到取消不会删掉B() = runTest {
+        val m = mom()
+        val pA = ContactPrompt(m, "妈妈A", now - 10_000)
+        val pB = ContactPrompt(m, "妈妈B", now)
+        notifier.dialMade(pA)
+        assertNotNull(posted())
+
+        val aReachedCancel = CountDownLatch(1)
+        val releaseA = CountDownLatch(1)
+        val bDone = CountDownLatch(1)
+        notifier.beforeCancelHook = {
+            aReachedCancel.countDown()
+            releaseA.await(5, TimeUnit.SECONDS)
+        }
+        var aWorker: Thread? = null
+        var bWorker: Thread? = null
+        try {
+            aWorker = thread(name = "answer-old-call") {
+                notifier.answered(m, pA.atMillis)
+            }
+            assertTrue("A 应走到取消通知前", aReachedCancel.await(5, TimeUnit.SECONDS))
+
+            bWorker = thread(name = "dial-new-call") {
+                try {
+                    notifier.dialMade(pB)
+                } finally {
+                    bDone.countDown()
+                }
+            }
+            // 放行 A 之前让 B 尝试发布：新实现与取消共用 stateLock 会等待，
+            // 旧实现此时已发完 B 通知，随后放行 A 的迟到 cancel 会把它删掉。
+            bDone.await(300, TimeUnit.MILLISECONDS)
+            releaseA.countDown()
+            aWorker.join(5_000)
+            bWorker.join(5_000)
+        } finally {
+            releaseA.countDown()
+            notifier.beforeCancelHook = null
+            aWorker?.join(1_000)
+            bWorker?.join(1_000)
+        }
+
+        assertFalse(aWorker?.isAlive == true)
+        assertFalse(bWorker?.isAlive == true)
+        assertEquals(pB.atMillis, notifier.pending.value?.prompt?.atMillis)
+        assertEquals("妈妈B", notifier.pending.value?.prompt?.label)
+        val notification = posted()
+        assertNotNull("A 的迟到 cancel 不能删掉 B 的通知", notification)
+        val text = notification!!.extras
+            .getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
+        assertTrue("B 的通知内容应保留：$text", text?.contains("妈妈B") == true)
+    }
+
+    @Test
+    fun 上一通延迟完成的答复不清掉下一通的通知与待提示() = runTest {
+        val m = mom()
+        val p1 = prompt(m, at = now - 10_000)
+        val p2 = prompt(m, at = now)
+        notifier.dialMade(p1)
+        notifier.dialMade(p2)
+
+        // 上一通「联系上了」迟到：记 p1 的联系，但不能清掉 p2
+        assertTrue(notifier.logConnectedFromNotification(m, p1.atMillis))
+
+        assertEquals(p2.atMillis, notifier.pending.value?.prompt?.atMillis)
+        assertNotNull("下一通的通知不能被上一通的答复收掉", posted())
+        assertEquals(listOf(p1.atMillis), contacts.getLogs().map { it.atMillis })
+
+        // 下一通仍可正常答复并只记一条
+        assertTrue(notifier.logConnectedFromNotification(m, p2.atMillis))
+        assertNull(notifier.pending.value)
+        assertNull(posted())
+        assertEquals(
+            listOf(p1.atMillis, p2.atMillis),
+            contacts.getLogs().map { it.atMillis }.sorted())
+    }
+
+    @Test
+    fun 上一通延迟的没联系上不清下一通通知与待提示() = runTest {
+        val m = mom()
+        val p1 = prompt(m, at = now - 10_000)
+        val p2 = prompt(m, at = now)
+        notifier.dialMade(p1)
+        notifier.dialMade(p2)
+
+        notifier.answered(m, p1.atMillis)
+
+        assertEquals(p2.atMillis, notifier.pending.value?.prompt?.atMillis)
+        assertNotNull(posted())
+        assertTrue(notifier.logConnectedFromNotification(m, p2.atMillis))
+        assertNull(notifier.pending.value)
+        assertNull(posted())
+    }
+
+    @Test
+    fun 通知正文点开先收起待提示_rearm沿用快照并带force() = runTest {
+        val m = mom()
+        val snapshot = questions.add(m, "拨号时的只问一次", keep = false).ok()
+        notifier.dialMade(prompt(m).copy(
+            oneTimeQuestions = listOf(CallQuestionPrompt(snapshot, "拨号时的只问一次"))))
+        // 点通知正文时离场页面还在前台：先把待提示收起，避免被它先消费
+        notifier.holdForOpen(prompt(m))
+        assertNull(notifier.pending.value)
+
+        // 等待落位期间库里又新增了「只问一次」，仍沿用拨号时的快照
+        questions.add(m, "拨号后新增的只问一次", keep = false)
+        notifier.rearm(prompt(m))
+        val restored = notifier.pending.value!!
+        assertTrue(restored.force)
+        assertEquals(
+            listOf(CallQuestionPrompt(snapshot, "拨号时的只问一次")),
+            restored.prompt.oneTimeQuestions)
+    }
+
+    @Test
+    fun 冷启动无待提示_rearm按库重建并带force() = runTest {
+        val m = mom()
+        val q = questions.add(m, "冷启动后重建", keep = false).ok()
+        notifier.holdForOpen(prompt(m))
+        notifier.rearm(prompt(m))
+        val restored = notifier.pending.value!!
+        assertTrue(restored.force)
+        assertEquals(listOf(q), restored.prompt.oneTimeQuestions.map { it.id })
+    }
+
+    @Test
+    fun 同一次拨号多处并发答复只记一条() = runTest {
+        val m = mom()
+        val p = prompt(m)
+        // 模拟弹窗与通知动作（含重复点击）同时答复：去重逻辑须串行
+        val delayed = object : io.github.xiaohaoz1.jiarenxia.data.ContactRepository
+            by contacts {
+            override suspend fun getLogs():
+                List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog> {
+                delay(20)
+                return contacts.getLogs()
+            }
+        }
+        val concurrent = PostCallNotifier(
+            ApplicationProvider.getApplicationContext(),
+            delayed, questions)
+        concurrent.dialMade(p)
+        val jobs = listOf(
+            async { concurrent.logConnected(p, emptySet()) },
+            async { concurrent.logConnectedFromNotification(m, now) },
+            async { concurrent.logConnectedFromNotification(m, now) }
+        )
+        jobs.forEach { it.await() }
+        assertEquals(1, contacts.getLogs().size)
+        assertNull(concurrent.pending.value)
     }
 
     @Test

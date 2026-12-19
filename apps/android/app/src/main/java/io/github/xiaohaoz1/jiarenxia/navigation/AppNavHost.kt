@@ -223,7 +223,10 @@ fun AppNavHost(
         if (route == Routes.LAUNCH || route == Routes.WELCOME ||
             route == Routes.INTRO ||
             route.startsWith("onboarding")) return@LaunchedEffect
-        if (appNavViewModel.personExists(id)) {
+        // 已在目标人物详情页时不重复 navigate，避免重建页面丢掉正在显示的弹窗
+        val alreadyThere = route == Routes.PERSON &&
+            currentEntry?.arguments?.getString("personId") == id
+        if (!alreadyThere && appNavViewModel.personExists(id)) {
             navController.navigate(Routes.person(id)) { launchSingleTop = true }
         }
         onPendingConsumed()
@@ -245,23 +248,14 @@ fun AppNavHost(
     // 「打完电话记一笔」通知点开：深链先经 pendingPersonId 导航，
     // 这里等路由真正落到该人详情页才 rearm——强制待提示只会被那页
     // 拿到（若提早发射，途中其它页会先消费）；人物已删则直接丢弃
-    LaunchedEffect(pendingPostCallReq, currentEntry) {
-        val p = pendingPostCallReq ?: return@LaunchedEffect
-        val entry = currentEntry ?: return@LaunchedEffect
-        val route = entry.destination.route ?: return@LaunchedEffect
-        if (route == Routes.LAUNCH || route == Routes.WELCOME ||
-            route == Routes.INTRO ||
-            route.startsWith("onboarding")) return@LaunchedEffect
-        if (!appNavViewModel.personExists(p.personId)) {
-            onPostCallPendingConsumed()
-            return@LaunchedEffect
-        }
-        if (route != Routes.PERSON ||
-            entry.arguments?.getString("personId") != p.personId
-        ) return@LaunchedEffect
-        onPostCallPendingConsumed()
-        appNavViewModel.rearmPostCall(p)
-    }
+    PostCallDeepLinkEffect(
+        pending = pendingPostCallReq,
+        currentRoute = currentRoute,
+        currentPersonId = currentEntry?.arguments?.getString("personId"),
+        personExists = appNavViewModel::personExists,
+        rearm = appNavViewModel::rearmPostCall,
+        onConsumed = onPostCallPendingConsumed
+    )
 
     // 插件「打开家事页」深链：不在 main 上时先弹回 main，再由 tabRequests 切标签；
     // 启动页/欢迎页/引导页期间不消费

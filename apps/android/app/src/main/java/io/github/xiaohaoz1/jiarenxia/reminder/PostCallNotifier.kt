@@ -23,6 +23,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -51,21 +53,124 @@ class PostCallNotifier @Inject constructor(
     /** 拨号后待提示（页面弹窗与通知共用同一份负载）。 */
     val pending: StateFlow<PostCallPending?> = _pending
 
+    /** 上面几个待提示状态与答复去重的复合读写都走这把锁（答复在 IO 线程）。 */
+    private val stateLock = Any()
+
+    /** 通知正文点开后、目标详情页落位前暂存的拨号快照（不暴露给离场页面消费）。 */
+    private var heldForOpen: ContactPrompt? = null
+
+    /** 当前正在显示/等待显示的拨号 key：答复时用来通知页面收掉同拨号弹窗。 */
+    private var activeKey: PostCallKey? = null
+
+    /** 本进程最近一次拨号 key（答复清掉 activeKey 后仍能识别迟到的旧 rearm）。 */
+    private var lastDialKey: PostCallKey? = null
+
+    /** 已答复过的拨号（保留最近几条）：延迟完成的 rearm/答复据此识别旧拨号。 */
+    private val answeredKeys = ArrayDeque<PostCallKey>()
+
+    private val _answeredKey = MutableStateFlow<PostCallKey?>(null)
+
+    /** 最近一次答复的拨号（弹窗/通知动作/划掉共用），页面据此收掉陈旧弹窗。 */
+    val answeredKey: StateFlow<PostCallKey?> = _answeredKey
+
+    /** 同一次拨号的多个答复入口（弹窗/通知动作/重复点击）串行化去重。 */
+    private val logMutex = Mutex()
+
+    /** 仅测试用：在真正 cancel 通知前插入等待，用来确定性复现发布/取消交错。 */
+    internal var beforeCancelHook: (() -> Unit)? = null
+
+    private fun keyOf(prompt: ContactPrompt) = PostCallKey(prompt.personId, prompt.atMillis)
+
+    private fun currentKeyLocked(): PostCallKey? =
+        _pending.value?.prompt?.let(::keyOf)
+            ?: heldForOpen?.let(::keyOf)
+            ?: activeKey
+
+    private fun markAnsweredLocked(key: PostCallKey) {
+        _answeredKey.value = key
+        if (key !in answeredKeys) {
+            if (answeredKeys.size >= 8) answeredKeys.removeFirst()
+            answeredKeys.addLast(key)
+        }
+    }
+
+    private fun isStaleRearmLocked(key: PostCallKey): Boolean {
+        if (key in answeredKeys) return true
+        val active = activeKey
+        if (active != null && active != key) return true
+        val last = lastDialKey
+        return last != null && last != key
+    }
+
     /** 拨给家人：记待提示 + 发通知（无通知权限时只留待提示，弹窗照旧）。 */
     fun dialMade(prompt: ContactPrompt) {
-        _pending.value = PostCallPending(prompt)
-        post(prompt)
+        synchronized(stateLock) {
+            val key = keyOf(prompt)
+            _answeredKey.value = null
+            activeKey = key
+            lastDialKey = key
+            heldForOpen = null
+            _pending.value = PostCallPending(prompt)
+            // 发布与取消共用同一把锁，按同一顺序执行，旧拨号的迟到取消删不到新通知
+            post(prompt)
+        }
+    }
+
+    /**
+     * 通知正文点开：先把内存待提示收起（保留拨号时的「只问一次」快照），
+     * 避免回到前台时离场页面先把它消费掉；等目标详情页落位再 rearm 强制态。
+     */
+    fun holdForOpen(prompt: ContactPrompt) {
+        synchronized(stateLock) {
+            val cur = _pending.value?.prompt
+            if (cur != null && cur.personId == prompt.personId &&
+                cur.atMillis == prompt.atMillis
+            ) {
+                heldForOpen = cur
+                _pending.value = null
+            } else {
+                heldForOpen = null
+            }
+        }
+    }
+
+    /** 放弃等待中的通知正文落位（如人物已删）：清掉暂存快照。 */
+    fun discardHeldOpen() {
+        synchronized(stateLock) { heldForOpen = null }
     }
 
     /** 对话框已展示：待提示一次性消费掉；通知保留（仍可动作记一笔或再点进来）。 */
     fun consumeForDisplay() {
-        _pending.value = null
+        synchronized(stateLock) { _pending.value = null }
     }
 
     /** 已答复（对话框两键 / 通知「没联系上」/ 划掉通知）：待提示与通知一起收掉。 */
     fun answered() {
-        _pending.value = null
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        val key = synchronized(stateLock) { currentKeyLocked() }
+        answeredFor(key)
+    }
+
+    /** 按弹窗携带的拨号答复，避免上一通延迟答复误清下一通的通知。 */
+    fun answered(prompt: ContactPrompt) = answeredFor(keyOf(prompt))
+
+    /** 通知动作携带的拨号答复，同上。 */
+    fun answered(personId: String, callAtMillis: Long) =
+        answeredFor(PostCallKey(personId, callAtMillis))
+
+    private fun answeredFor(key: PostCallKey?) {
+        synchronized(stateLock) {
+            if (key != null) markAnsweredLocked(key)
+            val current = currentKeyLocked()
+            // key=null（旧调用方）或当前没有跟踪中的拨号（冷启动通知动作）时直接收掉；
+            // 旧拨号 A 的答复在当前已切到拨号 B 时不能动 B 的待提示与通知。
+            if (key == null || current == null || current == key) {
+                activeKey = null
+                heldForOpen = null
+                _pending.value = null
+                beforeCancelHook?.invoke()
+                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+            }
+        }
     }
 
     /**
@@ -76,7 +181,7 @@ class PostCallNotifier @Inject constructor(
     suspend fun logConnected(
         prompt: ContactPrompt,
         checkedQuestionIds: Set<String>
-    ) {
+    ) = logMutex.withLock {
         val dup = contactRepository.getLogs()
             .any { it.personId == prompt.personId && it.atMillis == prompt.atMillis }
         if (!dup) {
@@ -86,7 +191,7 @@ class PostCallNotifier @Inject constructor(
         val ids = CallQuestions.deletionIds(
             prompt.oneTimeQuestions, checkedQuestionIds)
         if (ids.isNotEmpty()) callQuestionRepository.deleteIds(ids)
-        answered()
+        answeredFor(keyOf(prompt))
     }
 
     /**
@@ -99,14 +204,18 @@ class PostCallNotifier @Inject constructor(
     suspend fun logConnectedFromNotification(
         personId: String,
         callAtMillis: Long
-    ): Boolean {
+    ): Boolean = logMutex.withLock {
+        val key = PostCallKey(personId, callAtMillis)
         val dup = contactRepository.getLogs()
             .any { it.personId == personId && it.atMillis == callAtMillis }
         if (dup) {
-            answered()
-            return false
+            answeredFor(key)
+            return@withLock false
         }
-        val once = _pending.value?.prompt
+        val snapshot = synchronized(stateLock) {
+            _pending.value?.prompt ?: heldForOpen
+        }
+        val once = snapshot
             ?.takeIf { it.personId == personId && it.atMillis == callAtMillis }
             ?.oneTimeQuestions
             ?: CallQuestions.onceQuestions(
@@ -115,10 +224,10 @@ class PostCallNotifier @Inject constructor(
             personId, ContactMethod.CALL, null, callAtMillis)
         if (r is FamilyResult.Success) {
             callQuestionRepository.deleteIds(once.map { it.id })
-            answered()
-            return true
+            answeredFor(key)
+            return@withLock true
         }
-        return false
+        false
     }
 
     /**
@@ -127,22 +236,32 @@ class PostCallNotifier @Inject constructor(
      * 否则按该人当前「只问一次」重建。
      */
     suspend fun rearm(prompt: ContactPrompt) {
-        val cur = _pending.value?.prompt
-        val merged = if (cur != null && cur.personId == prompt.personId &&
-            cur.atMillis == prompt.atMillis
-        ) {
+        val key = keyOf(prompt)
+        val cur = synchronized(stateLock) {
+            if (isStaleRearmLocked(key)) return
+            (_pending.value?.prompt ?: heldForOpen)?.takeIf {
+                it.personId == prompt.personId && it.atMillis == prompt.atMillis
+            }
+        }
+        val merged = if (cur != null) {
             cur
         } else {
             prompt.copy(
                 oneTimeQuestions = CallQuestions.onceQuestions(
                     callQuestionRepository.getForPerson(prompt.personId)))
         }
-        _pending.value = PostCallPending(merged, force = true)
+        synchronized(stateLock) {
+            // 查库期间可能已完成答复（或已换了下一通拨号）：不能再写回待提示
+            if (isStaleRearmLocked(key)) return
+            activeKey = key
+            heldForOpen = null
+            _pending.value = PostCallPending(merged, force = true)
+        }
     }
 
     private fun post(prompt: ContactPrompt) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
-        ensureChannel()
+        if (!ensureChannelEnabled()) return
         runCatching {
             NotificationManagerCompat.from(context).notify(
                 NOTIFICATION_ID, build(prompt))
@@ -166,9 +285,20 @@ class PostCallNotifier @Inject constructor(
             Intent(context, PostCallReceiver::class.java).setAction(act)
                 .putExtras(extras),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        // 锁屏公开版：不露家人称呼，但保留正文/两个答复按钮与划掉，
+        // 安全锁屏上也能点正文进详情、直接答复（与主通知同组 PendingIntent）
         val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_notify)
-            .setContentText("家人侠：有联系待记录")
+            .setContentTitle("家人侠")
+            .setContentText("有联系待记录")
+            .setWhen(prompt.atMillis)
+            .setShowWhen(true)
+            .setAutoCancel(false)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(open)
+            .addAction(0, "联系上了", action(REQ_CONNECTED, ACTION_CONNECTED))
+            .addAction(0, "没联系上", action(REQ_NOT_CONNECTED, ACTION_NOT_CONNECTED))
+            .setDeleteIntent(action(REQ_DISMISSED, ACTION_DISMISSED))
             .build()
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_notify)
@@ -188,17 +318,38 @@ class PostCallNotifier @Inject constructor(
             .build()
     }
 
-    private fun ensureChannel() {
-        // 静音渠道：通知发出时人通常正在通话，不作响、只在通知栏等
+    /**
+     * 新渠道可用性 + 一次性从旧渠道迁移用户的关闭选择：
+     * 2.4.6 的旧 postcall 渠道若被用户关闭，不创建/启用新渠道；
+     * 旧渠道存在但没关（或新渠道已创建）才允许发通知。
+     */
+    private fun ensureChannelEnabled(): Boolean {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val current = nm.getNotificationChannel(CHANNEL_ID)
+        if (current != null) {
+            return current.importance != NotificationManager.IMPORTANCE_NONE
+        }
+        val legacy = nm.getNotificationChannel(LEGACY_CHANNEL_ID)
+        if (legacy != null &&
+            legacy.importance == NotificationManager.IMPORTANCE_NONE
+        ) return false
+        // 静音通知（无声音、无振动），但用 DEFAULT 优先级：Android 16 低优先级
+        // 静音通知不上锁屏；锁屏上要能点正文和两个答复按钮。
         val channel = NotificationChannel(
-            CHANNEL_ID, "打完电话记一笔", NotificationManager.IMPORTANCE_LOW
-        )
-        context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(channel)
+            CHANNEL_ID, "打完电话记一笔", NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            setSound(null, null)
+            enableVibration(false)
+        }
+        nm.createNotificationChannel(channel)
+        return true
     }
 
     companion object {
-        const val CHANNEL_ID = "postcall"
+        // 旧 ID "postcall" 是 IMPORTANCE_LOW（仅用于升级时读取用户关闭状态）；
+        // 渠道重要性创建后不可由 App 改，升级到默认优先级用新 ID。
+        const val LEGACY_CHANNEL_ID = "postcall"
+        const val CHANNEL_ID = "postcall_v2"
         val NOTIFICATION_ID = "postcall".hashCode()
         const val ACTION_CONNECTED =
             "io.github.xiaohaoz1.jiarenxia.POSTCALL_CONNECTED"
@@ -220,4 +371,10 @@ class PostCallNotifier @Inject constructor(
 data class PostCallPending(
     val prompt: ContactPrompt,
     val force: Boolean = false
+)
+
+/** 一次拨号的唯一标识（人物 + 拨号时刻）：用于答复与弹窗归属判定。 */
+data class PostCallKey(
+    val personId: String,
+    val atMillis: Long
 )

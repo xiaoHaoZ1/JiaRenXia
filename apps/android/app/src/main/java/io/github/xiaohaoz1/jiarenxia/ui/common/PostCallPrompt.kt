@@ -54,7 +54,16 @@ fun PostCallPromptEffect(
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             notifier.pending.collect { p ->
-                if (p == null || prompt != null) return@collect
+                if (p == null) return@collect
+                val cur = prompt
+                if (cur != null) {
+                    // 通知正文重复点开又 rearm 出同一拨号的待提示：
+                    // 已有弹窗在显示，把重复的待提示收掉，避免答复后残留。
+                    if (cur.personId == p.prompt.personId &&
+                        cur.atMillis == p.prompt.atMillis
+                    ) notifier.consumeForDisplay()
+                    return@collect
+                }
                 if (!p.force && !ContactSchedule.promptVisible(
                         p.prompt.atMillis, System.currentTimeMillis())
                 ) return@collect
@@ -63,12 +72,26 @@ fun PostCallPromptEffect(
             }
         }
     }
+    // 通知栏/锁屏答复了同一次拨号：收掉当前页面已显示的陈旧弹窗
+    LaunchedEffect(owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            notifier.answeredKey.collect { key ->
+                val cur = prompt
+                if (cur != null && key != null &&
+                    cur.personId == key.personId &&
+                    cur.atMillis == key.atMillis
+                ) {
+                    prompt = null
+                }
+            }
+        }
+    }
     prompt?.let { p ->
         PostCallPromptDialog(
             label = p.label,
             oneTimeQuestions = p.oneTimeQuestions,
             onConnected = { checked -> onLog(p, checked); prompt = null },
-            onDismiss = { notifier.answered(); prompt = null }
+            onDismiss = { notifier.answered(p); prompt = null }
         )
     }
 }
