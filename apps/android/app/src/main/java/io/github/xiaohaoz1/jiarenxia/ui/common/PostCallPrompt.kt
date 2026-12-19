@@ -91,7 +91,7 @@ fun PostCallPromptEffect(
             label = p.label,
             oneTimeQuestions = p.oneTimeQuestions,
             onConnected = { checked -> onLog(p, checked); prompt = null },
-            onDismiss = { notifier.answered(); prompt = null }
+            onDismiss = { notifier.answered(p); prompt = null }
         )
     }
 }
