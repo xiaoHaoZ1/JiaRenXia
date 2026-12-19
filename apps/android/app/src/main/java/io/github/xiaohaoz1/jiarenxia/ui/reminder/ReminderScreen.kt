@@ -101,6 +101,7 @@ import io.github.xiaohaoz1.jiarenxia.domain.DateRow
 import io.github.xiaohaoz1.jiarenxia.reminder.BirthdayRow
 import io.github.xiaohaoz1.jiarenxia.reminder.TaskTemplates
 import io.github.xiaohaoz1.jiarenxia.reminder.smsIntent
+import io.github.xiaohaoz1.jiarenxia.ui.common.AppDialogFontScale
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.ChipTone
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.CountdownBadge
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
@@ -376,7 +377,9 @@ fun ReminderScreen(
 @Composable
 private fun PasteTaskMessageDialog(onReview: (String) -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
-        PasteTaskMessageContent(onReview, onDismiss)
+        AppDialogFontScale {
+            PasteTaskMessageContent(onReview, onDismiss)
+        }
     }
 }
 

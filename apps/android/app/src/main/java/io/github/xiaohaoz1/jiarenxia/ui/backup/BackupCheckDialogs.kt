@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.xiaohaoz1.jiarenxia.data.backup.BackupSummary
+import io.github.xiaohaoz1.jiarenxia.ui.common.AppDialogFontScale
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
 import io.github.xiaohaoz1.jiarenxia.ui.restore.PasswordDialog
 import java.text.SimpleDateFormat
@@ -44,46 +45,60 @@ fun BackupCheckDialogs(
         is BackupCheckStep.Working -> AlertDialog(
             onDismissRequest = {},
             text = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(step.label)
+                AppDialogFontScale {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(step.label)
+                    }
                 }
             },
             confirmButton = {}
         )
         is BackupCheckStep.Passed -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { DialogTitle("备份文件可用") },
-            text = { BackupCheckPassedBody(step.summary) },
+            title = { AppDialogFontScale { DialogTitle("备份文件可用") } },
+            text = {
+                AppDialogFontScale { BackupCheckPassedBody(step.summary) }
+            },
             confirmButton = {
-                TextButton(onClick = onDismiss) { Text("知道了") }
+                AppDialogFontScale {
+                    TextButton(onClick = onDismiss) { Text("知道了") }
+                }
             }
         )
         is BackupCheckStep.SharedFile -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { DialogTitle("这是家人共享文件") },
-            text = { BackupCheckSharedBody(step.summary) },
+            title = { AppDialogFontScale { DialogTitle("这是家人共享文件") } },
+            text = {
+                AppDialogFontScale { BackupCheckSharedBody(step.summary) }
+            },
             confirmButton = {
-                TextButton(onClick = onDismiss) { Text("知道了") }
+                AppDialogFontScale {
+                    TextButton(onClick = onDismiss) { Text("知道了") }
+                }
             }
         )
         is BackupCheckStep.Failed -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { DialogTitle("无法检查这个文件") },
+            title = { AppDialogFontScale { DialogTitle("无法检查这个文件") } },
             text = {
-                Column {
-                    Text(step.message)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "当前资料没有被修改。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                AppDialogFontScale {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(step.message)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "当前资料没有被修改。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = onDismiss) { Text("知道了") }
+                AppDialogFontScale {
+                    TextButton(onClick = onDismiss) { Text("知道了") }
+                }
             }
         )
     }

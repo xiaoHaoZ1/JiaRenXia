@@ -105,15 +105,18 @@ class MainActivity : ComponentActivity() {
                     else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 )
             }
-            // 应用内字号：在系统 fontScale 之上乘设置系数（长辈模式下限 1.3，上限 2.0）
+            // 应用内字号：在系统 fontScale 之上乘设置系数（长辈模式下限 1.3，上限 2.0）；
+            // 系数同时经本地 CompositionLocal 传给独立窗口的弹窗（弹窗内重新套用 LocalDensity）
+            val effectiveFactor = io.github.xiaohaoz1.jiarenxia.domain
+                .effectiveFontFactor(factor, elder)
+            val baseDensity = LocalDensity.current
             CompositionLocalProvider(
-                LocalDensity provides with(LocalDensity.current) {
-                    Density(
-                        density,
-                        (fontScale * io.github.xiaohaoz1.jiarenxia.domain
-                            .effectiveFontFactor(factor, elder)).coerceAtMost(2.0f)
-                    )
-                }
+                io.github.xiaohaoz1.jiarenxia.ui.common.LocalAppFontFactor
+                    provides effectiveFactor,
+                LocalDensity provides Density(
+                    baseDensity.density,
+                    (baseDensity.fontScale * effectiveFactor).coerceAtMost(2.0f)
+                )
             ) {
             JiaRenXiaTheme(mode = mode, style = style) {
                 val startRoute by startVm.startRoute.collectAsStateWithLifecycle()

@@ -105,21 +105,25 @@ fun rememberNotificationPermissionRequester(
                 pending?.invoke()
                 pending = null
             },
-            title = { Text("开启通知") },
-            text = { Text(explanation) },
+            title = { AppDialogFontScale { Text("开启通知") } },
+            text = { AppDialogFontScale { Text(explanation) } },
             confirmButton = {
-                TextButton(onClick = {
-                    showDialog = false
-                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }) { Text("去开启") }
+                AppDialogFontScale {
+                    TextButton(onClick = {
+                        showDialog = false
+                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }) { Text("去开启") }
+                }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showDialog = false
-                    scope.launch { settings(context).setNotificationPermissionRequested(true) }
-                    pending?.invoke()
-                    pending = null
-                }) { Text("暂不") }
+                AppDialogFontScale {
+                    TextButton(onClick = {
+                        showDialog = false
+                        scope.launch { settings(context).setNotificationPermissionRequested(true) }
+                        pending?.invoke()
+                        pending = null
+                    }) { Text("暂不") }
+                }
             }
         )
     }
