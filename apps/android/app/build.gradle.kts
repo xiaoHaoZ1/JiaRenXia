@@ -133,6 +133,13 @@ android {
                 providers.gradleProperty("webShots").orElse("false").get()
             )
         }
+        // 小米商店送审截图：-PstoreShots=true 才写 docs/store/xiaomi/screenshots
+        unitTests.all {
+            it.systemProperty(
+                "jrx.storeShots",
+                providers.gradleProperty("storeShots").orElse("false").get()
+            )
+        }
         // 测试家庭备份：-PtestFamily=true 才生成 testdata/jrx_test_family.jrxb
         unitTests.all {
             it.systemProperty(
