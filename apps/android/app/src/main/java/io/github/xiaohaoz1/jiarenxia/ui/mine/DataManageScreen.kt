@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Favorite
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.xiaohaoz1.jiarenxia.BuildConfig
+import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupCheckDialogs
+import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupCheckViewModel
 import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupExportDialogs
 import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupExportStep
 import io.github.xiaohaoz1.jiarenxia.ui.backup.CreateBackupDocument
@@ -56,7 +59,8 @@ fun DataManageScreen(
     onShareImport: () -> Unit,
     onHeartPreview: (Boolean) -> Unit = {},
     viewModel: MineViewModel = hiltViewModel(),
-    snapshotVm: QuickSnapshotViewModel = hiltViewModel()
+    snapshotVm: QuickSnapshotViewModel = hiltViewModel(),
+    checkVm: BackupCheckViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -97,10 +101,18 @@ fun DataManageScreen(
             onShareImport()
         }
     }
+
+    // ---------- 检查备份文件：只解密校验，不写库、不执行恢复 ----------
+    val checkLauncher = rememberLauncherForActivityResult(
+        OpenBackupDocument()
+    ) { uri -> checkVm.check.onSource(uri) }
+    val checkStep by checkVm.check.step.collectAsStateWithLifecycle()
+
     LaunchedEffect(st.cleared) { if (st.cleared) onDataCleared() }
     LaunchedEffect(st.message) {
         st.message?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            // 导出成功提示含文件名与换机提醒，留足阅读时间
+            Toast.makeText(context, it, Toast.LENGTH_LONG).show()
             viewModel.onMessageShown()
         }
     }
@@ -143,6 +155,7 @@ fun DataManageScreen(
         onBack = onBack,
         onBackup = viewModel.backupExport::start,
         onRestore = { restoreLauncher.launch(arrayOf("*/*")) },
+        onCheckBackup = { checkLauncher.launch(arrayOf("*/*")) },
         onClearRequest = { showClear1 = true },
         onQuickSave = snapshotVm::save,
         onQuickRestore = snapshotVm::openList,
@@ -232,6 +245,11 @@ fun DataManageScreen(
         onNotMe = viewModel.restore::notMe,
         onDismiss = viewModel.restore::dismiss
     )
+    BackupCheckDialogs(
+        step = checkStep,
+        onSubmitPassword = { checkVm.check.submitPassword(it, context) },
+        onDismiss = checkVm.check::dismiss
+    )
     QuickSnapshotDialogs(
         listOpen = snapListOpen,
         snapshots = snapList,
@@ -250,6 +268,7 @@ fun DataManageContent(
     onBack: () -> Unit,
     onBackup: () -> Unit = {},
     onRestore: () -> Unit = {},
+    onCheckBackup: () -> Unit = {},
     onClearRequest: () -> Unit = {},
     onQuickSave: () -> Unit = {},
     onQuickRestore: () -> Unit = {},
@@ -272,6 +291,13 @@ fun DataManageContent(
                 title = "从备份恢复",
                 subtitle = "打开以前保存的备份文件",
                 onClick = onRestore
+            )
+            RowDivider()
+            SettingsNavRow(
+                icon = Icons.AutoMirrored.Rounded.FactCheck,
+                title = "检查备份文件",
+                subtitle = "换机前确认密码和文件可用，不改动资料",
+                onClick = onCheckBackup
             )
         }
         SettingsHint(

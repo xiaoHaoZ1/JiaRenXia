@@ -2,12 +2,15 @@ package io.github.xiaohaoz1.jiarenxia.ui.backup
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import io.github.xiaohaoz1.jiarenxia.data.backup.BackupManager
 import io.github.xiaohaoz1.jiarenxia.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 备份导出流程的界面状态机（密码不落盘，只在对话框与内存变量中流转）。 */
 sealed interface BackupExportStep {
@@ -64,7 +67,11 @@ class BackupExportFlow(
                     runCatching {
                         settings.setLastBackupAt(System.currentTimeMillis())
                     }
-                    onMessage("已备份 " + summary.persons + " 位家人")
+                    // 保存对话框允许改文件名：显示系统实际落盘的名字，而不是默认名
+                    val savedName = withContext(Dispatchers.IO) {
+                        backupDisplayName(context, uri)
+                    }
+                    onMessage(backupSavedMessage(summary.persons, savedName))
                 } ?: run { onMessage("备份失败，请重试") }
             } catch (e: Exception) {
                 onMessage("备份失败，请重试")
@@ -78,6 +85,40 @@ class BackupExportFlow(
     fun dismiss() { clearPending(); _step.value = BackupExportStep.Idle }
 
     private fun clearPending() {
-        pendingPassword?.fill(' '); pendingPassword = null
+        pendingPassword?.fill(' '); pendingPassword = null
     }
+}
+
+/**
+ * 导出成功提示：带系统实际保存的文件名（能取到才显示），
+ * 提醒用户把备份文件留一份到另一台设备。
+ */
+internal fun backupSavedMessage(persons: Int, fileName: String?): String {
+    val saved = fileName?.takeIf { it.isNotBlank() }?.let { "，已保存为「$it」" } ?: ""
+    return "已备份 $persons 位家人$saved。\n请把备份文件留一份到另一台设备"
+}
+
+/**
+ * 取系统保存对话框实际落盘的文件名：优先查 SAF 的 DISPLAY_NAME
+ * （用户可能在保存时改名），查询不可用时退回 Uri 路径末段。
+ */
+internal fun backupDisplayName(context: Context, uri: Uri): String? {
+    var queried: String? = null
+    runCatching {
+        context.contentResolver.query(
+            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) {
+                    queried = cursor.getString(index)?.trim()?.takeIf { it.isNotEmpty() }
+                }
+            }
+        }
+    }
+    queried?.let { return it }
+    val segment = uri.lastPathSegment?.trim()?.trimEnd('/', '\\')?.takeIf { it.isNotEmpty() }
+        ?: return null
+    return segment.substringAfterLast('/').substringAfterLast('\\')
+        .substringAfterLast(':').ifBlank { segment }
 }
