@@ -1,7 +1,12 @@
 package io.github.xiaohaoz1.jiarenxia.ui.backup
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.test.core.app.ApplicationProvider
 import io.github.xiaohaoz1.jiarenxia.data.FakeSettingsRepository
 import io.github.xiaohaoz1.jiarenxia.data.RepoTestBase
@@ -26,6 +31,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.Robolectric
 import org.robolectric.annotation.ConscryptMode
 
 /**
@@ -79,12 +85,23 @@ class BackupExportFlowTest : RepoTestBase() {
         flow.submitPassword("pw123456".toCharArray())
         assertEquals(BackupExportStep.PickExportTarget, flow.step.value)
         flow.onTarget(Uri.fromFile(out), ctx)
-        assertEquals(BackupExportStep.Idle, waitDone())
+        val step = waitDone()
+        assertTrue("期望 Saved，实际 $step", step is BackupExportStep.Saved)
+        step as BackupExportStep.Saved
+        assertEquals(1, step.persons)
+        assertEquals("be_ok.jrxb", step.fileName)
 
         assertTrue("导出文件未生成", out.isFile && out.length() > 0)
         BackupCrypto.decrypt(out.readBytes(), "pw123456".toCharArray())
         assertNotNull("成功导出后应写入 lastBackupAt", settings.lastBackupAt.first())
-        assertTrue("已备份 1 位家人" in messages)
+        assertTrue("成功应由 Saved 对话框展示，不重复弹 Toast: $messages", messages.isEmpty())
+        val text = backupSavedMessage(step.persons, step.fileName)
+        assertTrue(text, "已备份 1 位家人" in text)
+        assertTrue("成功文案应带系统实际保存的文件名: $text", "be_ok.jrxb" in text)
+        assertTrue("成功文案应提醒留一份到另一台设备: $text", "另一台设备" in text)
+
+        flow.dismiss()
+        assertEquals(BackupExportStep.Idle, flow.step.value)
     }
 
     /** 保存对话框取消（uri=null）：暂存密码清空、状态复位、不写备份时间。 */
@@ -152,5 +169,51 @@ class BackupExportFlowTest : RepoTestBase() {
         assertTrue(
             backupFileName().matches(Regex("家人侠备份_\\d{8}_\\d{4}\\.jrxb"))
         )
+    }
+
+    // ---------- 导出成功提示与系统实际文件名 ----------
+
+    /** SAF 保存对话框回调的 DISPLAY_NAME（可能在系统里改过名）优先展示。 */
+    private class DisplayNameProvider : ContentProvider() {
+        override fun onCreate() = true
+        override fun query(
+            uri: Uri, projection: Array<out String>?, selection: String?,
+            selectionArgs: Array<out String>?, sortOrder: String?
+        ): Cursor = MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply {
+            addRow(arrayOf<Any?>("妈妈手机备份.jrxb"))
+        }
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?,
+            selectionArgs: Array<out String>?): Int = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?,
+            selectionArgs: Array<out String>?): Int = 0
+    }
+
+    @Test
+    fun 系统保存名优先于默认名() {
+        Robolectric.buildContentProvider(DisplayNameProvider::class.java)
+            .create("jrx.test.backupdocs")
+        val uri = Uri.parse(
+            "content://jrx.test.backupdocs/document/primary%3ADownload%2F%E9%BB%98%E8%AE%A4.jrxb"
+        )
+        assertEquals("妈妈手机备份.jrxb", backupDisplayName(ctx, uri))
+    }
+
+    @Test
+    fun 取不到系统显示名时用路径末段() {
+        val file = File(ctx.cacheDir, "改名后的备份.jrxb")
+        assertEquals("改名后的备份.jrxb", backupDisplayName(ctx, Uri.fromFile(file)))
+    }
+
+    @Test
+    fun 导出成功文案_含文件名与另一台设备提醒() {
+        val msg = backupSavedMessage(3, "妈妈手机备份.jrxb")
+        assertTrue(msg, "已备份 3 位家人" in msg)
+        assertTrue(msg, "妈妈手机备份.jrxb" in msg)
+        assertTrue(msg, "另一台设备" in msg)
+        val noName = backupSavedMessage(1, null)
+        assertTrue(noName, "已备份 1 位家人" in noName)
+        assertTrue("取不到文件名时仍要提醒留一份到另一台设备", "另一台设备" in noName)
     }
 }

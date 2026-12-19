@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +67,22 @@ fun BackupExportDialogs(
             },
             confirmButton = {}
         )
+        is BackupExportStep.Saved -> AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { DialogTitle("备份已保存") },
+            text = { BackupExportSavedBody(step.persons, step.fileName) },
+            confirmButton = {
+                TextButton(onClick = onDismiss) { Text("知道了") }
+            }
+        )
+    }
+}
+
+/** 导出成功正文：文件名与换机提醒用对话框完整展示，避免 Toast 截断。 */
+@Composable
+fun BackupExportSavedBody(persons: Int, fileName: String?) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text(backupSavedMessage(persons, fileName))
     }
 }
 
