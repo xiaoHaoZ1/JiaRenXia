@@ -76,6 +76,9 @@ class PostCallNotifier @Inject constructor(
     /** 同一次拨号的多个答复入口（弹窗/通知动作/重复点击）串行化去重。 */
     private val logMutex = Mutex()
 
+    /** 仅测试用：在真正 cancel 通知前插入等待，用来确定性复现发布/取消交错。 */
+    internal var beforeCancelHook: (() -> Unit)? = null
+
     private fun keyOf(prompt: ContactPrompt) = PostCallKey(prompt.personId, prompt.atMillis)
 
     private fun currentKeyLocked(): PostCallKey? =
@@ -108,8 +111,9 @@ class PostCallNotifier @Inject constructor(
             lastDialKey = key
             heldForOpen = null
             _pending.value = PostCallPending(prompt)
+            // 发布与取消共用同一把锁，按同一顺序执行，旧拨号的迟到取消删不到新通知
+            post(prompt)
         }
-        post(prompt)
     }
 
     /**
@@ -154,7 +158,6 @@ class PostCallNotifier @Inject constructor(
         answeredFor(PostCallKey(personId, callAtMillis))
 
     private fun answeredFor(key: PostCallKey?) {
-        var cancel = false
         synchronized(stateLock) {
             if (key != null) markAnsweredLocked(key)
             val current = currentKeyLocked()
@@ -164,10 +167,10 @@ class PostCallNotifier @Inject constructor(
                 activeKey = null
                 heldForOpen = null
                 _pending.value = null
-                cancel = true
+                beforeCancelHook?.invoke()
+                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
             }
         }
-        if (cancel) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
     /**

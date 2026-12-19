@@ -17,6 +17,9 @@ import io.github.xiaohaoz1.jiarenxia.data.PersonDraft
 import io.github.xiaohaoz1.jiarenxia.data.RepoTestBase
 import io.github.xiaohaoz1.jiarenxia.data.TimeSource
 import io.github.xiaohaoz1.jiarenxia.domain.call.CallQuestionPrompt
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -245,6 +248,60 @@ class PostCallNotifierTest : RepoTestBase() {
         assertNull("答复后 rearm 恢复不能把待提示写回来", gated.pending.value)
         assertEquals(1, contacts.getLogs().size)
         assertEquals(p.atMillis, gated.answeredKey.value?.atMillis)
+    }
+
+    @Test
+    fun A准备取消时B发出新通知_A迟到取消不会删掉B() = runTest {
+        val m = mom()
+        val pA = ContactPrompt(m, "妈妈A", now - 10_000)
+        val pB = ContactPrompt(m, "妈妈B", now)
+        notifier.dialMade(pA)
+        assertNotNull(posted())
+
+        val aReachedCancel = CountDownLatch(1)
+        val releaseA = CountDownLatch(1)
+        val bDone = CountDownLatch(1)
+        notifier.beforeCancelHook = {
+            aReachedCancel.countDown()
+            releaseA.await(5, TimeUnit.SECONDS)
+        }
+        var aWorker: Thread? = null
+        var bWorker: Thread? = null
+        try {
+            aWorker = thread(name = "answer-old-call") {
+                notifier.answered(m, pA.atMillis)
+            }
+            assertTrue("A 应走到取消通知前", aReachedCancel.await(5, TimeUnit.SECONDS))
+
+            bWorker = thread(name = "dial-new-call") {
+                try {
+                    notifier.dialMade(pB)
+                } finally {
+                    bDone.countDown()
+                }
+            }
+            // 放行 A 之前让 B 尝试发布：新实现与取消共用 stateLock 会等待，
+            // 旧实现此时已发完 B 通知，随后放行 A 的迟到 cancel 会把它删掉。
+            bDone.await(300, TimeUnit.MILLISECONDS)
+            releaseA.countDown()
+            aWorker.join(5_000)
+            bWorker.join(5_000)
+        } finally {
+            releaseA.countDown()
+            notifier.beforeCancelHook = null
+            aWorker?.join(1_000)
+            bWorker?.join(1_000)
+        }
+
+        assertFalse(aWorker?.isAlive == true)
+        assertFalse(bWorker?.isAlive == true)
+        assertEquals(pB.atMillis, notifier.pending.value?.prompt?.atMillis)
+        assertEquals("妈妈B", notifier.pending.value?.prompt?.label)
+        val notification = posted()
+        assertNotNull("A 的迟到 cancel 不能删掉 B 的通知", notification)
+        val text = notification!!.extras
+            .getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
+        assertTrue("B 的通知内容应保留：$text", text?.contains("妈妈B") == true)
     }
 
     @Test
