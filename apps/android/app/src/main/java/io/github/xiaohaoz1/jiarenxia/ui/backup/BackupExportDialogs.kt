@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.xiaohaoz1.jiarenxia.ui.common.AppDialogFontScale
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
 import io.github.xiaohaoz1.jiarenxia.ui.restore.DOWNLOAD_INITIAL_URI
 import io.github.xiaohaoz1.jiarenxia.ui.restore.PasswordField
@@ -57,10 +60,12 @@ fun BackupExportDialogs(
         is BackupExportStep.Working -> AlertDialog(
             onDismissRequest = {},
             text = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(24.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(step.label)
+                AppDialogFontScale {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(step.label)
+                    }
                 }
             },
             confirmButton = {}
@@ -102,50 +107,62 @@ fun ExportPasswordDialog(
     val problem = exportPasswordProblem(p1, p2)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { DialogTitle(title) },
+        title = {
+            AppDialogFontScale {
+                DialogTitle(title)
+            }
+        },
         text = {
-            Column {
-                io.github.xiaohaoz1.jiarenxia.ui.common.DisableAutofill()
-                PasswordField(p1, { p1 = it }, v1, { v1 = !v1 }, "密码")
-                Spacer(Modifier.height(8.dp))
-                PasswordField(p2, { p2 = it }, v2, { v2 = !v2 }, "再输入一次")
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    EXPORT_PASSWORD_RULE,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (problem != null) {
+            AppDialogFontScale {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    io.github.xiaohaoz1.jiarenxia.ui.common.DisableAutofill()
+                    PasswordField(p1, { p1 = it }, v1, { v1 = !v1 }, "密码")
+                    Spacer(Modifier.height(8.dp))
+                    PasswordField(p2, { p2 = it }, v2, { v2 = !v2 }, "再输入一次")
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        problem,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    hint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (notice != null) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        notice,
+                        EXPORT_PASSWORD_RULE,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (problem != null) {
+                        Text(
+                            problem,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (notice != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            notice,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = ok, onClick = {
-                val arr = p1.toCharArray()
-                onSubmit(arr)
-                arr.fill(' ')
-            }) { Text("确定") }
+            AppDialogFontScale {
+                TextButton(enabled = ok, onClick = {
+                    val arr = p1.toCharArray()
+                    onSubmit(arr)
+                    arr.fill(' ')
+                }) { Text("确定") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = {
+            AppDialogFontScale {
+                TextButton(onClick = onDismiss) { Text("取消") }
+            }
+        }
     )
 }
 
