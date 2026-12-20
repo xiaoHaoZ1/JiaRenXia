@@ -86,9 +86,9 @@ data class ContactStatsUiState(
     val loading: Boolean = true,
     /** 当前筛选人物 id；null = 全部家人。 */
     val selectedPersonId: String? = null,
-    val range: ContactStatsRange = ContactStatsRange.ALL,
+    val range: ContactStatsRange = ContactStatsRange.THIS_MONTH,
     val sort: ContactStatsSort = ContactStatsSort.COUNT,
-    /** 可选人物（在世、非“我”），按家庭排序；供人物筛选与家人列表基础数据。 */
+    /** 可选人物（非本人，含历史记录所属家人），按家庭排序；供人物筛选与家人列表基础数据。 */
     val people: List<ContactPersonStats> = emptyList(),
     val overview: ContactOverview = ContactOverview(),
     val trend: List<ContactMonthPoint> = emptyList(),

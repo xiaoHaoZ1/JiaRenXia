@@ -159,4 +159,27 @@ class ContactStatsInteractionTest {
             io.github.xiaohaoz1.jiarenxia.navigation.Routes.contactStats("mom")
         )
     }
+
+    @Test
+    fun 已故家人历史可查但不允许新增() {
+        val old = ContactStatsFixtures.singleShortLogs().first().copy(personId = "grandpa")
+        val family = ContactStatsFixtures.buildUiState(logs = listOf(old))
+        assertEquals(1, family.familyRows.single { it.personId == "grandpa" }.contactCount)
+        assertTrue(family.longTimeNoContact.none { it.personId == "grandpa" })
+        val st = ContactStatsFixtures.buildUiState(selectedPersonId = "grandpa", logs = emptyList())
+        setStats(st)
+        composeRule.onNodeWithText("记一次联系").assertDoesNotExist()
+    }
+
+    @Test
+    fun 万条单人历史只组合可见记录() {
+        val base = ContactStatsFixtures.singleShortLogs().first()
+        val logs = List(10_000) { base.copy(id = "history-$it", personId = "mom") }
+        val st = ContactStatsFixtures.buildUiState(selectedPersonId = "mom", logs = logs)
+        assertEquals(10_000, st.records.size)
+        setStats(st)
+        val visible = composeRule.onAllNodesWithContentDescription("删除这条联系记录")
+            .fetchSemanticsNodes().size
+        assertTrue(visible in 1..100)
+    }
 }

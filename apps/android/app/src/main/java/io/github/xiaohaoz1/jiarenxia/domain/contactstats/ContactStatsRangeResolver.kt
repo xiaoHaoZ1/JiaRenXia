@@ -4,12 +4,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** 一次统计计算使用的时刻与时区快照。 */
-internal data class ContactStatsNow(
-    val nowMillis: Long,
-    val zoneId: ZoneId
-)
-
 /**
  * 联系统计的时间工具（纯 Kotlin/JVM，可注入当前时刻与时区）。
  */

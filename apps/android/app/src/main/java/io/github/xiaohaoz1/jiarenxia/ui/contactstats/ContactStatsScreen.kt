@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -171,6 +173,16 @@ fun ContactStatsContent(
                     }
                     item(key = "overview") {
                         OverviewCard(st = st, today = today)
+                        if (st.overview.contactCount > 0) {
+                            val who = st.selectedPerson?.displayLabel ?: "${st.overview.contactPeopleCount} 位家人"
+                            val prefix = if (st.range == ContactStatsRange.ALL) "" else st.range.label + "，"
+                            val total = if (st.range == ContactStatsRange.ALL) "累计" else ""
+                            Text(
+                                "${prefix}你和$who ${total}联系了 ${st.overview.contactCount} 次。",
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                     }
                     val hasAnyHistory = if (st.isSingle) {
                         st.records.isNotEmpty()
@@ -207,9 +219,9 @@ fun ContactStatsContent(
                             )
                         }
                         if (st.records.isNotEmpty()) {
-                            item(key = "records") {
-                                ContactRecordsCard(
-                                    records = st.records,
+                            items(st.records, key = { "contact-" + it.id }) { log ->
+                                ContactRecordCard(
+                                    log = log,
                                     onDelete = onDeleteLog
                                 )
                             }
@@ -314,7 +326,7 @@ fun ContactStatsContent(
     if (showLogPersonPicker) {
         PersonPickerDialog(
             title = "记一次联系",
-            items = pickItems,
+            items = pickItems.filter { it.overview?.person?.livingStatus != LivingStatus.DECEASED },
             selectedId = null,
             onPick = { item ->
                 showLogPersonPicker = false
@@ -564,7 +576,11 @@ private fun EmptyOrRangeHint(
     val showAction: Boolean
     if (st.isSingle) {
         val label = st.selectedPerson?.displayLabel ?: "这位家人"
-        if (!hasAnyHistory) {
+        if (st.selectedPerson?.overview?.person?.livingStatus == LivingStatus.DECEASED) {
+            title = "这个范围内还没有联系记录"
+            message = "可以换个时间范围查看以往的记录。"
+            showAction = false
+        } else if (!hasAnyHistory) {
             title = "还没有联系记录"
             message = "记下和" + label + "的第一次联系，这里会慢慢出现你们的往来。"
             showAction = true
@@ -616,7 +632,7 @@ private fun EmptyOrRangeHint(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            if (showAction) {
+            if (showAction && (st.isSingle || st.people.any { it.overview?.person?.livingStatus != LivingStatus.DECEASED })) {
                 Spacer(Modifier.height(12.dp))
                 TextButton(onClick = onLogClick) { Text("记一次联系") }
             }
@@ -977,43 +993,38 @@ private fun LongTimeRow(
 }
 
 @Composable
-private fun ContactRecordsCard(
-    records: List<ContactLog>,
+private fun ContactRecordCard(
+    log: ContactLog,
     onDelete: (String) -> Unit
 ) {
     JrxCard(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
-        records.forEachIndexed { index, log ->
-            if (index > 0) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    fullContactDate(log.atMillis) + " · " + log.method.label,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                val note = log.note
+                if (!note.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        fullContactDate(log.atMillis) + " · " + log.method.label,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    val note = log.note
-                    if (!note.isNullOrBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            note,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                IconButton(onClick = { onDelete(log.id) }) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = "删除这条联系记录",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            IconButton(onClick = { onDelete(log.id) }) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = "删除这条联系记录",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

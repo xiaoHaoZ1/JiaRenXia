@@ -23,6 +23,7 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -55,7 +56,7 @@ class ContactStatsViewModel @Inject constructor(
 
     /**
      * 已选人物：导航参数 personId 作为初始值；之后切换保存到 SavedStateHandle。
-     * 人物被删除、已故或为“我”时自动退回全部家人（不保留失效筛选）。
+     * 人物被删除或为“我”时自动退回全部家人（不保留失效筛选）。
      */
     private val selectionFlow: Flow<String?> = combine(
         savedStateHandle.getStateFlow(KEY_PERSON, initialPersonId),
@@ -69,14 +70,15 @@ class ContactStatsViewModel @Inject constructor(
         } else {
             val person = overview.byId[id]?.person
             id.takeIf {
-                person != null && !person.isSelf &&
-                    person.livingStatus == LivingStatus.ALIVE
+                person != null && !person.isSelf
             }
         }
     }.distinctUntilChanged()
 
     private val rangeFlow: Flow<ContactStatsRange> =
-        savedStateHandle.getStateFlow(KEY_RANGE, ContactStatsRange.ALL.name)
+        savedStateHandle.getStateFlow(KEY_RANGE, if (savedStateHandle.get<Boolean>("history") == true) {
+            ContactStatsRange.ALL.name
+        } else ContactStatsRange.THIS_MONTH.name)
             .map { ContactStatsRange.fromName(it) }
             .distinctUntilChanged()
 
@@ -119,7 +121,7 @@ class ContactStatsViewModel @Inject constructor(
                 records = records
             )
         }
-    }.stateIn(
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         ContactStatsUiState()
@@ -141,6 +143,8 @@ class ContactStatsViewModel @Inject constructor(
     fun logContact(personId: String, method: ContactMethod, note: String?) {
         if (personId.isBlank()) return
         viewModelScope.launch {
+            val person = overviewFlow.value?.byId?.get(personId)?.person ?: return@launch
+            if (person.isSelf || person.livingStatus != LivingStatus.ALIVE) return@launch
             contactRepository.logContact(personId, method, note, clock.nowMillis())
         }
     }
@@ -201,10 +205,12 @@ internal fun buildContactStatsUiState(
     overview: FamilyOverview?,
     records: List<ContactLog>
 ): ContactStatsUiState {
-    val sortedRecords = records.sortedByDescending { it.atMillis }
+    val sortedRecords = snapshot.allTimeLastContactAtMillis?.let { latest ->
+        records.filter { it.atMillis <= latest }.sortedByDescending { it.atMillis }
+    }.orEmpty()
     val planByPerson = plans.associateBy { it.personId }
     val allMapped = snapshot.personStats
-        .filter { selectedPersonId != null || it.eligibleForSuggestion }
+        .filter { selectedPersonId != null || it.eligibleForSuggestion || it.allTimeLastContactAtMillis != null }
         .map { ps ->
             mapPersonStats(
                 ps = ps,
@@ -219,13 +225,13 @@ internal fun buildContactStatsUiState(
             ?.copy(lastContactMethod = sortedRecords.firstOrNull()?.method)
     }
 
-    // 人物筛选候选：单人模式下 core 只返回当前人物，候选列表需从家庭总览补齐全部在世非本人家人。
+    // 人物筛选候选：单人模式下 core 只返回当前人物，候选列表需从家庭总览补齐全部非本人家人。
     val pickerPeople = if (selectedPersonId == null) {
         orderByFamily(allMapped, overview)
     } else {
         val roster = (overview?.core.orEmpty() + overview?.others.orEmpty())
             .filter { o ->
-                !o.person.isSelf && o.person.livingStatus == LivingStatus.ALIVE
+                !o.person.isSelf
             }
             .map { o -> overviewPersonToUi(o) }
         roster.ifEmpty { orderByFamily(allMapped, overview) }

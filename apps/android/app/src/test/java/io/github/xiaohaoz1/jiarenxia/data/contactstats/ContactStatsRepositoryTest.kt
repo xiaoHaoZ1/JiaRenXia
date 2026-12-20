@@ -152,7 +152,6 @@ class ContactStatsRepositoryTest : RepoTestBase() {
         assertEquals(2.5, initial.averageIntervalDays!!, 1e-9)
         assertEquals(
             mapOf(
-                ids.getValue("me") to 0,
                 mom to 2,
                 dad to 1,
                 grandpa to 0

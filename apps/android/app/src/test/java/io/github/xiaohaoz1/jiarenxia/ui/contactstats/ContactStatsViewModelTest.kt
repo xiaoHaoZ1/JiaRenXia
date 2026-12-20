@@ -127,8 +127,9 @@ class ContactStatsViewModelTest : RepoTestBase() {
             model.ui.first { !it.loading && it.people.isNotEmpty() }
         }
         assertNull(st.selectedPersonId)
-        assertEquals(3, st.overview.contactCount)
-        assertEquals(2, st.overview.contactPeopleCount)
+        assertEquals(ContactStatsRange.THIS_MONTH, st.range)
+        assertEquals(2, st.overview.contactCount)
+        assertEquals(1, st.overview.contactPeopleCount)
         assertEquals(2, st.familyRows.size)
         assertTrue(st.people.none { it.personId == "me" })
         assertTrue(st.familyRows.none { it.personId == "me" })
@@ -261,6 +262,7 @@ class ContactStatsViewModelTest : RepoTestBase() {
         }
         assertEquals(0, empty.records.size)
 
+        fakeClock.now += 300_000
         model.logContact(mom, ContactMethod.VIDEO, "视频聊了会儿")
         val added = run {
             model.ui.first {
@@ -307,5 +309,15 @@ class ContactStatsViewModelTest : RepoTestBase() {
             model.ui.first { it.sort == ContactStatsSort.LONGEST }.familyRows.map { it.personId }
         }
         assertEquals(listOf(dad, mom), byLongest)
+    }
+
+    @Test
+    fun 全部入口包括上月记录() = runTest {
+        val (_, mom, _) = createFamily()
+        contactRepo.logContact(mom, ContactMethod.CALL, null, at(today.minusMonths(1)))
+        val model = vm(SavedStateHandle(mapOf("personId" to mom, "history" to true)))
+        val st = model.ui.first { !it.loading && it.isSingle && it.records.size == 1 }
+        assertEquals(ContactStatsRange.ALL, st.range)
+        assertEquals(1, st.overview.contactCount)
     }
 }

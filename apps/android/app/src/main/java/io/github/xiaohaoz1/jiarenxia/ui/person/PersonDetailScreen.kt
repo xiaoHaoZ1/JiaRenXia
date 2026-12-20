@@ -155,7 +155,7 @@ fun PersonDetailScreen(
     /** 「给医生看」页。 */
     onOpenMedDoctor: () -> Unit = {},
     /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
-    onOpenContactStats: (String) -> Unit = {},
+    onOpenContactStats: (String, Boolean) -> Unit = { _, _ -> },
     /** 创建第一位家人后，可直接设每周联系提醒。 */
     offerContactReminder: Boolean = false,
     viewModel: PersonDetailViewModel = hiltViewModel()
@@ -371,7 +371,7 @@ fun PersonDetailContent(
     onOpenMedEdit: (String?) -> Unit = {},
     onOpenMedDoctor: () -> Unit = {},
     /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
-    onOpenContactStats: (String) -> Unit = {},
+    onOpenContactStats: (String, Boolean) -> Unit = { _, _ -> },
     onSetMedCourseRefill: (Boolean) -> Unit = {},
     /** 「按时吃提醒」按人开关。 */
     onSetMedOnTime: (Boolean) -> Unit = {},
@@ -1144,7 +1144,8 @@ fun PersonDetailContent(
                     PersonContactCard(
                         st = st,
                         today = today,
-                        onOpenStats = { onOpenContactStats(person.id) },
+                        onOpenStats = { onOpenContactStats(person.id, false) },
+                        onOpenHistory = { onOpenContactStats(person.id, true) },
                         onSetContactPlan = onSetContactPlan,
                         onLogContact = onLogContact,
                         onDeleteContactLog = onDeleteContactLog

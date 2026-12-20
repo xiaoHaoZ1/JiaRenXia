@@ -124,7 +124,7 @@ class ContactStatsCalculatorTest {
         assertTrue(snapshot.recentSixMonthTrend.all { it.count == 0 })
 
         // 无记录人物也展示为 0 次；待联系建议剔除本人
-        assertEquals(2, snapshot.personStats.size)
+        assertEquals(1, snapshot.personStats.size)
         assertTrue(snapshot.personStats.all { it.contactCount == 0 })
         assertEquals(listOf("mom"), snapshot.contactSuggestions.map { it.personId })
         assertNull(snapshot.contactSuggestions.single().lastContactAtMillis)
@@ -583,8 +583,8 @@ class ContactStatsCalculatorTest {
             logs, people, range = ContactStatsRange.ThisYear, nowMillis = now
         )
         // 已故爷爷 1 月 1 日的记录仍计入历史统计
-        assertEquals(5, all.totalContacts)
-        assertEquals(4, all.contactedPersonCount)
+        assertEquals(4, all.totalContacts)
+        assertEquals(3, all.contactedPersonCount)
         val grandpa = all.personStats.first { it.personId == "grandpa" }
         assertEquals(1, grandpa.contactCount)
         assertEquals(LivingStatus.DECEASED, grandpa.livingStatus)
@@ -593,9 +593,7 @@ class ContactStatsCalculatorTest {
         val uncle = all.personStats.first { it.personId == "uncle" }
         assertEquals(0, uncle.contactCount)
         assertTrue(uncle.eligibleForSuggestion)
-        assertEquals(
-            1, all.personStats.first { it.personId == "me" }.contactCount
-        )
+        assertTrue(all.personStats.none { it.personId == "me" })
 
         // 待联系建议剔除本人与已故，包含从未联系的叔叔且排最前
         assertEquals(listOf("uncle", "mom", "dad"), all.contactSuggestions.map { it.personId })
@@ -753,5 +751,16 @@ class ContactStatsCalculatorTest {
             nowMillis = millis(2026, 4, 1, 0, 1)
         )
         assertEquals(0, nextDay.totalContacts)
+    }
+
+    @Test
+    fun 万条记录按人聚合并排除未来记录() {
+        val now = millis(2026, 3, 15, 10)
+        val people = List(100) { person("p$it") }
+        val logs = List(10_000) { log("l$it", "p${it % 100}", now - it * 1000L) }
+        val result = calculate(logs + log("future", "p0", now + 1), people, nowMillis = now)
+        assertEquals(10_000, result.totalContacts)
+        assertEquals(100, result.contactedPersonCount)
+        assertTrue(result.personStats.all { it.contactCount == 100 })
     }
 }

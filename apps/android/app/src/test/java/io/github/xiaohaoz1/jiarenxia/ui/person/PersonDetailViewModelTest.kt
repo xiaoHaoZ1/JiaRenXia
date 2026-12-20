@@ -113,7 +113,12 @@ class PersonDetailViewModelTest : RepoTestBase() {
                 db,
                 object : IdGenerator { override fun newId() = "q-" + (++seq) },
                 object : TimeSource { override fun now() = now }
-            )
+            ),
+            object : io.github.xiaohaoz1.jiarenxia.domain.contactstats.ContactStatsClock {
+                override fun nowMillis() = System.currentTimeMillis()
+                override fun zoneId() = java.time.ZoneId.systemDefault()
+                override fun refreshSignals() = kotlinx.coroutines.flow.emptyFlow<Unit>()
+            }
         ).also(viewModels::add)
     }
 

@@ -128,6 +128,11 @@ class ObserveContactStatsTest {
         try {
             await("初始快照") { seen.isNotEmpty() && seen.last().totalContacts == 1 }
 
+            // 页面持续打开时没有跨天信号，新写入的记录也应立即计入。
+            clock.now = now + 300_000
+            source.allLogs.value = listOf(jan10, log("later", "mom", clock.now))
+            await("时钟推进后新增") { seen.last().allTimeLastContactAtMillis == clock.now }
+
             // 新增同日第二条记录：次数 +1，联系天数仍 1，平均间隔为空
             val jan10b = log("l2", "mom", millis(2026, 1, 10, 18))
             source.allLogs.value = listOf(jan10, jan10b)

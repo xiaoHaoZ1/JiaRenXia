@@ -3,6 +3,10 @@ package io.github.xiaohaoz1.jiarenxia.ui.person
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.xiaohaoz1.jiarenxia.domain.contactstats.ContactStatsClock
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.xiaohaoz1.jiarenxia.core.kinship.KinshipEngine
 import io.github.xiaohaoz1.jiarenxia.core.model.Person
@@ -43,8 +47,9 @@ private data class PersonDetailCombine(val values: Array<out Any?>) {
     @Suppress("UNCHECKED_CAST")
     val contactPlan get() = values[4] as io.github.xiaohaoz1.jiarenxia.data.ContactPlan?
     @Suppress("UNCHECKED_CAST")
-    val contactLogs get() =
-        values[5] as List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog>
+    private val contacts get() = values[5] as Pair<List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog>, ContactCounts>
+    val contactLogs get() = contacts.first
+    val counts get() = contacts.second
     @Suppress("UNCHECKED_CAST")
     val facts get() = values[6] as List<PersonFact>
     @Suppress("UNCHECKED_CAST")
@@ -152,27 +157,27 @@ data class PersonDetailUiState(
             } else null
 }
 
-private fun personContactCount(
-    person: io.github.xiaohaoz1.jiarenxia.core.model.Person?,
+/** 详情页只需三个计数，按本地月初与年初一次遍历，无需构造趋势和排序。 */
+internal data class ContactCounts(val month: Int, val year: Int, val total: Int)
+
+internal fun countContacts(
     logs: List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog>,
-    range: io.github.xiaohaoz1.jiarenxia.domain.contactstats.ContactStatsRange,
-    nowMillis: Long,
-    zoneId: java.time.ZoneId
-): Int {
-    if (person == null) return 0
-    return io.github.xiaohaoz1.jiarenxia.domain.contactstats
-        .ContactStatsCalculator.calculate(
-            logs = logs,
-            people = listOf(person),
-            request = io.github.xiaohaoz1.jiarenxia.domain.contactstats
-                .ContactStatsRequest(
-                    scope = io.github.xiaohaoz1.jiarenxia.domain.contactstats
-                        .ContactStatsScope.Person(person.id),
-                    range = range
-                ),
-            nowMillis = nowMillis,
-            zoneId = zoneId
-        ).totalContacts
+    now: Long,
+    zone: java.time.ZoneId
+): ContactCounts {
+    val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val monthStart = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val yearStart = today.withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    var month = 0
+    var year = 0
+    var total = 0
+    for (log in logs) {
+        if (log.atMillis > now) continue
+        total++
+        if (log.atMillis >= yearStart) year++
+        if (log.atMillis >= monthStart) month++
+    }
+    return ContactCounts(month, year, total)
 }
 
 /** 新生宝宝卡数据（FAMILY_AFFAIRS 26 第 3 批）。 */
@@ -215,7 +220,8 @@ class PersonDetailViewModel @Inject constructor(
     private val settings: io.github.xiaohaoz1.jiarenxia.data.settings
         .SettingsRepository,
     private val callQuestionRepository: io.github.xiaohaoz1.jiarenxia.data
-        .CallQuestionRepository
+        .CallQuestionRepository,
+    statsClock: ContactStatsClock
 ) : ViewModel() {
 
     private val personId: String = checkNotNull(savedStateHandle["personId"])
@@ -233,7 +239,12 @@ class PersonDetailViewModel @Inject constructor(
                 contactRepository.observePlanList().map { plans ->
                     plans.firstOrNull { it.personId == personId }
                 },
-                contactRepository.observeLogs(personId),
+                combine(
+                    contactRepository.observeLogs(personId),
+                    statsClock.refreshSignals().onStart { emit(Unit) }
+                ) { logs, _ ->
+                    logs to countContacts(logs, statsClock.nowMillis(), statsClock.zoneId())
+                }.flowOn(Dispatchers.Default),
                 factRepository.observeForPerson(personId),
                 pregnancyRepository.observeForPerson(personId),
                 checklistRepository.observeAll(),
@@ -267,27 +278,7 @@ class PersonDetailViewModel @Inject constructor(
                             repository.coParentCandidate(personId)
                         else null
                     val today = java.time.LocalDate.now()
-                    val statsNowMillis = System.currentTimeMillis()
-                    val statsZone = java.time.ZoneId.systemDefault()
-                    val statsPerson = detail?.person
-                    val contactMonthCount = personContactCount(
-                        statsPerson, comb.contactLogs,
-                        io.github.xiaohaoz1.jiarenxia.domain.contactstats
-                            .ContactStatsRange.ThisMonth,
-                        statsNowMillis, statsZone
-                    )
-                    val contactYearCount = personContactCount(
-                        statsPerson, comb.contactLogs,
-                        io.github.xiaohaoz1.jiarenxia.domain.contactstats
-                            .ContactStatsRange.ThisYear,
-                        statsNowMillis, statsZone
-                    )
-                    val contactTotalCount = personContactCount(
-                        statsPerson, comb.contactLogs,
-                        io.github.xiaohaoz1.jiarenxia.domain.contactstats
-                            .ContactStatsRange.All,
-                        statsNowMillis, statsZone
-                    )
+                    val (contactMonthCount, contactYearCount, contactTotalCount) = comb.counts
                     val contactPlan = comb.contactPlan
                     val contactStatus = contactPlan?.let { plan ->
                         io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule.status(

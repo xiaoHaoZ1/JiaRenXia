@@ -46,14 +46,12 @@ object ContactStatsCalculator {
             ContactStatsScope.AllFamily -> people.distinctBy { it.id }
             is ContactStatsScope.Person ->
                 people.filter { it.id == scope.personId }.distinctBy { it.id }
-        }
+        }.filterNot { it.isSelf }
+        val ids = roster.mapTo(HashSet()) { it.id }
 
         // 先按统计对象过滤并排除未来记录；rangeLogs 再按日期范围过滤。
         val scopedNonFutureLogs = logs.filter { log ->
-            log.atMillis <= nowMillis && when (val scope = request.scope) {
-                ContactStatsScope.AllFamily -> true
-                is ContactStatsScope.Person -> log.personId == scope.personId
-            }
+            log.atMillis <= nowMillis && log.personId in ids
         }
         val rangeLogs = scopedNonFutureLogs.filter { inRange(it.atMillis, resolvedRange) }
         val rangeLogsByPerson = rangeLogs.groupBy { it.personId }

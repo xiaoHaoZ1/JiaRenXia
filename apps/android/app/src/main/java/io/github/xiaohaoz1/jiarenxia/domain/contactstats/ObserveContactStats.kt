@@ -65,14 +65,15 @@ class ObserveContactStats @Inject constructor(
         return combine(
             logs,
             people,
-            clockSnapshotFlow()
-        ) { allLogs, allPeople, now ->
+            clock.refreshSignals().onStart { emit(Unit) }
+        ) { allLogs, allPeople, _ ->
+            // 新记录可能晚于上一次刷新信号，每次重算都读取当前时刻。
             ContactStatsCalculator.calculate(
                 logs = allLogs,
                 people = allPeople,
                 request = request,
-                nowMillis = now.nowMillis,
-                zoneId = now.zoneId
+                nowMillis = clock.nowMillis(),
+                zoneId = clock.zoneId()
             )
         }.distinctUntilChanged()
             .flowOn(Dispatchers.Default)
@@ -102,10 +103,4 @@ class ObserveContactStats @Inject constructor(
             sort = sort
         )
     )
-
-    /** 时钟快照流：订阅时立即取一次，之后每次刷新信号重新读取时刻与时区。 */
-    private fun clockSnapshotFlow(): Flow<ContactStatsNow> =
-        clock.refreshSignals()
-            .onStart { emit(Unit) }
-            .map { ContactStatsNow(clock.nowMillis(), clock.zoneId()) }
 }

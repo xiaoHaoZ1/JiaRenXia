@@ -69,10 +69,11 @@ object Routes {
     /** 家事 → 提醒设置（四类提醒的开关与时刻）。 */
     const val SETTINGS_REMINDERS = "settings/reminders"
     /** 家事 → 更多 → 联系统计；personId 为空时默认全部家人。 */
-    const val CONTACT_STATS = "contact-stats?personId={personId}"
-    fun contactStats(personId: String = "") =
+    const val CONTACT_STATS = "contact-stats?personId={personId}&history={history}"
+    fun contactStats(personId: String = "", history: Boolean = false) =
         "contact-stats" +
-            if (personId.isBlank()) "" else "?personId=" + android.net.Uri.encode(personId)
+            if (personId.isBlank()) "" else "?personId=" + android.net.Uri.encode(personId) +
+                if (history) "&history=true" else ""
     /** 提醒设置 → 上坟提醒（上坟的日子与家人）。 */
     const val SETTINGS_TOMB = "settings/tomb"
     /** 提醒设置 → 回家看看（家与周期、节前提醒）。 */
@@ -501,8 +502,8 @@ fun AppNavHost(
                 onOpenMedDoctor = {
                     navController.navigate(Routes.medDoctor(personId))
                 },
-                onOpenContactStats = { id ->
-                    navController.navigate(Routes.contactStats(id))
+                onOpenContactStats = { id, history ->
+                    navController.navigate(Routes.contactStats(id, history))
                 }
             )
         }
@@ -510,6 +511,7 @@ fun AppNavHost(
         composable(
             Routes.CONTACT_STATS,
             arguments = listOf(
+                navArgument("history") { type = NavType.BoolType; defaultValue = false },
                 navArgument("personId") {
                     type = NavType.StringType
                     nullable = true

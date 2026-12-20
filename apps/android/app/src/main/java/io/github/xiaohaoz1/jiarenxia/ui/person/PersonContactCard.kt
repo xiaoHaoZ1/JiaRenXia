@@ -50,7 +50,8 @@ internal fun PersonContactCard(
     onOpenStats: () -> Unit,
     onSetContactPlan: (Int?) -> Unit,
     onLogContact: (ContactMethod, String?) -> Unit,
-    onDeleteContactLog: (String) -> Unit
+    onDeleteContactLog: (String) -> Unit,
+    onOpenHistory: () -> Unit = onOpenStats
 ) {
     var logSheet by rememberSaveable { mutableStateOf(false) }
     val lastLog = st.contactLogs.firstOrNull()
@@ -165,7 +166,7 @@ internal fun PersonContactCard(
                 modifier = Modifier.weight(1f)
             )
             TextButton(
-                onClick = onOpenStats,
+                onClick = onOpenHistory,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
             ) {
                 Text("全部 ›", style = MaterialTheme.typography.labelLarge)
