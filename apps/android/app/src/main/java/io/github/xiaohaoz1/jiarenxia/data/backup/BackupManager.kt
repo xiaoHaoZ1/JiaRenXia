@@ -92,6 +92,8 @@ class BackupManager @Inject constructor(
                 },
                 medicationPrefs = medicationPrefs,
                 callQuestions = callQuestions,
+                callLogSyncEvents = persons.callLogSyncEvents,
+                callLogSyncState = persons.callLogSyncState,
                 settings = BackupSettings(
                     themeMode = settings.themeMode.first(),
                     remindersEnabled = settings.remindersEnabled.first(),
@@ -242,7 +244,9 @@ class BackupManager @Inject constructor(
         medications = db.medicationDao().getAll(),
         medicationTimes = db.medicationTimeDao().getAll(),
         medicationPrefs = db.medicationPersonPrefsDao().getAll(),
-        callQuestions = db.callQuestionDao().getAll()
+        callQuestions = db.callQuestionDao().getAll(),
+        callLogSyncEvents = db.callLogSyncEventDao().getAll(),
+        callLogSyncState = db.callLogSyncStateDao().get()
     )
 
     // ---------- 检查 ----------
@@ -493,6 +497,11 @@ class BackupManager @Inject constructor(
         if (includePrivate) {
             plan.contactPlans.forEach { db.contactPlanDao().insertAll(listOf(it)) }
             plan.contactLogs.forEach { db.contactLogDao().insertAll(listOf(it)) }
+            // 通话记录同步事件/盐（隐私元数据，仅加密备份携带；共享导入不写）
+            plan.callLogSyncEvents.forEach {
+                db.callLogSyncEventDao().insertIgnore(it)
+            }
+            plan.callLogSyncState?.let { db.callLogSyncStateDao().upsert(it) }
             if (plan.personFacts.isNotEmpty()) db.personFactDao().insertAll(plan.personFacts)
             // 回家看看：指向不存在人物的成员丢弃（人物已在上方写回）
             val personIds = plan.persons.mapTo(HashSet()) { it.id }
@@ -752,6 +761,10 @@ class BackupManager @Inject constructor(
         val medicationPrefs: List<io.github.xiaohaoz1.jiarenxia.data.db
             .MedicationPersonPrefsEntity>,
         val callQuestions: List<io.github.xiaohaoz1.jiarenxia.data.db
-            .CallQuestionEntity>
+            .CallQuestionEntity>,
+        val callLogSyncEvents: List<io.github.xiaohaoz1.jiarenxia.data.db
+            .CallLogSyncEventEntity> = emptyList(),
+        val callLogSyncState: io.github.xiaohaoz1.jiarenxia.data.db
+            .CallLogSyncStateEntity? = null
     )
 }

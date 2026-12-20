@@ -1,6 +1,8 @@
 package io.github.xiaohaoz1.jiarenxia.data
 
+import io.github.xiaohaoz1.jiarenxia.core.model.CALL_MATCH_WINDOW_MILLIS
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactLog
+import io.github.xiaohaoz1.jiarenxia.core.model.ContactLogSource
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,17 +42,24 @@ class FakeContactRepository : ContactRepository {
     }
 
     override suspend fun logContact(
-        personId: String, method: ContactMethod, note: String?, atMillis: Long
+        personId: String, method: ContactMethod, note: String?, atMillis: Long,
+        source: ContactLogSource
     ): FamilyResult<Unit> {
         val m = logs.value.toMutableMap()
-        m.getOrPut(personId) { mutableListOf() }
-            .add(
-                ContactLog(
-                    "log-" + (m.values.sumOf { it.size } + 1),
-                    personId, atMillis, method,
-                    note?.trim()?.takeIf { it.isNotBlank() }?.take(100)
-                )
+        val list = m.getOrPut(personId) { mutableListOf() }
+        if (method == ContactMethod.CALL && list.any {
+                it.method == ContactMethod.CALL &&
+                    kotlin.math.abs(it.atMillis - atMillis) <= CALL_MATCH_WINDOW_MILLIS
+            }
+        ) return FamilyResult.Success(Unit)
+        list.add(
+            ContactLog(
+                "log-" + (m.values.sumOf { it.size } + 1),
+                personId, atMillis, method,
+                note?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+                source
             )
+        )
         logs.value = m
         return FamilyResult.Success(Unit)
     }

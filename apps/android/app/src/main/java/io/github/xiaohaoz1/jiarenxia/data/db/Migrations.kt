@@ -519,3 +519,32 @@ val MIGRATION_23_24 = object : Migration(23, 24) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_questions_person_id` ON `call_questions` (`person_id`)")
     }
 }
+
+/**
+ * v24 → v25：通话记录同步原型数据结构（不新增权限，权限只在原型变体清单）。
+ * - contact_logs 增加 source（默认 LOCAL）与 source_event_id（可空唯一）；
+ * - call_log_sync_events 保存 HMAC 事件标识的导入/删除/判重状态；
+ * - call_log_sync_state 保存本机随机盐。
+ */
+val MIGRATION_24_25 = object : Migration(24, 25) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `contact_logs` ADD COLUMN `source` TEXT NOT NULL DEFAULT 'LOCAL'")
+        db.execSQL("ALTER TABLE `contact_logs` ADD COLUMN `source_event_id` TEXT")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_contact_logs_source_event_id` ON `contact_logs` (`source_event_id`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `call_log_sync_events` (" +
+                "`event_key` TEXT NOT NULL, `person_id` TEXT NOT NULL, " +
+                "`status` TEXT NOT NULL, `log_id` TEXT, `at_millis` INTEGER NOT NULL, " +
+                "`created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`event_key`))"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_log_sync_events_person_id` ON `call_log_sync_events` (`person_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_log_sync_events_log_id` ON `call_log_sync_events` (`log_id`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_log_sync_events_at_millis` ON `call_log_sync_events` (`at_millis`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `call_log_sync_state` (" +
+                "`id` INTEGER NOT NULL, `salt` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`id`))"
+        )
+    }
+}

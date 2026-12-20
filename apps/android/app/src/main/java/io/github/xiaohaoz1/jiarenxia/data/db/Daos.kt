@@ -217,13 +217,61 @@ interface ContactLogDao {
     @Insert suspend fun insert(entity: ContactLogEntity)
     @Insert suspend fun insertAll(entities: List<ContactLogEntity>)
     @Query("DELETE FROM contact_logs WHERE id = :id") suspend fun delete(id: String)
+    @Query("SELECT * FROM contact_logs WHERE id = :id") suspend fun getById(id: String): ContactLogEntity?
     @Query("SELECT * FROM contact_logs") fun observeAll(): Flow<List<ContactLogEntity>>
     @Query("SELECT * FROM contact_logs") suspend fun getAll(): List<ContactLogEntity>
     @Query("SELECT * FROM contact_logs WHERE person_id = :personId ORDER BY at_millis DESC")
     fun observeForPerson(personId: String): Flow<List<ContactLogEntity>>
+    @Query("SELECT * FROM contact_logs WHERE person_id = :personId AND method = 'CALL' ORDER BY at_millis")
+    suspend fun getCallsForPerson(personId: String): List<ContactLogEntity>
+    @Query(
+        "SELECT COUNT(*) FROM contact_logs WHERE person_id = :personId " +
+            "AND method = 'CALL' AND at_millis BETWEEN :fromMillis AND :toMillis"
+    )
+    suspend fun countCallsInWindow(personId: String, fromMillis: Long, toMillis: Long): Int
+    @Query(
+        "SELECT COUNT(*) FROM contact_logs WHERE person_id = :personId " +
+            "AND method = 'CALL' AND source = 'CALL_LOG_SYNC' " +
+            "AND at_millis BETWEEN :fromMillis AND :toMillis"
+    )
+    suspend fun countSyncedCallsInWindow(personId: String, fromMillis: Long, toMillis: Long): Int
+    @Query("SELECT * FROM contact_logs WHERE source_event_id = :eventKey LIMIT 1")
+    suspend fun getBySourceEventId(eventKey: String): ContactLogEntity?
     @Query("SELECT * FROM contact_logs WHERE person_id = :personId ORDER BY at_millis DESC LIMIT 1")
     suspend fun latestForPerson(personId: String): ContactLogEntity?
     @Query("DELETE FROM contact_logs") suspend fun deleteAll()
+}
+
+/** call_log_sync_events DAO：同步事件幂等/删除标记（不含原始号码）。 */
+@Dao
+interface CallLogSyncEventDao {
+    @Query("SELECT * FROM call_log_sync_events") suspend fun getAll(): List<CallLogSyncEventEntity>
+    @Query("SELECT * FROM call_log_sync_events WHERE event_key = :eventKey")
+    suspend fun get(eventKey: String): CallLogSyncEventEntity?
+    @Query("SELECT * FROM call_log_sync_events WHERE event_key IN (:eventKeys)")
+    suspend fun getByKeys(eventKeys: List<String>): List<CallLogSyncEventEntity>
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(entity: CallLogSyncEventEntity): Long
+    @Query(
+        "UPDATE call_log_sync_events SET status = :status, log_id = :logId, " +
+            "updated_at = :updatedAt WHERE event_key = :eventKey"
+    )
+    suspend fun updateStatus(eventKey: String, status: String, logId: String?, updatedAt: Long): Int
+    @Query("UPDATE call_log_sync_events SET status = 'USER_DELETED', updated_at = :updatedAt WHERE event_key = :eventKey")
+    suspend fun markDeleted(eventKey: String, updatedAt: Long): Int
+    @Query("DELETE FROM call_log_sync_events WHERE at_millis < :beforeMillis")
+    suspend fun deleteOlderThan(beforeMillis: Long)
+    @Query("DELETE FROM call_log_sync_events") suspend fun deleteAll()
+}
+
+/** call_log_sync_state DAO：本机事件标识盐（单行 id=1）。 */
+@Dao
+interface CallLogSyncStateDao {
+    @Query("SELECT * FROM call_log_sync_state WHERE id = 1")
+    suspend fun get(): CallLogSyncStateEntity?
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: CallLogSyncStateEntity)
+    @Query("DELETE FROM call_log_sync_state") suspend fun deleteAll()
 }
 
 /** contact_plans DAO：联系周期计划。 */

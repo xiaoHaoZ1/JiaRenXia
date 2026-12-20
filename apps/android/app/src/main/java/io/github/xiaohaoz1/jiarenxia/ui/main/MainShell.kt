@@ -164,6 +164,8 @@ fun MainShell(
     onAppearance: () -> Unit = {},
     onModules: () -> Unit = {},
     onAbout: () -> Unit = {},
+    /** 通话记录同步原型入口（仅 calllogPrototype 变体）。 */
+    onCallLogSync: () -> Unit = {},
     /** 家庭页「共享与连接」：分享、接收、碰一碰。 */
     onShareConnect: () -> Unit = {},
     /** 家事页顶栏铃铛：四类提醒的开关与时刻。 */
@@ -235,6 +237,7 @@ fun MainShell(
                     onAppearance = onAppearance,
                     onModules = onModules,
                     onAbout = onAbout,
+                    onCallLogSync = onCallLogSync,
                     // 演示版重置完成后回到「家庭」标签（与底部导航同一返回栈）
                     onShowFamily = {
                         if (!navController.popBackStack("family", inclusive = false)) {

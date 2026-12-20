@@ -25,6 +25,8 @@ android {
         buildConfigField("String", "TAP_AID", "\"F04A52580001\"")
         // 演示角色：仅 demo 变体非空（groom/bride），其余变体为空串=不预装演示数据。
         buildConfigField("String", "DEMO_ROLE", "\"\"")
+        // 通话记录同步原型：只有 calllogPrototype 变体为 true，其它变体（正式/测试/演示）恒 false
+        buildConfigField("boolean", "CALL_LOG_SYNC_PROTOTYPE", "false")
     }
 
     // Room schema JSON 供单测 MigrationTestHelper 读取：
@@ -93,6 +95,16 @@ android {
             isShrinkResources = false
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName("debug")
+        }
+        // 通话记录同步独立原型变体：与正式/测试/演示三包隔离（独立 applicationId，
+        // 仅在 src/calllogPrototype/AndroidManifest.xml 声明 READ_CALL_LOG）。
+        // 不修改正式版本号；不参与发布。
+        create("calllogPrototype") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".calllogproto"
+            versionNameSuffix = "-calllogproto"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("boolean", "CALL_LOG_SYNC_PROTOTYPE", "true")
         }
         // 真机实测变体：release 全量优化（含 R8）+ profileable + debug 签名，
         // 用于对比 baseline profile 生效前后的启动/帧数据。

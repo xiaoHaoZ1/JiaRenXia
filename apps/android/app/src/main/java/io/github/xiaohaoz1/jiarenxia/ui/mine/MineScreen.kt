@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.AlertDialog
@@ -90,6 +91,8 @@ fun MineScreen(
     onAppearance: () -> Unit,
     onModules: () -> Unit,
     onAbout: () -> Unit,
+    /** 通话记录同步独立原型入口（仅 calllogPrototype 变体显示）。 */
+    onCallLogSync: () -> Unit = {},
     /** 重置演示数据完成后回到底部「家庭」标签（非演示版不触发）。 */
     onShowFamily: () -> Unit = {},
     viewModel: MineViewModel = hiltViewModel()
@@ -147,6 +150,8 @@ fun MineScreen(
         onAppearance = onAppearance,
         onModules = onModules,
         onAbout = onAbout,
+        onCallLogSync = onCallLogSync,
+        showCallLogSyncEntry = io.github.xiaohaoz1.jiarenxia.BuildConfig.CALL_LOG_SYNC_PROTOTYPE,
         demoName = viewModel.demoDisplayName,
         onDemoResetRequest = { showDemoReset = true },
         guardianPromoDismissed = st.guardianPromoDismissed,
@@ -226,6 +231,10 @@ fun MineContent(
     onAppearance: () -> Unit = {},
     onModules: () -> Unit = {},
     onAbout: () -> Unit = {},
+    /** 通话记录同步入口（仅独立原型变体；默认按 BuildConfig 门控）。 */
+    onCallLogSync: () -> Unit = {},
+    showCallLogSyncEntry: Boolean =
+        io.github.xiaohaoz1.jiarenxia.BuildConfig.CALL_LOG_SYNC_PROTOTYPE,
     /** 演示版「我」的展示名；非 null 时在四个二级入口后加「重置演示数据」行。 */
     demoName: String? = null,
     onDemoResetRequest: () -> Unit = {},
@@ -343,6 +352,15 @@ fun MineContent(
                         onClick = onDataManage
                     )
                     RowDivider()
+                    if (showCallLogSyncEntry) {
+                        SettingsNavRow(
+                            icon = Icons.Rounded.Sync,
+                            title = "通话记录同步",
+                            subtitle = "原型：从系统通话记录补记联系",
+                            onClick = onCallLogSync
+                        )
+                        RowDivider()
+                    }
                     SettingsNavRow(
                         icon = Icons.Rounded.TextFields,
                         title = "外观与字号",
@@ -478,6 +496,15 @@ fun MineContent(
                         onClick = onDataManage
                     )
                     RowDivider()
+                    if (showCallLogSyncEntry) {
+                        SettingsNavRow(
+                            icon = Icons.Rounded.Sync,
+                            title = "通话记录同步",
+                            subtitle = "原型：从系统通话记录补记联系",
+                            onClick = onCallLogSync
+                        )
+                        RowDivider()
+                    }
                     SettingsNavRow(
                         icon = Icons.Rounded.TextFields,
                         title = "外观与字号",

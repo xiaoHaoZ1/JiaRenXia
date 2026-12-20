@@ -81,6 +81,20 @@ class PostCallNotifier @Inject constructor(
 
     private fun keyOf(prompt: ContactPrompt) = PostCallKey(prompt.personId, prompt.atMillis)
 
+    /**
+     * 是否已有同一次联系：同一拨号时刻精确命中，或已有同步导入的同一通电话
+     * （拨号时刻与系统通话记录时间可相差数秒）。不合并本地两次不同的真实拨号。
+     */
+    private fun isSameCall(
+        log: io.github.xiaohaoz1.jiarenxia.core.model.ContactLog,
+        personId: String,
+        atMillis: Long
+    ): Boolean = log.personId == personId && log.method == ContactMethod.CALL &&
+        (log.atMillis == atMillis ||
+            (log.source == io.github.xiaohaoz1.jiarenxia.core.model.ContactLogSource.CALL_LOG_SYNC &&
+                kotlin.math.abs(log.atMillis - atMillis) <=
+                io.github.xiaohaoz1.jiarenxia.core.model.CALL_MATCH_WINDOW_MILLIS))
+
     private fun currentKeyLocked(): PostCallKey? =
         _pending.value?.prompt?.let(::keyOf)
             ?: heldForOpen?.let(::keyOf)
@@ -182,11 +196,11 @@ class PostCallNotifier @Inject constructor(
         prompt: ContactPrompt,
         checkedQuestionIds: Set<String>
     ) = logMutex.withLock {
-        val dup = contactRepository.getLogs()
-            .any { it.personId == prompt.personId && it.atMillis == prompt.atMillis }
+        val dup = contactRepository.getLogs().any { isSameCall(it, prompt.personId, prompt.atMillis) }
         if (!dup) {
             contactRepository.logContact(
-                prompt.personId, ContactMethod.CALL, null, prompt.atMillis)
+                prompt.personId, ContactMethod.CALL, null, prompt.atMillis,
+                io.github.xiaohaoz1.jiarenxia.core.model.ContactLogSource.POST_CALL)
         }
         val ids = CallQuestions.deletionIds(
             prompt.oneTimeQuestions, checkedQuestionIds)
@@ -206,8 +220,7 @@ class PostCallNotifier @Inject constructor(
         callAtMillis: Long
     ): Boolean = logMutex.withLock {
         val key = PostCallKey(personId, callAtMillis)
-        val dup = contactRepository.getLogs()
-            .any { it.personId == personId && it.atMillis == callAtMillis }
+        val dup = contactRepository.getLogs().any { isSameCall(it, personId, callAtMillis) }
         if (dup) {
             answeredFor(key)
             return@withLock false
@@ -220,12 +233,17 @@ class PostCallNotifier @Inject constructor(
             ?.oneTimeQuestions
             ?: CallQuestions.onceQuestions(
                 callQuestionRepository.getForPerson(personId))
-        val r = contactRepository.logContact(
-            personId, ContactMethod.CALL, null, callAtMillis)
-        if (r is FamilyResult.Success) {
+        val r = contactRepository.logCallIfAbsent(
+            personId, callAtMillis,
+            io.github.xiaohaoz1.jiarenxia.core.model.ContactLogSource.POST_CALL)
+        if (r is FamilyResult.Success && r.value) {
             callQuestionRepository.deleteIds(once.map { it.id })
             answeredFor(key)
             return@withLock true
+        }
+        if (r is FamilyResult.Success) {
+            answeredFor(key)
+            return@withLock false
         }
         false
     }

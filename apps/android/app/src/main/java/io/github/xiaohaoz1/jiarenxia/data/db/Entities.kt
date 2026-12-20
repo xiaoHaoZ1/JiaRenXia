@@ -280,7 +280,10 @@ data class FamilyTaskWithOffsets(
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("person_id", "at_millis")]
+    indices = [
+        Index("person_id", "at_millis"),
+        Index(value = ["source_event_id"], unique = true)
+    ]
 )
 data class ContactLogEntity(
     @PrimaryKey val id: String,
@@ -290,7 +293,43 @@ data class ContactLogEntity(
     val method: String,
     /** 备注（可空，≤100 字）。 */
     val note: String?,
-    @ColumnInfo(name = "created_at") val createdAt: Long
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    /** 来源：LOCAL / POST_CALL / CALL_LOG_SYNC（v25）。 */
+    val source: String = "LOCAL",
+    /** 同步事件的隐私友好标识（仅来源为 CALL_LOG_SYNC 时有值，v25）。 */
+    @ColumnInfo(name = "source_event_id") val sourceEventId: String? = null
+)
+
+/**
+ * call_log_sync_events（v25）：通话记录同步的幂等与删除标记。
+ * 不存原始号码；event_key 为带本机随机盐的 HMAC 摘要。无外键：
+ * 人物被删/日志被删后仍保留删除/重复标记，避免下次同步重新写入。
+ */
+@Entity(
+    tableName = "call_log_sync_events",
+    indices = [Index("person_id"), Index("log_id"), Index("at_millis")]
+)
+data class CallLogSyncEventEntity(
+    @PrimaryKey @ColumnInfo(name = "event_key") val eventKey: String,
+    @ColumnInfo(name = "person_id") val personId: String,
+    /** IMPORTED / USER_DELETED / SKIPPED_DUPLICATE。 */
+    val status: String,
+    /** 对应联系记录 id（可空：原始记录被删或按旧数据判重时可能缺失）。 */
+    @ColumnInfo(name = "log_id") val logId: String?,
+    @ColumnInfo(name = "at_millis") val atMillis: Long,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)
+
+/**
+ * call_log_sync_state（v25）：同步用本机盐（单行 id=1）。
+ * 随加密备份往返；共享/碰一碰文件不携带。
+ */
+@Entity(tableName = "call_log_sync_state")
+data class CallLogSyncStateEntity(
+    @PrimaryKey val id: Int,
+    val salt: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
 )
 
 /**

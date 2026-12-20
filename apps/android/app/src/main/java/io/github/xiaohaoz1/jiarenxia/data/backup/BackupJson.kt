@@ -156,6 +156,12 @@ data class RestorePlan(
      */
     val callQuestions: List<io.github.xiaohaoz1.jiarenxia.data.db
         .CallQuestionEntity> = emptyList(),
+    /** 通话记录同步事件元数据（可选键，不升 schemaVersion；旧备份缺失为空）。 */
+    val callLogSyncEvents: List<io.github.xiaohaoz1.jiarenxia.data.db
+        .CallLogSyncEventEntity> = emptyList(),
+    /** 通话记录同步本机盐（可选键；旧备份缺失为 null）。 */
+    val callLogSyncState: io.github.xiaohaoz1.jiarenxia.data.db
+        .CallLogSyncStateEntity? = null,
     val settings: BackupSettings?,
     /** 头像文件名 → 字节。 */
     val avatars: Map<String, ByteArray>,
@@ -224,6 +230,12 @@ object BackupJson {
         /** 「打电话要问的事」（可选键；分享/碰一碰不传）。 */
         callQuestions: List<io.github.xiaohaoz1.jiarenxia.data.db
             .CallQuestionEntity> = emptyList(),
+        /** 通话记录同步事件元数据（可选键；分享/碰一碰不传）。 */
+        callLogSyncEvents: List<io.github.xiaohaoz1.jiarenxia.data.db
+            .CallLogSyncEventEntity> = emptyList(),
+        /** 通话记录同步本机盐（可选键；分享/碰一碰不传）。 */
+        callLogSyncState: io.github.xiaohaoz1.jiarenxia.data.db
+            .CallLogSyncStateEntity? = null,
         settings: BackupSettings?,
         avatars: Map<String, ByteArray>,
         createdAt: Long,
@@ -339,6 +351,8 @@ object BackupJson {
                     put("id", e.id); put("personId", e.personId)
                     put("atMillis", e.atMillis); put("method", e.method)
                     e.note?.let { put("note", it) }
+                    if (e.source != "LOCAL") put("source", e.source)
+                    e.sourceEventId?.let { put("sourceEventId", it) }
                     put("createdAt", e.createdAt)
                 })
             }
@@ -488,6 +502,28 @@ object BackupJson {
                         put("createdAt", q.createdAt); put("updatedAt", q.updatedAt)
                     })
                 }
+            })
+        }
+        // 通话记录同步元数据（可选键）：不升 schemaVersion，Old App 忽略未知键
+        if (callLogSyncEvents.isNotEmpty()) {
+            json.put("callLogSyncEvents", JSONArray().apply {
+                callLogSyncEvents.forEach { e ->
+                    put(JSONObject().apply {
+                        put("eventKey", e.eventKey)
+                        put("personId", e.personId)
+                        put("status", e.status)
+                        e.logId?.let { put("logId", it) }
+                        put("atMillis", e.atMillis)
+                        put("createdAt", e.createdAt)
+                        put("updatedAt", e.updatedAt)
+                    })
+                }
+            })
+        }
+        callLogSyncState?.let { st ->
+            json.put("callLogSyncState", JSONObject().apply {
+                put("salt", st.salt)
+                put("updatedAt", st.updatedAt)
             })
         }
         settings?.let {
@@ -844,17 +880,27 @@ object BackupJson {
         val contactLogs = root.optJSONArray("contactLogs")?.let { arr ->
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
+                val method = enumOf(
+                    io.github.xiaohaoz1.jiarenxia.core.model
+                        .ContactMethod::class.java,
+                    o.optString("method", null), "contact method"
+                ).name
+                val source = o.optString("source", "LOCAL").let { raw ->
+                    runCatching {
+                        io.github.xiaohaoz1.jiarenxia.core.model
+                            .ContactLogSource.valueOf(raw).name
+                    }.getOrDefault("LOCAL")
+                }
                 io.github.xiaohaoz1.jiarenxia.data.db.ContactLogEntity(
                     id = o.getString("id"),
                     personId = o.getString("personId"),
                     atMillis = o.getLong("atMillis"),
-                    method = enumOf(
-                        io.github.xiaohaoz1.jiarenxia.core.model
-                            .ContactMethod::class.java,
-                        o.optString("method", null), "contact method"
-                    ).name,
+                    method = method,
                     note = if (o.has("note")) o.getString("note") else null,
-                    createdAt = o.getLong("createdAt")
+                    createdAt = o.getLong("createdAt"),
+                    source = source,
+                    sourceEventId = if (o.isNull("sourceEventId")) null
+                    else o.optString("sourceEventId", null)
                 )
             }
         } ?: emptyList()
@@ -1176,6 +1222,39 @@ object BackupJson {
                     .CallQuestionRepository.MAX_PER_PERSON) fail("callQuestion limit")
         }
 
+        // 通话记录同步元数据（可选键）：旧备份缺失为空；分享/碰一碰伪造的也忽略？
+        // 恢复时 purpose=share 不写元数据（includePrivate=false），这里仍做基础校验。
+        val callLogSyncEvents = root.optJSONArray("callLogSyncEvents")?.let { arr ->
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val key = o.getString("eventKey")
+                if (key.isBlank() || key.length > 128) fail("sync event key")
+                val status = o.getString("status")
+                if (status !in setOf("IMPORTED", "USER_DELETED", "SKIPPED_DUPLICATE"))
+                    fail("sync event status")
+                val at = o.getLong("atMillis")
+                if (at < 0) fail("sync event atMillis")
+                io.github.xiaohaoz1.jiarenxia.data.db.CallLogSyncEventEntity(
+                    eventKey = key,
+                    personId = o.getString("personId"),
+                    status = status,
+                    logId = if (o.isNull("logId")) null else o.optString("logId", null),
+                    atMillis = at,
+                    createdAt = o.getLong("createdAt"),
+                    updatedAt = o.getLong("updatedAt")
+                )
+            }
+        } ?: emptyList()
+        if (callLogSyncEvents.map { it.eventKey }.toSet().size != callLogSyncEvents.size)
+            fail("duplicate sync event key")
+        val callLogSyncState = root.optJSONObject("callLogSyncState")?.let { o ->
+            val salt = o.getString("salt")
+            if (salt.isBlank() || salt.length > 256) fail("sync salt")
+            io.github.xiaohaoz1.jiarenxia.data.db.CallLogSyncStateEntity(
+                id = 1, salt = salt, updatedAt = o.optLong("updatedAt", 0L)
+            )
+        }
+
         // 头像文件名校验 + 收集
         val avatarFiles = persons.mapNotNull { p ->
             p.avatarPath?.removePrefix("avatars/")
@@ -1268,6 +1347,8 @@ object BackupJson {
             medications = medications,
             medicationPrefs = medicationPrefs,
             callQuestions = callQuestions,
+            callLogSyncEvents = callLogSyncEvents,
+            callLogSyncState = callLogSyncState,
             settings = settings,
             avatars = avatars,
             purpose = root.optString("purpose", "backup"),

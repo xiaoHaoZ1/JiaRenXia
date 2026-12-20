@@ -64,6 +64,8 @@ object Routes {
     const val SETTINGS_APPEARANCE = "settings/appearance"
     const val SETTINGS_MODULES = "settings/modules"
     const val SETTINGS_ABOUT = "settings/about"
+    /** 通话记录同步独立原型（仅 calllogPrototype 变体注册页面）。 */
+    const val SETTINGS_CALLLOG = "settings/calllog"
     /** 家庭 → 共享与连接（分享、接收、碰一碰）。 */
     const val SHARE_CONNECT = "share/connect"
     /** 家事 → 提醒设置（四类提醒的开关与时刻）。 */
@@ -441,6 +443,7 @@ fun AppNavHost(
                 onAppearance = { navController.navigate(Routes.SETTINGS_APPEARANCE) },
                 onModules = { navController.navigate(Routes.SETTINGS_MODULES) },
                 onAbout = { navController.navigate(Routes.SETTINGS_ABOUT) },
+                onCallLogSync = { navController.navigate(Routes.SETTINGS_CALLLOG) },
                 onShareConnect = { navController.navigate(Routes.SHARE_CONNECT) },
                 onReminderSettings = {
                     navController.navigate(Routes.SETTINGS_REMINDERS)
@@ -752,6 +755,14 @@ fun AppNavHost(
                 onPrivacy = { navController.navigate(Routes.PRIVACY) },
                 onIntro = { navController.navigate(Routes.intro(fromMine = true)) }
             )
+        }
+
+        if (io.github.xiaohaoz1.jiarenxia.BuildConfig.CALL_LOG_SYNC_PROTOTYPE) {
+            composable(Routes.SETTINGS_CALLLOG) {
+                io.github.xiaohaoz1.jiarenxia.ui.calllog.CallLogSyncScreen(
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(Routes.SETTINGS_REMINDERS) {

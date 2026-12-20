@@ -329,6 +329,26 @@ class PostCallNotifierTest : RepoTestBase() {
     }
 
     @Test
+    fun 同步导入的同一通电话_通知与弹窗确认均不再重复记() = runTest {
+        val m = mom()
+        val systemAt = now - 1_000
+        assertTrue(contacts.logContact(
+            m, ContactMethod.CALL, null, systemAt,
+            io.github.xiaohaoz1.jiarenxia.core.model.ContactLogSource.CALL_LOG_SYNC
+        ) is io.github.xiaohaoz1.jiarenxia.data.FamilyResult.Success)
+        // 拨号时刻与系统通话记录时间差 15 秒：同一通电话，通知「联系上了」不应重复
+        assertFalse(notifier.logConnectedFromNotification(m, systemAt + 15_000))
+        assertEquals(1, contacts.getLogs().size)
+        // 弹窗确认路径同样不重复
+        notifier.logConnected(prompt(m, at = systemAt + 20_000), emptySet())
+        assertEquals(1, contacts.getLogs().size)
+        assertEquals(
+            io.github.xiaohaoz1.jiarenxia.core.model.ContactLogSource.CALL_LOG_SYNC,
+            contacts.getLogs().single().source
+        )
+    }
+
+    @Test
     fun 上一通延迟的没联系上不清下一通通知与待提示() = runTest {
         val m = mom()
         val p1 = prompt(m, at = now - 10_000)

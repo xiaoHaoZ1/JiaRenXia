@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 仅通话记录同步独立原型变体（calllogPrototype）合并此清单：
+     正式版（release）、测试版（debug）、演示版（demo）均不包含 READ_CALL_LOG。
+     不声明短信、通讯录、录音、无障碍等任何额外敏感权限。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+</manifest>

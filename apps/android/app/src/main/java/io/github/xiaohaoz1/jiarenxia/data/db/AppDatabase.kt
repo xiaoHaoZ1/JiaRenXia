@@ -26,6 +26,9 @@ import androidx.room.RoomDatabase
  *   family_tasks +pregnancy_id / archived（产检事项与归档）。
  * v21 +checklists / checklist_items（待产包等清单，FAMILY_AFFAIRS 26）。
  * v24 +call_questions（「打电话要问的事」，FAMILY_AFFAIRS 26 第 7 批）。
+ * v25 通话记录同步原型：contact_logs +source/source_event_id；
+ *   +call_log_sync_events（幂等/删除标记，不存原始号码）+
+ *   call_log_sync_state（本机 HMAC 盐）。
  */
 @Database(
     entities = [
@@ -55,9 +58,11 @@ import androidx.room.RoomDatabase
         MedicationEntity::class,
         MedicationTimeEntity::class,
         MedicationPersonPrefsEntity::class,
-        CallQuestionEntity::class
+        CallQuestionEntity::class,
+        CallLogSyncEventEntity::class,
+        CallLogSyncStateEntity::class
     ],
-    version = 24,
+    version = 25,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -86,6 +91,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun medicationTimeDao(): MedicationTimeDao
     abstract fun medicationPersonPrefsDao(): MedicationPersonPrefsDao
     abstract fun callQuestionDao(): CallQuestionDao
+    abstract fun callLogSyncEventDao(): CallLogSyncEventDao
+    abstract fun callLogSyncStateDao(): CallLogSyncStateDao
 }
 
 /**
@@ -115,6 +122,9 @@ internal suspend fun AppDatabase.clearTables() {
     pregnancyDao().deleteAll()
     contactLogDao().deleteAll()
     contactPlanDao().deleteAll()
+    // 通话记录同步元数据（盐/幂等与删除标记）随资料/备份恢复一起清空
+    callLogSyncEventDao().deleteAll()
+    callLogSyncStateDao().deleteAll()
     personFactDao().deleteAll()
     // 要问的事：persons 之前清（person_id 级联是兜底）
     callQuestionDao().deleteAll()

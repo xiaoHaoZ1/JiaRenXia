@@ -2,13 +2,17 @@ package io.github.xiaohaoz1.jiarenxia.data
 
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
+import io.github.xiaohaoz1.jiarenxia.core.model.CALL_MATCH_WINDOW_MILLIS
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactLog
+import io.github.xiaohaoz1.jiarenxia.core.model.ContactLogSource
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod
 import io.github.xiaohaoz1.jiarenxia.data.db.AppDatabase
 import io.github.xiaohaoz1.jiarenxia.data.db.ContactLogEntity
 import io.github.xiaohaoz1.jiarenxia.data.db.ContactPlanEntity
+import io.github.xiaohaoz1.jiarenxia.data.db.CallLogSyncEventEntity
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -49,13 +53,36 @@ interface ContactRepository {
     suspend fun getLogs(): List<ContactLog>
     /** 设定联系周期（天）；null 关闭。 */
     suspend fun setPlan(personId: String, intervalDays: Int?)
-    /** 记一次联系。 */
+    /** 记一次联系；[source] 标识来源。 */
     suspend fun logContact(
         personId: String,
         method: ContactMethod,
         note: String?,
-        atMillis: Long
+        atMillis: Long,
+        source: ContactLogSource = ContactLogSource.LOCAL
     ): FamilyResult<Unit>
+
+    /**
+     * 仅当同一人附近时间窗内没有电话联系时才记电话；
+     * 供通知确认/并发去重使用（真实实现用单事务保证幂等）。
+     * @return true 新插入，false 已存在同一次电话或人物不存在
+     */
+    suspend fun logCallIfAbsent(
+        personId: String,
+        atMillis: Long,
+        source: ContactLogSource = ContactLogSource.POST_CALL
+    ): FamilyResult<Boolean> {
+        val near = getLogs().any {
+            it.personId == personId && it.method == ContactMethod.CALL &&
+                abs(it.atMillis - atMillis) <= CALL_MATCH_WINDOW_MILLIS
+        }
+        if (near) return FamilyResult.Success(false)
+        return when (val r = logContact(personId, ContactMethod.CALL, null, atMillis, source)) {
+            is FamilyResult.Success -> FamilyResult.Success(true)
+            is FamilyResult.Failure -> r
+        }
+    }
+
     suspend fun deleteLog(id: String)
     /** 计划创建时间（从未联系时起算）。 */
     suspend fun getPlanCreatedAt(personId: String): Long?
@@ -115,7 +142,8 @@ class ContactRepositoryImpl @Inject constructor(
         personId: String,
         method: ContactMethod,
         note: String?,
-        atMillis: Long
+        atMillis: Long,
+        source: ContactLogSource
     ): FamilyResult<Unit> {
         // 人物存在性校验与插入同事务；并发删人报明确错误而非外键异常逃逸
         return try {
@@ -123,13 +151,22 @@ class ContactRepositoryImpl @Inject constructor(
                 if (db.personDao().getById(personId) == null) {
                     return@withTransaction FamilyResult.Failure(FamilyError.PersonNotFound)
                 }
+                // 已有同步导入的同一通电话（系统时间与拨号时刻相差数秒）不再由手动/通知重复记；
+                // 普通两次相隔数秒的真实呼叫（本地记录之间）不在此合并。
+                if (method == ContactMethod.CALL &&
+                    source != ContactLogSource.CALL_LOG_SYNC &&
+                    hasNearbySyncedCallLocked(personId, atMillis)
+                ) {
+                    return@withTransaction FamilyResult.Success(Unit)
+                }
                 logDao.insert(
                     ContactLogEntity(
                         id = ids.newId(), personId = personId,
                         atMillis = atMillis, method = method.name,
                         note = note?.trim()?.takeIf { it.isNotBlank() }
                             ?.take(100),
-                        createdAt = clock.now()
+                        createdAt = clock.now(),
+                        source = source.name
                     )
                 )
                 FamilyResult.Success(Unit)
@@ -139,7 +176,66 @@ class ContactRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun deleteLog(id: String) = logDao.delete(id)
+    /** 事务内判断该人附近是否有通话记录（同一次通知/同步精确判重，调用方须在事务中）。 */
+    private suspend fun hasExactCallLocked(personId: String, atMillis: Long): Boolean =
+        logDao.countCallsInWindow(personId, atMillis, atMillis) > 0
+
+    /** 事务内判断该人附近是否有同步导入的电话（拨号时刻与系统记录时间可能差几秒）。 */
+    private suspend fun hasNearbySyncedCallLocked(personId: String, atMillis: Long): Boolean =
+        logDao.countSyncedCallsInWindow(
+            personId,
+            atMillis - CALL_MATCH_WINDOW_MILLIS,
+            atMillis + CALL_MATCH_WINDOW_MILLIS
+        ) > 0
+
+    override suspend fun logCallIfAbsent(
+        personId: String,
+        atMillis: Long,
+        source: ContactLogSource
+    ): FamilyResult<Boolean> = try {
+        db.withTransaction {
+            if (db.personDao().getById(personId) == null) {
+                return@withTransaction FamilyResult.Failure(FamilyError.PersonNotFound)
+            }
+            if (hasExactCallLocked(personId, atMillis) ||
+                hasNearbySyncedCallLocked(personId, atMillis)
+            ) {
+                return@withTransaction FamilyResult.Success(false)
+            }
+            logDao.insert(
+                ContactLogEntity(
+                    id = ids.newId(), personId = personId,
+                    atMillis = atMillis, method = ContactMethod.CALL.name,
+                    note = null, createdAt = clock.now(), source = source.name
+                )
+            )
+            FamilyResult.Success(true)
+        }
+    } catch (e: SQLiteConstraintException) {
+        FamilyResult.Failure(FamilyError.PersonNotFound)
+    }
+
+    override suspend fun deleteLog(id: String) {
+        db.withTransaction {
+            val log = logDao.getById(id) ?: return@withTransaction
+            // 同步来源记录删除后保留 USER_DELETED 标记，下次同步不再重新导入
+            log.sourceEventId?.let { key ->
+                if (db.callLogSyncEventDao().get(key) != null) {
+                    db.callLogSyncEventDao().markDeleted(key, clock.now())
+                } else {
+                    db.callLogSyncEventDao().insertIgnore(
+                        CallLogSyncEventEntity(
+                            eventKey = key, personId = log.personId,
+                            status = "USER_DELETED", logId = null,
+                            atMillis = log.atMillis, createdAt = clock.now(),
+                            updatedAt = clock.now()
+                        )
+                    )
+                }
+            }
+            logDao.delete(id)
+        }
+    }
 
     override suspend fun getPlanCreatedAt(personId: String): Long? =
         planDao.get(personId)?.createdAt
@@ -149,5 +245,7 @@ private fun ContactLogEntity.toModel() = ContactLog(
     id = id, personId = personId, atMillis = atMillis,
     method = runCatching { ContactMethod.valueOf(method) }
         .getOrDefault(ContactMethod.OTHER),
-    note = note
+    note = note,
+    source = runCatching { ContactLogSource.valueOf(source) }
+        .getOrDefault(ContactLogSource.LOCAL)
 )
