@@ -168,6 +168,8 @@ fun MainShell(
     onShareConnect: () -> Unit = {},
     /** 家事页顶栏铃铛：四类提醒的开关与时刻。 */
     onReminderSettings: () -> Unit = {},
+    /** 家事页 更多 → 联系统计。 */
+    onContactStats: () -> Unit = {},
     /** 家事页上坟节日行：跳上坟提醒设置页。 */
     onOpenTombSettings: () -> Unit = {},
     /** 家事页回家看看行：跳回家看看设置页。 */
@@ -224,6 +226,7 @@ fun MainShell(
                     onNewTask = { onOpenTaskEdit(null, it, null) },
                     onRecordMessage = onRecordMessage,
                     onReminderSettings = onReminderSettings,
+                    onContactStats = onContactStats,
                     onOpenTombSettings = onOpenTombSettings,
                     onOpenHomeSettings = onOpenHomeSettings
                 )

@@ -42,7 +42,8 @@ class FakeContactRepository : ContactRepository {
     override suspend fun logContact(
         personId: String, method: ContactMethod, note: String?, atMillis: Long
     ): FamilyResult<Unit> {
-        val m = logs.value.toMutableMap()
+        // 深拷贝列表：StateFlow 按结构相等去重，共享同一可变列表会吞掉后续更新
+        val m = logs.value.mapValuesTo(mutableMapOf()) { it.value.toMutableList() }
         m.getOrPut(personId) { mutableListOf() }
             .add(
                 ContactLog(
@@ -56,7 +57,7 @@ class FakeContactRepository : ContactRepository {
     }
 
     override suspend fun deleteLog(id: String) {
-        val m = logs.value.toMutableMap()
+        val m = logs.value.mapValuesTo(mutableMapOf()) { it.value.toMutableList() }
         m.values.forEach { it.removeAll { l -> l.id == id } }
         logs.value = m
     }

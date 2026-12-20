@@ -286,6 +286,34 @@ class PersonDetailViewModelTest : RepoTestBase() {
     }
 
     @Test
+    fun 联系卡三项统计随新增删除记录刷新() = runTest {
+        val me = createSelf()
+        val mom = repo.createRelative(
+            draft("妈妈", Gender.FEMALE), me, RelationRole.MOTHER
+        ).ok()
+        val model = vm(mom)
+        val initial = model.ui.first { !it.loading }
+        assertEquals(0, initial.contactMonthCount)
+        assertEquals(0, initial.contactYearCount)
+        assertEquals(0, initial.contactTotalCount)
+
+        model.logContact(
+            io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod.CALL,
+            "第一次联系"
+        )
+        val added = model.ui.first { it.contactTotalCount == 1 }
+        assertEquals(1, added.contactMonthCount)
+        assertEquals(1, added.contactYearCount)
+        assertEquals(1, added.contactLogs.size)
+
+        model.deleteContactLog(added.contactLogs.first().id)
+        val deleted = model.ui.first { it.contactTotalCount == 0 }
+        assertEquals(0, deleted.contactMonthCount)
+        assertEquals(0, deleted.contactYearCount)
+        assertTrue(deleted.contactLogs.isEmpty())
+    }
+
+    @Test
     fun 已故人物有进行中孕期_孕期卡不显示() {
         // activePregnancy 由 detail.person.livingStatus + pregnancies 推出：
         // 已故 → null（卡片隐藏、数据仍在 pregnancies 里）

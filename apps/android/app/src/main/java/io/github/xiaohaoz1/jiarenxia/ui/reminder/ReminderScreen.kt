@@ -155,6 +155,8 @@ fun ReminderScreen(
     onRecordMessage: (String) -> Unit = {},
     /** 顶栏「提醒」按钮：四类提醒的开关与时刻（2026-10-09 从「我的」搬来）。 */
     onReminderSettings: () -> Unit = {},
+    /** 更多 → 联系统计。 */
+    onContactStats: () -> Unit = {},
     /** 上坟节日行点击：跳上坟提醒设置页。 */
     onOpenTombSettings: () -> Unit = {},
     /** 回家看看行点击：跳回家看看设置页。 */
@@ -295,6 +297,7 @@ fun ReminderScreen(
                 subtitle = reminderSubtitle(st),
                 onExport = { exportRangeOpen = true },
                 onReminderSettings = onReminderSettings,
+                onContactStats = onContactStats,
                 onRecordMessage = { pasteOpen = true },
                 onNewTask = if (jiashu) {
                     { templatePickerOpen = true }

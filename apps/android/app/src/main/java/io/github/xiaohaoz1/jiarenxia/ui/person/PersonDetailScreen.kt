@@ -58,7 +58,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -119,7 +118,6 @@ import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PersonAvatar
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.QuickAction
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.TitleChip
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.jrxActionShape
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.ringColorOf
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxColors
 import java.time.LocalDate
@@ -156,6 +154,8 @@ fun PersonDetailScreen(
     onOpenMedEdit: (String?) -> Unit = {},
     /** 「给医生看」页。 */
     onOpenMedDoctor: () -> Unit = {},
+    /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
+    onOpenContactStats: (String) -> Unit = {},
     /** 创建第一位家人后，可直接设每周联系提醒。 */
     offerContactReminder: Boolean = false,
     viewModel: PersonDetailViewModel = hiltViewModel()
@@ -238,6 +238,7 @@ fun PersonDetailScreen(
         onOpenBirth = onOpenBirth,
         onOpenMedEdit = onOpenMedEdit,
         onOpenMedDoctor = onOpenMedDoctor,
+        onOpenContactStats = onOpenContactStats,
         onSetMedCourseRefill = viewModel::setMedCourseRefillEnabled,
         onSetMedOnTime = viewModel::setMedOnTimeEnabled,
         medOnTimeHint = medHint,
@@ -369,6 +370,8 @@ fun PersonDetailContent(
     /** 用药卡：null = 新建，id = 编辑。 */
     onOpenMedEdit: (String?) -> Unit = {},
     onOpenMedDoctor: () -> Unit = {},
+    /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
+    onOpenContactStats: (String) -> Unit = {},
     onSetMedCourseRefill: (Boolean) -> Unit = {},
     /** 「按时吃提醒」按人开关。 */
     onSetMedOnTime: (Boolean) -> Unit = {},
@@ -1133,165 +1136,19 @@ fun PersonDetailContent(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                // 联系卡片：最近联系 + 记一次 + 周期 + 最近 5 条（V0.9 联系提醒）；
-                // “我”与已故家人不显示（ContactSchedule.eligible）
+                // 联系卡片：查看统计 + 最近联系 + 三项计数 + 周期/下次提醒 +
+                // 记一次 + 最近 5 条（升级版，仍由 ContactSchedule.eligible 门控）
                 if (io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule
                         .eligible(person)
                 ) {
-                    JrxCard(Modifier.fillMaxWidth()) {
-                        SectionTitle("联系")
-                        val lastLog = st.contactLogs.firstOrNull()
-                        if (lastLog == null) {
-                            Text(
-                                "还没有联系记录",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            val daysAgo = java.time.temporal.ChronoUnit.DAYS
-                                .between(
-                                    java.time.Instant
-                                        .ofEpochMilli(lastLog.atMillis)
-                                        .atZone(java.time.ZoneId.systemDefault())
-                                        .toLocalDate(),
-                                    today)
-                            Text(
-                                "最近联系：" +
-                                    (if (daysAgo <= 0) "今天"
-                                    else daysAgo.toString() + " 天前") +
-                                    "（" + lastLog.method.label + "）",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                        // 记一次联系：方式胶囊 + 备注（≤100 字）
-                        var logSheet by remember { mutableStateOf(false) }
-                        androidx.compose.material3.FilledTonalButton(
-                            shape = jrxActionShape(),
-                            onClick = { logSheet = true },
-                            modifier = Modifier.fillMaxWidth()
-                                .padding(top = 8.dp)
-                        ) { Text("记一次联系") }
-                        // 联系周期
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            "多久提醒你联系一次",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            val options = listOf<Pair<Int?, String>>(
-                                null to "不提醒"
-                            ) + io.github.xiaohaoz1.jiarenxia.data
-                                .ContactIntervals.ALL.map {
-                                    it to io.github.xiaohaoz1.jiarenxia.data
-                                        .ContactIntervals.label(it)
-                                }
-                            options.forEach { (days, label) ->
-                                FilterChip(
-                                    selected = st.contactPlanDays == days,
-                                    onClick = { onSetContactPlan(days) },
-                                    label = { Text(label) }
-                                )
-                            }
-                        }
-                        st.nextContactDate?.let { date ->
-                            val status = if (date <= today) "已经到了该联系的日子"
-                                else "下次该联系 · " + date.monthValue + "月" + date.dayOfMonth + "日"
-                            Text(
-                                status,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        // 最近 5 条记录（可删除）
-                        st.contactLogs.take(5).forEach { log ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                                    .padding(top = 4.dp)
-                            ) {
-                                val d = java.time.Instant
-                                    .ofEpochMilli(log.atMillis)
-                                    .atZone(java.time.ZoneId.systemDefault())
-                                    .toLocalDate()
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        log.method.label + " · " +
-                                            d.monthValue + "月" +
-                                            d.dayOfMonth + "日" +
-                                            (log.note?.let { " · " + it } ?: ""),
-                                        style = MaterialTheme.typography
-                                            .bodyMedium
-                                    )
-                                }
-                                IconButton(onClick = {
-                                    onDeleteContactLog(log.id)
-                                }) {
-                                    Icon(
-                                        Icons.Rounded.Close,
-                                        contentDescription = "删除这条联系记录",
-                                        tint = MaterialTheme.colorScheme
-                                            .onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                        if (logSheet) {
-                            var method by remember {
-                                mutableStateOf(
-                                    io.github.xiaohaoz1.jiarenxia.core.model
-                                        .ContactMethod.CALL)
-                            }
-                            var noteText by remember { mutableStateOf("") }
-                            AlertDialog(
-                                onDismissRequest = { logSheet = false },
-                                title = { DialogTitle("记一次联系") },
-                                text = {
-                                    Column {
-                                        FlowRow(
-                                            horizontalArrangement =
-                                                Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            io.github.xiaohaoz1.jiarenxia.core
-                                                .model.ContactMethod.entries
-                                                .forEach { m ->
-                                                    FilterChip(
-                                                        selected = method == m,
-                                                        onClick = { method = m },
-                                                        label = { Text(m.label) }
-                                                    )
-                                                }
-                                        }
-                                        Spacer(Modifier.height(8.dp))
-                                        OutlinedTextField(
-                                            value = noteText,
-                                            onValueChange = {
-                                                noteText = it.take(100)
-                                            },
-                                            label = { Text("备注（可空）") },
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        onLogContact(
-                                            method,
-                                            noteText.ifBlank { null })
-                                        logSheet = false
-                                    }) { Text("保存") }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = { logSheet = false }) {
-                                        Text("取消")
-                                    }
-                                }
-                            )
-                        }
-                    }
+                    PersonContactCard(
+                        st = st,
+                        today = today,
+                        onOpenStats = { onOpenContactStats(person.id) },
+                        onSetContactPlan = onSetContactPlan,
+                        onLogContact = onLogContact,
+                        onDeleteContactLog = onDeleteContactLog
+                    )
                     Spacer(Modifier.height(12.dp))
                 }
 

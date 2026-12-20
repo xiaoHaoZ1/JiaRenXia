@@ -49,6 +49,8 @@ internal fun AffairsHeader(
     onExport: () -> Unit,
     /** 铃铛：三类提醒的开关与时刻（2026-10-09 从「我的」搬来）。 */
     onReminderSettings: () -> Unit = {},
+    /** 更多 → 联系统计。 */
+    onContactStats: () -> Unit = {},
     /** 「家书」右上「新建」（打开事项模板选择）；经典仍走 FAB，不传。 */
     onNewTask: (() -> Unit)? = null,
     onRecordMessage: (() -> Unit)? = null
@@ -68,7 +70,7 @@ internal fun AffairsHeader(
                     TopTextAction(
                         Icons.Rounded.NotificationsNone, "提醒",
                         onClick = onReminderSettings)
-                    AffairsOptions(onExport, onRecordMessage)
+                    AffairsOptions(onExport, onRecordMessage, onContactStats)
                     TopTextAction(
                         Icons.Rounded.Add, "新建",
                         onClick = { onNewTask?.invoke() })
@@ -96,14 +98,18 @@ internal fun AffairsHeader(
             TopTextAction(
                 Icons.Rounded.NotificationsNone, "提醒",
                 onClick = onReminderSettings)
-            AffairsOptions(onExport, onRecordMessage)
+            AffairsOptions(onExport, onRecordMessage, onContactStats)
         }
     }
 }
 
 /** 两套界面共用「更多」菜单。 */
 @Composable
-private fun AffairsOptions(onExport: () -> Unit, onRecordMessage: (() -> Unit)?) {
+private fun AffairsOptions(
+    onExport: () -> Unit,
+    onRecordMessage: (() -> Unit)?,
+    onContactStats: () -> Unit
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { menuOpen = true }) {
@@ -116,6 +122,10 @@ private fun AffairsOptions(onExport: () -> Unit, onRecordMessage: (() -> Unit)?)
                     onClick = { menuOpen = false; onRecordMessage() }
                 )
             }
+            DropdownMenuItem(
+                text = { Text("联系统计") },
+                onClick = { menuOpen = false; onContactStats() }
+            )
             DropdownMenuItem(
                 text = { Text("导出表格") },
                 onClick = { menuOpen = false; onExport() }

@@ -90,6 +90,10 @@ data class PersonDetailUiState(
     /** 联系记录（新的在前）。 */
     val contactLogs: List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog> =
         emptyList(),
+    /** 联系卡三项统计（由统计领域层的 ContactStatsCalculator 计算）。 */
+    val contactMonthCount: Int = 0,
+    val contactYearCount: Int = 0,
+    val contactTotalCount: Int = 0,
     /** 「关于TA」记录，按创建时间升序。 */
     val facts: List<PersonFact> = emptyList(),
     /** 这个人的孕期记录（ACTIVE 在前）。 */
@@ -146,6 +150,29 @@ data class PersonDetailUiState(
                 it.status == io.github.xiaohaoz1.jiarenxia.core.model
                     .PregnancyStatus.ACTIVE
             } else null
+}
+
+private fun personContactCount(
+    person: io.github.xiaohaoz1.jiarenxia.core.model.Person?,
+    logs: List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog>,
+    range: io.github.xiaohaoz1.jiarenxia.domain.contactstats.ContactStatsRange,
+    nowMillis: Long,
+    zoneId: java.time.ZoneId
+): Int {
+    if (person == null) return 0
+    return io.github.xiaohaoz1.jiarenxia.domain.contactstats
+        .ContactStatsCalculator.calculate(
+            logs = logs,
+            people = listOf(person),
+            request = io.github.xiaohaoz1.jiarenxia.domain.contactstats
+                .ContactStatsRequest(
+                    scope = io.github.xiaohaoz1.jiarenxia.domain.contactstats
+                        .ContactStatsScope.Person(person.id),
+                    range = range
+                ),
+            nowMillis = nowMillis,
+            zoneId = zoneId
+        ).totalContacts
 }
 
 /** 新生宝宝卡数据（FAMILY_AFFAIRS 26 第 3 批）。 */
@@ -240,6 +267,27 @@ class PersonDetailViewModel @Inject constructor(
                             repository.coParentCandidate(personId)
                         else null
                     val today = java.time.LocalDate.now()
+                    val statsNowMillis = System.currentTimeMillis()
+                    val statsZone = java.time.ZoneId.systemDefault()
+                    val statsPerson = detail?.person
+                    val contactMonthCount = personContactCount(
+                        statsPerson, comb.contactLogs,
+                        io.github.xiaohaoz1.jiarenxia.domain.contactstats
+                            .ContactStatsRange.ThisMonth,
+                        statsNowMillis, statsZone
+                    )
+                    val contactYearCount = personContactCount(
+                        statsPerson, comb.contactLogs,
+                        io.github.xiaohaoz1.jiarenxia.domain.contactstats
+                            .ContactStatsRange.ThisYear,
+                        statsNowMillis, statsZone
+                    )
+                    val contactTotalCount = personContactCount(
+                        statsPerson, comb.contactLogs,
+                        io.github.xiaohaoz1.jiarenxia.domain.contactstats
+                            .ContactStatsRange.All,
+                        statsNowMillis, statsZone
+                    )
                     val contactPlan = comb.contactPlan
                     val contactStatus = contactPlan?.let { plan ->
                         io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule.status(
@@ -276,6 +324,9 @@ class PersonDetailViewModel @Inject constructor(
                                 today.minusDays(it.overdueDays.toLong())
                             },
                             contactLogs = comb.contactLogs,
+                            contactMonthCount = contactMonthCount,
+                            contactYearCount = contactYearCount,
+                            contactTotalCount = contactTotalCount,
                             facts = comb.facts,
                             pregnancies = comb.pregnancies,
                             birthBagByPregnancy = comb.checklists
