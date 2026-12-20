@@ -6,6 +6,7 @@ import io.github.xiaohaoz1.jiarenxia.core.model.Person
 import io.github.xiaohaoz1.jiarenxia.core.model.RelationRole
 import io.github.xiaohaoz1.jiarenxia.core.model.RelativeAgeOrder
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * 家庭数据的唯一读写入口（DEVELOPMENT_PLAN 2.1）。
@@ -18,6 +19,22 @@ interface FamilyRepository {
 
     /** 观察家庭关系图：人物 + 关系 + 各人物生日。 */
     fun observeFamilyGraph(): Flow<FamilyGraph>
+
+    /**
+     * 观察全部人物基础信息（只查 persons 单表，不加载关系与生日）。
+     * 默认实现回退到 [observeFamilyGraph]；Room 实现走单表查询。
+     */
+    fun observeAllPersons(): Flow<List<Person>> =
+        observeFamilyGraph().map { it.persons }
+
+    /**
+     * 观察单个人物基础信息（只查 persons 单表）；人物不存在时发射 null。
+     * 默认实现回退到 [observeAllPersons]；Room 实现按 id 查询。
+     */
+    fun observePerson(personId: String): Flow<Person?> =
+        observeAllPersons().map { persons ->
+            persons.firstOrNull { it.id == personId }
+        }
 
     /** 观察人物详情聚合；人物不存在时为 null。 */
     fun observePersonDetail(personId: String): Flow<PersonDetail?>

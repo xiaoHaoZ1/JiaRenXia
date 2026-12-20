@@ -213,4 +213,20 @@ abstract class AppBindsModule {
     abstract fun bindDemoSeed(
         impl: io.github.xiaohaoz1.jiarenxia.data.demo.DemoSeedImpl
     ): io.github.xiaohaoz1.jiarenxia.data.demo.DemoSeed
+
+    /** 联系统计数据来源：复用 ContactRepository 日志流与 FamilyRepository 人物流。 */
+    @Binds
+    @Singleton
+    abstract fun bindContactStatsSource(
+        impl: io.github.xiaohaoz1.jiarenxia.data.contactstats
+            .RepositoryContactStatsSource
+    ): io.github.xiaohaoz1.jiarenxia.domain.contactstats.ContactStatsSource
+
+    /** 联系统计时钟：系统跨天/改时区/回前台刷新信号。 */
+    @Binds
+    @Singleton
+    abstract fun bindContactStatsClock(
+        impl: io.github.xiaohaoz1.jiarenxia.data.contactstats
+            .AndroidContactStatsClock
+    ): io.github.xiaohaoz1.jiarenxia.domain.contactstats.ContactStatsClock
 }

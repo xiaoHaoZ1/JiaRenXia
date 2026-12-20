@@ -64,6 +64,12 @@ class FamilyRepositoryImpl @Inject constructor(
     override fun observeSelf(): Flow<Person?> =
         personDao.observeSelf().map { it?.toModel() }
 
+    override fun observeAllPersons(): Flow<List<Person>> =
+        personDao.observeAll().map { list -> list.map { it.toModel() } }
+
+    override fun observePerson(personId: String): Flow<Person?> =
+        personDao.observeById(personId).map { it?.toModel() }
+
     override fun observeFamilyGraph(): Flow<FamilyGraph> = combine(
         personDao.observeAll(),
         relDao.observeAll(),
