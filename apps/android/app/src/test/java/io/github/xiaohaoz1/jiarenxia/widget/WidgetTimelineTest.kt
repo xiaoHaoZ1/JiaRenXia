@@ -10,6 +10,7 @@ import io.github.xiaohaoz1.jiarenxia.core.model.ContactLog
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod
 import io.github.xiaohaoz1.jiarenxia.core.model.FamilyTask
 import io.github.xiaohaoz1.jiarenxia.core.model.Gender
+import io.github.xiaohaoz1.jiarenxia.core.model.ImportantDateType
 import io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus
 import io.github.xiaohaoz1.jiarenxia.core.model.PartialDate
 import io.github.xiaohaoz1.jiarenxia.core.model.Person
@@ -17,6 +18,7 @@ import io.github.xiaohaoz1.jiarenxia.core.model.TaskKind
 import io.github.xiaohaoz1.jiarenxia.core.model.TaskRepeat
 import io.github.xiaohaoz1.jiarenxia.data.BirthdayEntry
 import io.github.xiaohaoz1.jiarenxia.data.ContactPlan
+import io.github.xiaohaoz1.jiarenxia.data.DateEntry
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyOverview
 import io.github.xiaohaoz1.jiarenxia.domain.PersonOverview
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar
@@ -200,5 +202,168 @@ class WidgetTimelineTest {
             overview = null, today = today, lunar = passthroughLunar
         ) as WidgetState.Ready
         assertEquals(WidgetTimeline.MAX_ROWS, st.items.size)
+    }
+
+    @Test
+    fun trailingLabel_usesRealStatusAndDates() {
+        assertEquals("逾期 2 天", trailingLabel(-2, today))
+        assertEquals("明天", trailingLabel(1, today))
+        assertEquals("后天", trailingLabel(2, today))
+        assertEquals("7 天后", trailingLabel(7, today))
+        assertEquals("11月2日", trailingLabel(18, today))
+    }
+
+    @Test
+    fun compactSelection_todayFocus_reservesOverdueSlot() {
+        val items = listOf(
+            WidgetItem("t:late", WidgetItemKind.TASK, "更换驾驶证", "我", -2),
+            WidgetItem("b:mom", WidgetItemKind.BIRTHDAY, "妈妈生日", "农历九月十六", 0),
+            WidgetItem("c:dad", WidgetItemKind.CONTACT, "该联系爸爸了", null, 0),
+            WidgetItem("d:ann", WidgetItemKind.ANNIVERSARY, "结婚纪念日", null, 1),
+        )
+        val sel = compactTimeline(items)
+        assertEquals("b:mom", sel.focus?.key)
+        assertEquals(listOf("t:late", "c:dad"), sel.reminders.map { it.key })
+        assertTrue(sel.hasMore)
+    }
+
+    @Test
+    fun compactSelection_noToday_prefersOverdueThenNearestFuture() {
+        val items = listOf(
+            WidgetItem("t:late", WidgetItemKind.TASK, "更换驾驶证", "我", -2),
+            WidgetItem("d:ann", WidgetItemKind.ANNIVERSARY, "结婚纪念日", null, 1),
+            WidgetItem("t:insurance", WidgetItemKind.TASK, "续家庭保险", "妈妈", 7),
+        )
+        val sel = compactTimeline(items)
+        assertEquals("t:late", sel.focus?.key)
+        assertEquals(listOf("d:ann", "t:insurance"), sel.reminders.map { it.key })
+        assertTrue(!sel.hasMore)
+    }
+
+    @Test
+    fun compactSelection_empty() {
+        val sel = compactTimeline(emptyList())
+        assertNull(sel.focus)
+        assertTrue(sel.reminders.isEmpty())
+        assertTrue(!sel.hasMore)
+    }
+
+    @Test
+    fun coupleCard_exposesStructuredDaysAndLabel() {
+        val me = person("me", "我", self = true)
+        val wife = person("w1", "李雪")
+        val start = today.minusDays(99)
+        val dates = listOf(
+            DateEntry(
+                type = ImportantDateType.DATING_ANNIVERSARY,
+                person = me,
+                date = BirthdayValue(PartialDate(start.year, start.monthValue, start.dayOfMonth)),
+                reminderEnabled = true,
+                partnerId = "w1",
+                partnerName = "李雪",
+            )
+        )
+        val st = WidgetTimeline.assemble(
+            birthdays = emptyList(), dates = dates, tasks = emptyList(),
+            plans = emptyList(), logs = emptyList(),
+            overview = overviewWith(wife to "妻子"),
+            today = today, lunar = passthroughLunar,
+        ) as WidgetState.Ready
+        val couple = st.couple!!
+        assertEquals("w1", couple.partnerId)
+        assertEquals("我们相恋第", couple.label)
+        assertEquals(100, couple.days)
+        assertTrue(couple.title.contains("第 100 天"))
+    }
+
+    @Test
+    fun lifeCard_exposesStructuredMilestoneFields() {
+        val me = person("me", "我", self = true)
+        val born = today.minusDays(9795)
+        val st = WidgetTimeline.assemble(
+            birthdays = listOf(
+                BirthdayEntry(
+                    me,
+                    BirthdayValue(PartialDate(born.year, born.monthValue, born.dayOfMonth)),
+                    reminderEnabled = false,
+                )
+            ),
+            dates = emptyList(), tasks = emptyList(),
+            plans = emptyList(), logs = emptyList(),
+            overview = null, today = today, lunar = passthroughLunar,
+        ) as WidgetState.Ready
+        val life = st.life!!
+        assertEquals(9796, life.days)
+        assertEquals(10000, life.nextMilestone)
+        assertEquals(204, life.daysToMilestone)
+        assertEquals("离一万天还有 204 天", lifeMilestoneText(life))
+    }
+
+    @Test
+    fun missingData_hintsTellWhatToFillAndWhereToGo() {
+        val me = person("me", "我", self = true)
+        val wife = person("w1", "李雪")
+        // “我”有生日但缺年份；相恋纪念日也缺年份。
+        val st = WidgetTimeline.assemble(
+            birthdays = listOf(
+                BirthdayEntry(
+                    me,
+                    BirthdayValue(PartialDate(null, 5, 20)),
+                    reminderEnabled = false,
+                )
+            ),
+            dates = listOf(
+                DateEntry(
+                    type = ImportantDateType.DATING_ANNIVERSARY,
+                    person = me,
+                    date = BirthdayValue(PartialDate(null, 5, 20)),
+                    reminderEnabled = true,
+                    partnerId = "w1",
+                    partnerName = "李雪",
+                )
+            ),
+            tasks = emptyList(), plans = emptyList(), logs = emptyList(),
+            overview = overviewWith(wife to "妻子"),
+            today = today, lunar = passthroughLunar,
+        ) as WidgetState.Ready
+        assertNull(st.life)
+        assertEquals("补上「我」的出生年份", st.lifeHint?.title)
+        assertEquals("me", st.lifeHint?.personId)
+        assertNull(st.couple)
+        assertEquals("补上纪念日的年份", st.coupleHint?.title)
+        assertEquals("w1", st.coupleHint?.personId)
+    }
+
+    @Test
+    fun missingSelfAndPartner_hintsOpenFamilyTab() {
+        val st = WidgetTimeline.assemble(
+            birthdays = emptyList(), dates = emptyList(), tasks = emptyList(),
+            plans = emptyList(), logs = emptyList(),
+            overview = overviewWith(), today = today, lunar = passthroughLunar,
+        ) as WidgetState.Ready
+        assertEquals("补上「我」的生日", st.lifeHint?.title)
+        assertEquals("me", st.lifeHint?.personId)
+        assertEquals("添加伴侣和相恋纪念日", st.coupleHint?.title)
+        assertEquals("family", st.coupleHint?.openTab)
+    }
+
+    @Test
+    fun noRecentItemsButCardsReady_staysReadyWithEmptyTimeline() {
+        val me = person("me", "我", self = true)
+        val st = WidgetTimeline.assemble(
+            birthdays = listOf(
+                BirthdayEntry(
+                    me,
+                    BirthdayValue(PartialDate(2000, 1, 1)),
+                    reminderEnabled = false,
+                )
+            ),
+            dates = emptyList(), tasks = emptyList(),
+            plans = emptyList(), logs = emptyList(),
+            overview = null, today = today, lunar = passthroughLunar,
+        ) as WidgetState.Ready
+        assertTrue(st.items.isEmpty())
+        assertTrue(st.life != null)
+        assertEquals("添加伴侣和相恋纪念日", st.coupleHint?.title)
     }
 }

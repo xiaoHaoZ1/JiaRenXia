@@ -227,7 +227,15 @@ fun AppNavHost(
         val alreadyThere = route == Routes.PERSON &&
             currentEntry?.arguments?.getString("personId") == id
         if (!alreadyThere && appNavViewModel.personExists(id)) {
-            navController.navigate(Routes.person(id)) { launchSingleTop = true }
+            // 已经在某个人物详情时，launchSingleTop 不会更新同路由的参数；
+            // 先移除旧详情再进入新人物，保证连续点不同插件卡片能切到正确的人。
+            if (route == Routes.PERSON) {
+                navController.navigate(Routes.person(id)) {
+                    popUpTo(Routes.PERSON) { inclusive = true }
+                }
+            } else {
+                navController.navigate(Routes.person(id)) { launchSingleTop = true }
+            }
         }
         onPendingConsumed()
     }
@@ -240,7 +248,14 @@ fun AppNavHost(
             route == Routes.INTRO ||
             route.startsWith("onboarding")) return@LaunchedEffect
         if (appNavViewModel.taskExists(id)) {
-            navController.navigate(Routes.taskEdit(taskId = id)) { launchSingleTop = true }
+            if (route == Routes.TASK_EDIT &&
+                currentEntry?.arguments?.getString("taskId") != id) {
+                navController.navigate(Routes.taskEdit(taskId = id)) {
+                    popUpTo(Routes.TASK_EDIT) { inclusive = true }
+                }
+            } else {
+                navController.navigate(Routes.taskEdit(taskId = id)) { launchSingleTop = true }
+            }
         }
         onTaskPendingConsumed()
     }

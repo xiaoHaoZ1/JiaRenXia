@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 来到世界的天数 2x2 纪念卡：独立添加入口，与近期家事共用主题和刷新机制 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="none"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/jrx_widget_loading"
+    android:description="@string/widget_life_desc"
+    android:widgetCategory="home_screen" />

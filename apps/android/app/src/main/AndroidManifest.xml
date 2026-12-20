@@ -93,7 +93,7 @@
                 android:resource="@xml/apduservice" />
         </service>
 
-        <!-- 桌面插件「家事时间线」：未解锁时由 directBootAware 渲染占位 -->
+        <!-- 桌面插件「近期家事」：沿用原 Provider，未解锁时由 directBootAware 渲染占位 -->
         <receiver
             android:name=".widget.JrxWidgetReceiver"
             android:exported="false"
@@ -105,6 +105,49 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/jrx_widget_info" />
+        </receiver>
+
+        <!-- 桌面插件「相恋天数」2×2 -->
+        <receiver
+            android:name=".widget.JrxCoupleWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_couple_name"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/jrx_couple_widget_info" />
+        </receiver>
+
+        <!-- 桌面插件「来到世界的天数」2×2 -->
+        <receiver
+            android:name=".widget.JrxLifeWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_life_name"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/jrx_life_widget_info" />
+        </receiver>
+
+        <!-- 跨天/改时间/改时区，以及重启后首次解锁：立即刷新三个桌面插件 -->
+        <receiver
+            android:name=".widget.WidgetClockReceiver"
+            android:exported="false"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.USER_UNLOCKED" />
+            </intent-filter>
         </receiver>
 
         <!-- 「按时吃」闹钟：系统广播触发全量重排；闹钟本身走
