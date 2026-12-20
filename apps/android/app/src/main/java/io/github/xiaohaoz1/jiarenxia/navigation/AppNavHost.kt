@@ -69,6 +69,7 @@ object Routes {
     /** 家事 → 提醒设置（四类提醒的开关与时刻）。 */
     const val SETTINGS_REMINDERS = "settings/reminders"
     /** 家事 → 更多 → 联系统计；personId 为空时默认全部家人。 */
+    fun recent(id: String) = "recent/" + android.net.Uri.encode(id)
     const val CONTACT_STATS = "contact-stats?personId={personId}&history={history}"
     fun contactStats(personId: String = "", history: Boolean = false) =
         "contact-stats" +
@@ -451,6 +452,8 @@ fun AppNavHost(
                 onReminderSettings = {
                     navController.navigate(Routes.SETTINGS_REMINDERS)
                 },
+                onReview = { period -> navController.navigate("review/$period") },
+                onRecent = { navController.navigate(Routes.recent(it)) },
                 onContactStats = {
                     navController.navigate(Routes.contactStats())
                 },
@@ -502,10 +505,19 @@ fun AppNavHost(
                 onOpenMedDoctor = {
                     navController.navigate(Routes.medDoctor(personId))
                 },
+                onRecent = { navController.navigate(Routes.recent(it)) },
                 onOpenContactStats = { id, history ->
                     navController.navigate(Routes.contactStats(id, history))
                 }
             )
+        }
+
+        for (route in listOf("review/{period}", "recent/{member}")) {
+            composable(route) {
+                io.github.xiaohaoz1.jiarenxia.ui.review.ReviewScreen(
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(

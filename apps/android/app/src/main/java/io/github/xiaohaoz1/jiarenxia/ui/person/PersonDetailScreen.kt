@@ -156,6 +156,7 @@ fun PersonDetailScreen(
     onOpenMedDoctor: () -> Unit = {},
     /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
     onOpenContactStats: (String, Boolean) -> Unit = { _, _ -> },
+    onRecent: (String) -> Unit = {},
     /** 创建第一位家人后，可直接设每周联系提醒。 */
     offerContactReminder: Boolean = false,
     viewModel: PersonDetailViewModel = hiltViewModel()
@@ -239,6 +240,7 @@ fun PersonDetailScreen(
         onOpenMedEdit = onOpenMedEdit,
         onOpenMedDoctor = onOpenMedDoctor,
         onOpenContactStats = onOpenContactStats,
+        onRecent = onRecent,
         onSetMedCourseRefill = viewModel::setMedCourseRefillEnabled,
         onSetMedOnTime = viewModel::setMedOnTimeEnabled,
         medOnTimeHint = medHint,
@@ -372,6 +374,7 @@ fun PersonDetailContent(
     onOpenMedDoctor: () -> Unit = {},
     /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
     onOpenContactStats: (String, Boolean) -> Unit = { _, _ -> },
+    onRecent: (String) -> Unit = {},
     onSetMedCourseRefill: (Boolean) -> Unit = {},
     /** 「按时吃提醒」按人开关。 */
     onSetMedOnTime: (Boolean) -> Unit = {},
@@ -1134,6 +1137,14 @@ fun PersonDetailContent(
                         onDelete = onDeleteCallQuestion
                     )
                     Spacer(Modifier.height(12.dp))
+                }
+
+                if (!person.isSelf) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { onRecent(person.id) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("家人近况") }
+                    Spacer(Modifier.height(8.dp))
                 }
 
                 // 联系卡片：查看统计 + 最近联系 + 三项计数 + 周期/下次提醒 +

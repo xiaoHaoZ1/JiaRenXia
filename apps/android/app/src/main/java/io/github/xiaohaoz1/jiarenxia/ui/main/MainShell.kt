@@ -170,6 +170,8 @@ fun MainShell(
     onReminderSettings: () -> Unit = {},
     /** 家事页 更多 → 联系统计。 */
     onContactStats: () -> Unit = {},
+    onReview: (String) -> Unit = {},
+    onRecent: (String) -> Unit = {},
     /** 家事页上坟节日行：跳上坟提醒设置页。 */
     onOpenTombSettings: () -> Unit = {},
     /** 家事页回家看看行：跳回家看看设置页。 */
@@ -227,6 +229,8 @@ fun MainShell(
                     onRecordMessage = onRecordMessage,
                     onReminderSettings = onReminderSettings,
                     onContactStats = onContactStats,
+                    onReview = onReview,
+                    onRecent = onRecent,
                     onOpenTombSettings = onOpenTombSettings,
                     onOpenHomeSettings = onOpenHomeSettings
                 )

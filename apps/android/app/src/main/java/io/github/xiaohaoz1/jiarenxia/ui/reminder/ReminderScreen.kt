@@ -157,6 +157,8 @@ fun ReminderScreen(
     onReminderSettings: () -> Unit = {},
     /** 更多 → 联系统计。 */
     onContactStats: () -> Unit = {},
+    onReview: (String) -> Unit = {},
+    onRecent: (String) -> Unit = {},
     /** 上坟节日行点击：跳上坟提醒设置页。 */
     onOpenTombSettings: () -> Unit = {},
     /** 回家看看行点击：跳回家看看设置页。 */
@@ -164,6 +166,9 @@ fun ReminderScreen(
     viewModel: ReminderViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
+    val care: io.github.xiaohaoz1.jiarenxia.ui.review.CareViewModel = hiltViewModel()
+    val suggestion by care.suggestion.collectAsStateWithLifecycle()
+    val careEnabled by care.active.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     // 回到前台时重新检查系统通知开关
@@ -298,6 +303,9 @@ fun ReminderScreen(
                 onExport = { exportRangeOpen = true },
                 onReminderSettings = onReminderSettings,
                 onContactStats = onContactStats,
+                onReview = onReview,
+                careEnabled = careEnabled,
+                onToggleCare = { care.setEnabled(!careEnabled) },
                 onRecordMessage = { pasteOpen = true },
                 onNewTask = if (jiashu) {
                     { templatePickerOpen = true }
@@ -307,6 +315,9 @@ fun ReminderScreen(
                 ReminderContent(
                     st = st,
                     notifEnabled = notifEnabled,
+                    care = suggestion,
+                    onRecent = onRecent,
+                    onSkipCare = care::skipToday,
                     onOpenPerson = onOpenPerson,
                     onDial = { number ->
                         context.startActivity(
@@ -456,6 +467,9 @@ fun ReminderContent(
     /** 今天生日行“发祝福”图标（本人不显示该图标）。 */
     onBless: (BirthdayRow) -> Unit = {},
     /** 引导条「知道了」：标记已看，不再出现。 */
+    care: io.github.xiaohaoz1.jiarenxia.domain.CareSuggestion? = null,
+    onRecent: (String) -> Unit = {},
+    onSkipCare: () -> Unit = {},
     onDismissGuide: () -> Unit = {}
 ) {
     /** “以后的事项”“已办”折叠状态（默认收起，横竖屏/进程存活期间保留）。 */
@@ -493,6 +507,19 @@ fun ReminderContent(
         } else if (!st.remindersEnabled) {
             item {
                 WarningBanner(Icons.Rounded.NotificationsOff, "生日提醒已关闭，点右上角「提醒」可开启")
+            }
+        }
+        if (care != null && !st.loading && st.contactDue.none { it.personId == care.id }) {
+            item(key = "care-" + care.id) {
+                io.github.xiaohaoz1.jiarenxia.ui.review.CareCard(
+                    suggestion = care,
+                    onDial = st.defaultNumbers[care.id]?.let { number ->
+                        { onPersonDial(care.id, care.name, number) }
+                    },
+                    onLog = { contactLogFor = care.id },
+                    onRecent = { onRecent(care.id) },
+                    onSkip = onSkipCare
+                )
             }
         }
         // 全部时间线内容为空时只显示一套空态，避免再叠加事项空态。

@@ -51,6 +51,9 @@ internal fun AffairsHeader(
     onReminderSettings: () -> Unit = {},
     /** 更多 → 联系统计。 */
     onContactStats: () -> Unit = {},
+    onReview: (String) -> Unit = {},
+    careEnabled: Boolean = true,
+    onToggleCare: () -> Unit = {},
     /** 「家书」右上「新建」（打开事项模板选择）；经典仍走 FAB，不传。 */
     onNewTask: (() -> Unit)? = null,
     onRecordMessage: (() -> Unit)? = null
@@ -70,7 +73,7 @@ internal fun AffairsHeader(
                     TopTextAction(
                         Icons.Rounded.NotificationsNone, "提醒",
                         onClick = onReminderSettings)
-                    AffairsOptions(onExport, onRecordMessage, onContactStats)
+                    AffairsOptions(onExport, onRecordMessage, onContactStats, onReview, careEnabled, onToggleCare)
                     TopTextAction(
                         Icons.Rounded.Add, "新建",
                         onClick = { onNewTask?.invoke() })
@@ -98,7 +101,7 @@ internal fun AffairsHeader(
             TopTextAction(
                 Icons.Rounded.NotificationsNone, "提醒",
                 onClick = onReminderSettings)
-            AffairsOptions(onExport, onRecordMessage, onContactStats)
+            AffairsOptions(onExport, onRecordMessage, onContactStats, onReview, careEnabled, onToggleCare)
         }
     }
 }
@@ -108,7 +111,10 @@ internal fun AffairsHeader(
 private fun AffairsOptions(
     onExport: () -> Unit,
     onRecordMessage: (() -> Unit)?,
-    onContactStats: () -> Unit
+    onContactStats: () -> Unit,
+    onReview: (String) -> Unit,
+    careEnabled: Boolean,
+    onToggleCare: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Box {
@@ -125,6 +131,18 @@ private fun AffairsOptions(
             DropdownMenuItem(
                 text = { Text("联系统计") },
                 onClick = { menuOpen = false; onContactStats() }
+            )
+            DropdownMenuItem(
+                text = { Text("月度回顾") },
+                onClick = { menuOpen = false; onReview("month") }
+            )
+            DropdownMenuItem(
+                text = { Text("年度回顾") },
+                onClick = { menuOpen = false; onReview("year") }
+            )
+            DropdownMenuItem(
+                text = { Text(if (careEnabled) "关闭主动关怀" else "开启主动关怀") },
+                onClick = { menuOpen = false; onToggleCare() }
             )
             DropdownMenuItem(
                 text = { Text("导出表格") },
