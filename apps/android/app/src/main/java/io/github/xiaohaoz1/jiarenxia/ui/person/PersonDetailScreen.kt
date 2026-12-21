@@ -221,6 +221,21 @@ fun PersonDetailScreen(
         }
     }
 
+    // 删除联系记录后的 Snackbar「撤销」：原样恢复完整记录
+    LaunchedEffect(Unit) {
+        viewModel.undoNoticeFlow.collect { notice ->
+            val res = snackbar.showSnackbar(
+                message = "已删除这条联系记录",
+                actionLabel = "撤销",
+                duration = androidx.compose.material3.SnackbarDuration.Short
+            )
+            if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                viewModel.undoDeleteLog(notice.deletedId)
+            } else {
+                viewModel.discardDeletedLog(notice.deletedId)
+            }
+        }
+    }
     PersonDetailContent(
         st = st,
         today = java.time.LocalDate.now(),
@@ -299,7 +314,10 @@ fun PersonDetailScreen(
         onDismissCommonChildren = { viewModel.dismissCommonChildren() },
         onParentCompletion = viewModel::askParentCompletion,
         onSetContactPlan = setContactPlan,
+        onSetContactSetting = viewModel::setContactSetting,
         onLogContact = viewModel::logContact,
+        onLogContactAt = viewModel::logContactAt,
+        onUpdateContactLog = viewModel::updateContactLog,
         onDeleteContactLog = viewModel::deleteContactLog,
         onAddFact = viewModel::addFact,
         onUpdateFact = viewModel::updateFact,
@@ -428,6 +446,24 @@ fun PersonDetailContent(
     onLogContact: (
         io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
         String?) -> Unit = { _, _ -> },
+    onLogContactAt: (
+        Long,
+        io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
+        String?) -> Unit = { _, method, note -> onLogContact(method, note) },
+    onUpdateContactLog: (
+        String,
+        Long,
+        io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
+        String?) -> Unit = { _, _, _, _ -> },
+    onSetContactSetting: (
+        io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode,
+        Int?) -> Unit = { mode, days ->
+        when (mode) {
+            io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SCHEDULED ->
+                onSetContactPlan(days)
+            else -> onSetContactPlan(null)
+        }
+    },
     onDeleteContactLog: (String) -> Unit = {},
     onAddFact: (
         io.github.xiaohaoz1.jiarenxia.core.model.FactCategory,
@@ -1148,18 +1184,25 @@ fun PersonDetailContent(
                 }
 
                 // 联系卡片：查看统计 + 最近联系 + 三项计数 + 周期/下次提醒 +
-                // 记一次 + 最近 5 条（升级版，仍由 ContactSchedule.eligible 门控）
-                if (io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule
-                        .eligible(person)
-                ) {
+                // 记一次 + 最近 5 条。在世非本人可新增/设置；已故只读历史（无新增入口）。
+                val contactEligible = io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule
+                    .eligible(person)
+                val deceasedHistory = person.livingStatus ==
+                    io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus.DECEASED &&
+                    st.contactLogs.isNotEmpty()
+                if (contactEligible || deceasedHistory) {
                     PersonContactCard(
                         st = st,
                         today = today,
                         onOpenStats = { onOpenContactStats(person.id, false) },
                         onOpenHistory = { onOpenContactStats(person.id, true) },
                         onSetContactPlan = onSetContactPlan,
+                        onSetContactSetting = onSetContactSetting,
                         onLogContact = onLogContact,
-                        onDeleteContactLog = onDeleteContactLog
+                        onLogContactAt = onLogContactAt,
+                        onUpdateContactLog = onUpdateContactLog,
+                        onDeleteContactLog = onDeleteContactLog,
+                        allowLogAndSettings = contactEligible
                     )
                     Spacer(Modifier.height(12.dp))
                 }

@@ -46,6 +46,7 @@ class ContactStatsViewModelTest : RepoTestBase() {
 
     private lateinit var contactRepo: ContactRepositoryImpl
     private lateinit var fakeClock: FakeStatsClock
+    private val fakeSettings = io.github.xiaohaoz1.jiarenxia.data.FakeSettingsRepository()
     private val vms = mutableListOf<ContactStatsViewModel>()
     private var idSeq = 5000
 
@@ -76,7 +77,7 @@ class ContactStatsViewModelTest : RepoTestBase() {
             ids = object : IdGenerator {
                 override fun newId() = "cl-" + (++idSeq)
             },
-            clock = object : TimeSource { override fun now() = now }
+            clock = object : TimeSource { override fun now() = fakeClock.nowMillis() }
         )
     }
 
@@ -98,7 +99,8 @@ class ContactStatsViewModelTest : RepoTestBase() {
             contactRepository = contactRepo,
             observeOverview = ObserveFamilyOverview(repo, KinshipEngine()),
             observeStats = stats,
-            clock = fakeClock
+            clock = fakeClock,
+            settings = fakeSettings
         ).also { vms += it }
     }
 
@@ -319,5 +321,77 @@ class ContactStatsViewModelTest : RepoTestBase() {
         val st = model.ui.first { !it.loading && it.isSingle && it.records.size == 1 }
         assertEquals(ContactStatsRange.ALL, st.range)
         assertEquals(1, st.overview.contactCount)
+    }
+
+    @Test
+    fun 编辑已有记录保留id与创建时间_改方式备注不改变总次数_删除撤销不重复() = runTest {
+        val (_, mom, _) = createFamily()
+        val originalAt = at(today.minusDays(3), 9)
+        contactRepo.logContact(mom, ContactMethod.CALL, "原始备注", originalAt)
+        val original = db.contactLogDao().getAll().single()
+        val model = vm(SavedStateHandle(mapOf("personId" to mom)))
+        run { model.ui.first { !it.loading && it.isSingle && it.records.size == 1 } }
+
+        val editedAt = at(today.minusDays(5), 15)
+        model.updateLog(original.id, editedAt, ContactMethod.VIDEO, "修改后备注")
+        val edited = model.ui.first { st ->
+            !st.loading && st.records.size == 1 &&
+                st.records.single().method == ContactMethod.VIDEO &&
+                st.records.single().note == "修改后备注"
+        }
+        assertEquals(1, edited.overview.contactCount)
+        assertEquals(1, edited.records.size)
+        assertEquals(original.id, edited.records.single().id)
+        assertEquals(editedAt, edited.records.single().atMillis)
+        val entity = db.contactLogDao().getById(original.id)!!
+        assertEquals(original.createdAt, entity.createdAt)
+        assertEquals(mom, entity.personId)
+
+        model.deleteLog(original.id)
+        val deleted = model.ui.first { st ->
+            !st.loading && st.isSingle && st.records.isEmpty() &&
+                st.overview.contactCount == 0
+        }
+        assertEquals(0, deleted.overview.contactCount)
+        // 撤销恢复原始完整记录（id/时间/方式/备注一致）
+        model.undoDeleteLog(original.id)
+        val restored = model.ui.first { st ->
+            !st.loading && st.isSingle && st.records.size == 1
+        }
+        assertEquals(original.id, restored.records.single().id)
+        assertEquals(editedAt, restored.records.single().atMillis)
+        assertEquals(ContactMethod.VIDEO, restored.records.single().method)
+        assertEquals("修改后备注", restored.records.single().note)
+        assertEquals(1, restored.overview.contactCount)
+        // 多次点撤销不重复创建
+        model.undoDeleteLog(original.id)
+        assertEquals(1, model.ui.value.records.size)
+        assertEquals(1, db.contactLogDao().getAll().size)
+    }
+
+    @Test
+    fun 不提醒人物不进入待联系建议但保留普通统计() = runTest {
+        val (_, mom, dad) = createFamily()
+        contactRepo.logContact(mom, ContactMethod.CALL, null, at(today.minusDays(60)))
+        val model = vm()
+        val before = model.ui.first { st ->
+            !st.loading && st.familyRows.size == 2 &&
+                st.longTimeNoContact.any { it.personId == mom }
+        }
+        assertEquals(mom, before.longTimeNoContact.first().personId)
+
+        fakeSettings.setCareExcluded(mom, true)
+        val excluded = model.ui.first { st ->
+            !st.loading && st.familyRows.size == 2 &&
+                st.longTimeNoContact.none { it.personId == mom }
+        }
+        // 普通联系统计与家人行仍保留
+        assertTrue(excluded.familyRows.any { it.personId == mom })
+        assertTrue(excluded.people.any { it.personId == mom })
+        // 重新设为智能关怀后恢复进入待联系建议
+        fakeSettings.setCareExcluded(mom, false)
+        model.ui.first { st ->
+            !st.loading && st.longTimeNoContact.any { it.personId == mom }
+        }
     }
 }

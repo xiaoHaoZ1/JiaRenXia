@@ -3,6 +3,7 @@ package io.github.xiaohaoz1.jiarenxia.ui.common
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -26,6 +27,7 @@ internal fun Long.toPickerLocalDate(): LocalDate =
 
 /**
  * 共用的日期选择对话框：预选 [current]（空则今天），确定回调选中的日历日。
+ * [maxDate] 非空时限制不能选择晚于该日的日期（例如联系记录不能选未来）。
  * [extraDismissButton] 供“清除”等附加操作插到“取消”之前。
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,28 +36,41 @@ fun JrxDatePickerDialog(
     current: LocalDate?,
     onPick: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
+    maxDate: LocalDate? = null,
     extraDismissButton: (@Composable () -> Unit)? = null
 ) {
+    val selectable = object : SelectableDates {
+        override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+            maxDate == null || utcTimeMillis <= maxDate.toPickerMillis()
+
+        override fun isSelectableYear(year: Int): Boolean =
+            maxDate == null || year <= maxDate.year
+    }
     val state = rememberDatePickerState(
-        initialSelectedDateMillis = (current ?: LocalDate.now()).toPickerMillis()
+        initialSelectedDateMillis = (current ?: LocalDate.now()).toPickerMillis(),
+        selectableDates = selectable
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let { ms ->
-                    onPick(ms.toPickerLocalDate())
-                    onDismiss()
-                }
-            }) { Text("确定") }
+            AppDialogFontScale {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { ms ->
+                        onPick(ms.toPickerLocalDate())
+                        onDismiss()
+                    }
+                }) { Text("确定") }
+            }
         },
         dismissButton = {
-            Row {
-                extraDismissButton?.invoke()
-                TextButton(onClick = onDismiss) { Text("取消") }
+            AppDialogFontScale {
+                Row {
+                    extraDismissButton?.invoke()
+                    TextButton(onClick = onDismiss) { Text("取消") }
+                }
             }
         }
     ) {
-        DatePicker(state = state)
+        AppDialogFontScale { DatePicker(state = state) }
     }
 }

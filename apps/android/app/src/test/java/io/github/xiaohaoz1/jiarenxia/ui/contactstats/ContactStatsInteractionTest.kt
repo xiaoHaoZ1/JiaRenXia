@@ -83,7 +83,7 @@ class ContactStatsInteractionTest {
     }
 
     @Test
-    fun 单人记录删除回调与实时删除() {
+    fun 单人记录点击进入编辑并可删除回调与实时删除() {
         val logs = ContactStatsFixtures.singleShortLogs()
         val st = ContactStatsFixtures.buildUiState(
             selectedPersonId = "mom",
@@ -92,7 +92,9 @@ class ContactStatsInteractionTest {
         val ids = st.records.map { it.id }.toSet()
         var deletedId: String? = null
         setStats(st = st, onDeleteLog = { deletedId = it })
-        composeRule.onAllNodesWithContentDescription("删除这条联系记录")[0].performClick()
+        composeRule.onAllNodesWithContentDescription("编辑这条联系记录")[0].performClick()
+        composeRule.onNodeWithText("编辑联系记录").assertExists()
+        composeRule.onNodeWithText("删除这条记录").performClick()
         assertTrue(deletedId != null && deletedId in ids)
 
         // 删除后无记录状态仍能给出温和空态并引导记一次联系。
@@ -178,7 +180,7 @@ class ContactStatsInteractionTest {
         val st = ContactStatsFixtures.buildUiState(selectedPersonId = "mom", logs = logs)
         assertEquals(10_000, st.records.size)
         setStats(st)
-        val visible = composeRule.onAllNodesWithContentDescription("删除这条联系记录")
+        val visible = composeRule.onAllNodesWithContentDescription("编辑这条联系记录")
             .fetchSemanticsNodes().size
         assertTrue(visible in 1..100)
     }

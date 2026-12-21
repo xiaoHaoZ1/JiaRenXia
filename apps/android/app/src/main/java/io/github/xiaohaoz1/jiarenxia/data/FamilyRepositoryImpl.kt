@@ -48,7 +48,9 @@ class FamilyRepositoryImpl @Inject constructor(
     private val avatarStorage: AvatarStorage,
     private val ids: IdGenerator,
     private val clock: TimeSource,
-    private val lunar: io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar
+    private val lunar: io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar,
+    private val settings: io.github.xiaohaoz1.jiarenxia.data.settings
+        .SettingsRepository? = null
 ) : FamilyRepository {
 
     private val personDao get() = db.personDao()
@@ -329,7 +331,11 @@ class FamilyRepositoryImpl @Inject constructor(
             r
         }
         // 头像文件在事务提交后删除（数据库不感知文件系统）
-        if (result is FamilyResult.Success) avatarStorage.delete(avatarPath)
+        if (result is FamilyResult.Success) {
+            avatarStorage.delete(avatarPath)
+            // 清理该人物在本机 DataStore 里的主动关怀偏好（不反馈影响删除结果）
+            runCatching { settings?.clearCarePreferences(personId) }
+        }
         return result
     }
 

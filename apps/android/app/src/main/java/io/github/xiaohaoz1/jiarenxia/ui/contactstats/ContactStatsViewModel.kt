@@ -24,6 +24,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,8 +47,12 @@ class ContactStatsViewModel @Inject constructor(
     private val contactRepository: ContactRepository,
     observeOverview: ObserveFamilyOverview,
     private val observeStats: ObserveContactStats,
-    private val clock: ContactStatsClock
+    private val clock: ContactStatsClock,
+    private val settings: io.github.xiaohaoz1.jiarenxia.data.settings.SettingsRepository
 ) : ViewModel() {
+
+    private val excludedFlow: Flow<Set<String>> =
+        settings.careExcludedPersonIds.onStart { emit(emptySet()) }
 
     private val initialPersonId: String =
         savedStateHandle.get<String>("personId").orEmpty()
@@ -109,8 +115,9 @@ class ContactStatsViewModel @Inject constructor(
             observeStats.observe(request),
             contactRepository.observePlanList(),
             overviewFlow,
-            recordsFlow
-        ) { snapshot, plans, overview, records ->
+            recordsFlow,
+            excludedFlow
+        ) { snapshot, plans, overview, records, excluded ->
             buildContactStatsUiState(
                 selectedPersonId = personId,
                 range = selection.range,
@@ -118,7 +125,8 @@ class ContactStatsViewModel @Inject constructor(
                 snapshot = snapshot,
                 plans = plans,
                 overview = overview,
-                records = records
+                records = records,
+                excludedPersonIds = excluded
             )
         }
     }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(
@@ -140,18 +148,68 @@ class ContactStatsViewModel @Inject constructor(
     }
 
     /** 记一次联系（当前时刻）；联系记录流更新后页面自动刷新。 */
-    fun logContact(personId: String, method: ContactMethod, note: String?) {
+    fun logContact(personId: String, method: ContactMethod, note: String?) =
+        logContactAt(personId, clock.nowMillis(), method, note)
+
+    /** 记一次联系（自选联系时间，支持补记历史；本人与已故家人不能新增）。 */
+    fun logContactAt(
+        personId: String,
+        atMillis: Long,
+        method: ContactMethod,
+        note: String?
+    ) {
         if (personId.isBlank()) return
         viewModelScope.launch {
             val person = overviewFlow.value?.byId?.get(personId)?.person ?: return@launch
             if (person.isSelf || person.livingStatus != LivingStatus.ALIVE) return@launch
-            contactRepository.logContact(personId, method, note, clock.nowMillis())
+            contactRepository.logContact(personId, method, note, atMillis)
         }
     }
 
-    /** 删除一条联系记录；统计与记录列表随数据流实时刷新。 */
+    /** 编辑已有联系记录（只改时间、方式与备注，保留原始 id/createdAt/人物归属）。 */
+    fun updateLog(
+        id: String,
+        atMillis: Long,
+        method: ContactMethod,
+        note: String?
+    ) {
+        viewModelScope.launch { contactRepository.updateLog(id, atMillis, method, note) }
+    }
+
+    private val undoNotices = kotlinx.coroutines.channels.Channel<
+        io.github.xiaohaoz1.jiarenxia.ui.contact.ContactUndoNotice>(
+        kotlinx.coroutines.channels.Channel.BUFFERED
+    )
+    private val deletedLogs = mutableMapOf<
+        String, io.github.xiaohaoz1.jiarenxia.data.DeletedContactLog>()
+
+    /** 删除后可撤销提示（页面逐一展示 Snackbar + 撤销）。 */
+    val undoNoticeFlow: Flow<io.github.xiaohaoz1.jiarenxia.ui.contact.ContactUndoNotice> =
+        undoNotices.receiveAsFlow()
+
+    /** 删除一条联系记录；统计与记录列表随数据流实时刷新，并保留快照供撤销。 */
     fun deleteLog(id: String) {
-        viewModelScope.launch { contactRepository.deleteLog(id) }
+        viewModelScope.launch {
+            val deleted = contactRepository.deleteLogForUndo(id) ?: return@launch
+            synchronized(deletedLogs) { deletedLogs[id] = deleted }
+            val label = overviewFlow.value?.byId?.values
+                ?.firstOrNull { it.person.id == deleted.record.personId }
+                ?.person?.name ?: "家人"
+            undoNotices.trySend(
+                io.github.xiaohaoz1.jiarenxia.ui.contact.ContactUndoNotice(id, label)
+            )
+        }
+    }
+
+    /** 撤销删除：原样恢复完整记录；重复调用不会重复创建。 */
+    fun undoDeleteLog(id: String) {
+        val snapshot = synchronized(deletedLogs) { deletedLogs.remove(id) } ?: return
+        viewModelScope.launch { contactRepository.restoreLog(snapshot) }
+    }
+
+    /** Snackbar 消失/放弃撤销时清理内存快照。 */
+    fun discardDeletedLog(id: String) {
+        synchronized(deletedLogs) { deletedLogs.remove(id) }
     }
 
     private data class StatsSelection(
@@ -203,7 +261,8 @@ internal fun buildContactStatsUiState(
     snapshot: ContactStatsSnapshot,
     plans: List<ContactPlan>,
     overview: FamilyOverview?,
-    records: List<ContactLog>
+    records: List<ContactLog>,
+    excludedPersonIds: Set<String> = emptySet()
 ): ContactStatsUiState {
     val sortedRecords = snapshot.allTimeLastContactAtMillis?.let { latest ->
         records.filter { it.atMillis <= latest }.sortedByDescending { it.atMillis }
@@ -248,7 +307,9 @@ internal fun buildContactStatsUiState(
     // “最久未联系”顺序。无周期且从未联系的人不额外提醒；已故/本人已被 core 排除。
     val mappedById = allMapped.associateBy { it.personId }
     val suggestionPeople = if (selectedPersonId == null) {
-        snapshot.contactSuggestions.mapNotNull { mappedById[it.personId] }
+        snapshot.contactSuggestions
+            .filter { it.personId !in excludedPersonIds }
+            .mapNotNull { mappedById[it.personId] }
     } else {
         emptyList()
     }

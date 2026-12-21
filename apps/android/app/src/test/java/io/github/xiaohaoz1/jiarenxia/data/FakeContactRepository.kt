@@ -2,6 +2,7 @@ package io.github.xiaohaoz1.jiarenxia.data
 
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactLog
 import io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod
+import io.github.xiaohaoz1.jiarenxia.data.db.ContactLogEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -60,6 +61,68 @@ class FakeContactRepository : ContactRepository {
         val m = logs.value.mapValuesTo(mutableMapOf()) { it.value.toMutableList() }
         m.values.forEach { it.removeAll { l -> l.id == id } }
         logs.value = m
+    }
+
+    override suspend fun updateLog(
+        id: String,
+        atMillis: Long,
+        method: ContactMethod,
+        note: String?
+    ): FamilyResult<Unit> {
+        val m = logs.value.mapValuesTo(mutableMapOf()) { it.value.toMutableList() }
+        var found = false
+        m.forEach { (_, list) ->
+            list.replaceAll { l ->
+                if (l.id == id) {
+                    found = true
+                    l.copy(
+                        atMillis = atMillis, method = method,
+                        note = note?.trim()?.takeIf { it.isNotBlank() }?.take(100)
+                    )
+                } else l
+            }
+        }
+        if (!found) return FamilyResult.Failure(FamilyError.ContactLogNotFound)
+        logs.value = m
+        return FamilyResult.Success(Unit)
+    }
+
+    override suspend fun deleteLogForUndo(id: String): DeletedContactLog? {
+        val m = logs.value.mapValuesTo(mutableMapOf()) { it.value.toMutableList() }
+        var removed: ContactLog? = null
+        m.forEach { (_, list) ->
+            val hit = list.firstOrNull { it.id == id }
+            if (hit != null) {
+                removed = hit
+                list.removeAll { it.id == id }
+            }
+        }
+        val hit = removed ?: return null
+        logs.value = m
+        return DeletedContactLog(
+            ContactLogEntity(
+                id = hit.id, personId = hit.personId, atMillis = hit.atMillis,
+                method = hit.method.name, note = hit.note, createdAt = 0L
+            )
+        )
+    }
+
+    override suspend fun restoreLog(deleted: DeletedContactLog): FamilyResult<Unit> {
+        val e = deleted.record
+        val m = logs.value.mapValuesTo(mutableMapOf()) { it.value.toMutableList() }
+        if (m.values.any { list -> list.any { it.id == e.id } }) {
+            return FamilyResult.Success(Unit)
+        }
+        m.getOrPut(e.personId) { mutableListOf() }.add(
+            ContactLog(
+                e.id, e.personId, e.atMillis,
+                runCatching { ContactMethod.valueOf(e.method) }
+                    .getOrDefault(ContactMethod.OTHER),
+                e.note
+            )
+        )
+        logs.value = m
+        return FamilyResult.Success(Unit)
     }
 
     override suspend fun getPlanCreatedAt(personId: String): Long? =

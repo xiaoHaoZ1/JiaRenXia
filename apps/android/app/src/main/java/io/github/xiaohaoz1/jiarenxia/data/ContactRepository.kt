@@ -57,9 +57,35 @@ interface ContactRepository {
         atMillis: Long
     ): FamilyResult<Unit>
     suspend fun deleteLog(id: String)
+
+    /**
+     * 修改一条已有联系记录的日期时间、方式与备注。
+     * 只更新这三列（SQL UPDATE），保留 id、人物归属、createdAt 与未来扩展列为原样。
+     */
+    suspend fun updateLog(
+        id: String,
+        atMillis: Long,
+        method: ContactMethod,
+        note: String?
+    ): FamilyResult<Unit>
+
+    /** 删除并返回完整原始行（供 Snackbar「撤销」原样恢复）；不存在返回 null。 */
+    suspend fun deleteLogForUndo(id: String): DeletedContactLog?
+
+    /**
+     * 恢复被删除的完整记录（同一 id、createdAt 与人物归属）。
+     * 已有同 id 记录时不重复创建；人物已删除时返回 [FamilyError.PersonNotFound]。
+     */
+    suspend fun restoreLog(deleted: DeletedContactLog): FamilyResult<Unit>
+
     /** 计划创建时间（从未联系时起算）。 */
     suspend fun getPlanCreatedAt(personId: String): Long?
 }
+
+/** 撤销删除用的完整原始行快照（含 createdAt 等全部现有字段）。 */
+data class DeletedContactLog(
+    val record: ContactLogEntity
+)
 
 @Singleton
 class ContactRepositoryImpl @Inject constructor(
@@ -117,6 +143,8 @@ class ContactRepositoryImpl @Inject constructor(
         note: String?,
         atMillis: Long
     ): FamilyResult<Unit> {
+        val now = clock.now()
+        if (atMillis > now) return FamilyResult.Failure(FamilyError.InvalidContactTime)
         // 人物存在性校验与插入同事务；并发删人报明确错误而非外键异常逃逸
         return try {
             db.withTransaction {
@@ -129,7 +157,7 @@ class ContactRepositoryImpl @Inject constructor(
                         atMillis = atMillis, method = method.name,
                         note = note?.trim()?.takeIf { it.isNotBlank() }
                             ?.take(100),
-                        createdAt = clock.now()
+                        createdAt = now
                     )
                 )
                 FamilyResult.Success(Unit)
@@ -140,6 +168,53 @@ class ContactRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteLog(id: String) = logDao.delete(id)
+
+    override suspend fun updateLog(
+        id: String,
+        atMillis: Long,
+        method: ContactMethod,
+        note: String?
+    ): FamilyResult<Unit> {
+        if (atMillis > clock.now()) return FamilyResult.Failure(FamilyError.InvalidContactTime)
+        return try {
+            val updated = logDao.updateContent(
+                id = id,
+                atMillis = atMillis,
+                method = method.name,
+                note = note?.trim()?.takeIf { it.isNotBlank() }?.take(100)
+            )
+            if (updated == 0) FamilyResult.Failure(FamilyError.ContactLogNotFound)
+            else FamilyResult.Success(Unit)
+        } catch (e: SQLiteConstraintException) {
+            FamilyResult.Failure(FamilyError.SaveFailed)
+        }
+    }
+
+    override suspend fun deleteLogForUndo(id: String): DeletedContactLog? =
+        db.withTransaction {
+            val existing = logDao.getById(id) ?: return@withTransaction null
+            logDao.delete(id)
+            DeletedContactLog(existing)
+        }
+
+    override suspend fun restoreLog(deleted: DeletedContactLog): FamilyResult<Unit> {
+        val record = deleted.record
+        return try {
+            db.withTransaction {
+                if (db.personDao().getById(record.personId) == null) {
+                    return@withTransaction FamilyResult.Failure(FamilyError.PersonNotFound)
+                }
+                // 同一 id 已恢复（重复点撤销/重放）直接成功，不重复插入
+                if (logDao.getById(record.id) != null) {
+                    return@withTransaction FamilyResult.Success(Unit)
+                }
+                logDao.insert(record)
+                FamilyResult.Success(Unit)
+            }
+        } catch (e: SQLiteConstraintException) {
+            FamilyResult.Failure(FamilyError.PersonNotFound)
+        }
+    }
 
     override suspend fun getPlanCreatedAt(personId: String): Long? =
         planDao.get(personId)?.createdAt

@@ -43,7 +43,8 @@ class PostCallPromptEffectTest : RepoTestBase() {
     fun setUpNotifier() {
         var seq = 0
         val ids = object : IdGenerator { override fun newId() = "pc-" + (++seq) }
-        val clock = object : TimeSource { override fun now() = now }
+        // 拨号时刻与「联系上了」记录都取真实当前时间（10 分钟窗口也用系统时间判断）
+        val clock = object : TimeSource { override fun now() = System.currentTimeMillis() }
         notifier = PostCallNotifier(
             ApplicationProvider.getApplicationContext(),
             ContactRepositoryImpl(db, ids, clock),

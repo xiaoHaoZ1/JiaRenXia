@@ -21,29 +21,6 @@ import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle
 
-/** 关怀建议共用家事页拨号和记联系流程，点开前不生成记录。 */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun CareCard(
-    suggestion: CareSuggestion, onDial: (() -> Unit)?, onLog: () -> Unit,
-    onRecent: () -> Unit, onSkip: () -> Unit
-) {
-    JrxCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text("主动关怀", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(6.dp))
-        Text("和${suggestion.name}聊聊近况？", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(4.dp))
-        Text("上次联系是 ${suggestion.gap} 天前。最近几次，你们通常隔 ${suggestion.usual} 天联系一次。",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        FlowRow {
-            if (onDial != null) TextButton(onClick = onDial) { Text("打电话") }
-            TextButton(onClick = onLog) { Text("记一次") }
-            TextButton(onClick = onRecent) { Text("看近况") }
-            TextButton(onClick = onSkip) { Text("今天略过") }
-        }
-    }
-}
-
 /** 月度回顾、年度回顾和家人近况的统一入口。 */
 @Composable
 fun ReviewScreen(onBack: () -> Unit, model: ReviewViewModel = hiltViewModel()) {

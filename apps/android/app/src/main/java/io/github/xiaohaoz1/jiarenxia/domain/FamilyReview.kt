@@ -11,27 +11,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** 家事页一次只建议一人，已有明确周期的家人交给原有提醒。 */
-data class CareSuggestion(val id: String, val name: String, val gap: Long, val usual: Long)
-
-/** 最近五段间隔取中位数，至少四个联系日；多等半个周期，最短七天。 */
-fun suggestCare(
-    people: List<Person>, logs: List<ContactLog>, planned: Set<String>, now: Long, zone: ZoneId
-): CareSuggestion? {
-    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay()
-    val days = logs.asSequence().filter { it.atMillis <= now && it.personId !in planned }
-        .groupBy({ it.personId }, { Instant.ofEpochMilli(it.atMillis).atZone(zone).toLocalDate().toEpochDay() })
-    return people.asSequence().filter { ContactSchedule.eligible(it) }.mapNotNull { person ->
-        val dates = days[person.id]?.distinct()?.sorted()?.takeLast(6) ?: return@mapNotNull null
-        if (dates.size < 4) return@mapNotNull null
-        val intervals = dates.zipWithNext { a, b -> b - a }.sorted()
-        val usual = (intervals[intervals.lastIndex / 2] + intervals[intervals.size / 2] + 1) / 2
-        val gap = today - dates.last()
-        if (gap < maxOf(7L, usual + (usual + 1) / 2)) return@mapNotNull null
-        CareSuggestion(person.id, person.name, gap, usual)
-    }.sortedWith(compareByDescending<CareSuggestion> { it.gap - it.usual }.thenBy { it.id }).firstOrNull()
-}
-
 /** 回顾只读取当前保留的本地记录。 */
 data class ReviewSource(
     val people: List<Person>,
