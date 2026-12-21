@@ -16,21 +16,21 @@ export const SITE = {
   qqGroupUrl: "https://qm.qq.com/q/Z94pErlPmo",
   qqGroupQr: "/qq-group.jpg",
   /** 当前可下载的 Android 版本；留空表示尚未发布。 */
-  apkVersion: "2.7.0",
+  apkVersion: "2.7.1",
   /** 与安装包一致的 versionCode；App 端「联网检查更新」按它判断新旧。 */
-  apkVersionCode: 68,
+  apkVersionCode: 69,
   /** 本版更新说明（App 更新弹窗与下载页都可能展示；发布时与安装包同步更新）。 */
-  apkNotes: "家庭首页支持置顶常用家人、调整顺序和折叠分组，故去的家人默认收起。联系记录支持补记、编辑和撤销删除，可为每位家人选择定期提醒、主动关怀或不提醒。新增家庭日历，按月查看重要日子、待办和已办事项。",
+  apkNotes: "家庭首页新增「近期关怀」，家庭关系图和共享与连接并排显示。给家人记药只需填写药名，每种药可拍照或添加最多 4 张照片，支持双指放大。按时吃药、疗程到期和续药只提醒本人。药品照片随加密备份保存，不随家人分享发送。",
   /** APK 文件大小与 SHA-256（供下载页核对；发布时与安装包同步更新）。 */
-  apkSizeBytes: 4177331,
-  apkSha256: "fd7acdce9bde7b991e265e4ef87b4b96195f709cafaafc067785dee7d0c2883f",
+  apkSizeBytes: 4193755,
+  apkSha256: "7e6e0d366a298c7f53e42f7d2b42b21fd255ef80d9c283a23a6208da27197efc",
   /** APK 下载地址：下载服务 dl.jiarenxia.com（Worker jrx-dl + R2 jrx-download），
    * 按版本命名；按 ?src=（web/update/legacy/direct）分日期计数到 D1。 */
-  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.7.0.apk`,
+  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.7.1.apk`,
   /** 备用下载：同一个正式包上传到公开仓库 GitHub Release（tag v<版本>，文件名同 R2），
    * 国内部分线路比 dl 快。留空则下载页不显示备用链接；须与 apkVersion 一致，
    * 不一致时 prerender 直接让构建失败。 */
-  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.7.0/jiarenxia-2.7.0.apk",
+  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.7.1/jiarenxia-2.7.1.apk",
 };
 
 /** 家人侠测试版：debug 构建（applicationId com.jiarenxia.app.debug、debug 签名，
@@ -40,12 +40,12 @@ export const SITE = {
  * 并同步这里的版本/大小/校验值。version 留空表示暂无测试版。 */
 export const APK_BETA = {
   /** 安装包的 versionName，含 -debug 后缀 */
-  version: "2.7.0-debug",
+  version: "2.7.1-debug",
   /** 与安装包一致的 versionCode；更新清单 channels.beta 用 */
-  versionCode: 68,
-  sizeBytes: 27027146,
-  sha256: "5b8d04e4d4dec808faa1cd93be6ad206f4dab3b83bda88f4750e6d943a779f85",
-  file: `${DOWNLOAD_BASE}/jiarenxia-beta-2.7.0.apk`,
+  versionCode: 69,
+  sizeBytes: 27099524,
+  sha256: "700878ffa43301d2fd09f6ab55f8214fc96645f7bbbaea1c83ac2aef145ca646",
+  file: `${DOWNLOAD_BASE}/jiarenxia-beta-2.7.1.apk`,
 };
 
 /** 家人侠演示版：demo 构建（applicationId com.jiarenxia.app.demo、debug 签名，
@@ -55,20 +55,20 @@ export const APK_BETA = {
  * 两台手机各装一个即可演示「碰一碰结为夫妻」。version 留空表示暂无演示版。 */
 export const APK_DEMO = {
   /** 安装包的 versionName，含 -demo 后缀 */
-  version: "2.7.0-demo",
+  version: "2.7.1-demo",
   /** 与安装包一致的 versionCode；更新清单 channels.demo 用 */
-  versionCode: 68,
+  versionCode: 69,
   groom: {
     label: "朱棣",
-    sizeBytes: 26807167,
-    sha256: "78b2b15a80da5532e2f6563da594c3a1770236e76962765563e38639508daf6a",
-    file: `${DOWNLOAD_BASE}/jiarenxia-demo-zhudi-2.7.0.apk`,
+    sizeBytes: 26872743,
+    sha256: "8626e8811028449df13f70c06c2c225825f62bc70f6938808c03947cc66e05b4",
+    file: `${DOWNLOAD_BASE}/jiarenxia-demo-zhudi-2.7.1.apk`,
   },
   bride: {
     label: "徐皇后",
-    sizeBytes: 27236102,
-    sha256: "b315d26ca5a0686317858be291e0117cc95297e664c71d30d54bea1050c05039",
-    file: `${DOWNLOAD_BASE}/jiarenxia-demo-xu-2.7.0.apk`,
+    sizeBytes: 27302388,
+    sha256: "d740ae2be8b2250842d07af3117644dd74ff87bc90f38bd160bd397a648e4c52",
+    file: `${DOWNLOAD_BASE}/jiarenxia-demo-xu-2.7.1.apk`,
   },
 };
 
