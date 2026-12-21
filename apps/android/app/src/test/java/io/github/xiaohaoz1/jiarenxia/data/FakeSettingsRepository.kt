@@ -117,5 +117,22 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setGuardianPromoDismissed(dismissed: Boolean) {
         guardianPromoDismissed.value = dismissed
     }
-    override suspend fun clear() {}
+    override val familyFavoriteIds = MutableStateFlow(emptyList<String>())
+    override suspend fun setFamilyFavoriteIds(ids: List<String>) {
+        familyFavoriteIds.value = ids
+    }
+    override val familyGroupExpandedOverrides = MutableStateFlow(emptyMap<String, Boolean>())
+    override suspend fun setFamilyGroupExpanded(groupKey: String, expanded: Boolean) {
+        familyGroupExpandedOverrides.value =
+            familyGroupExpandedOverrides.value + (groupKey to expanded)
+    }
+    override val familyCoreShowAll = MutableStateFlow(false)
+    override suspend fun setFamilyCoreShowAll(showAll: Boolean) {
+        familyCoreShowAll.value = showAll
+    }
+    override suspend fun clear() {
+        familyFavoriteIds.value = emptyList()
+        familyGroupExpandedOverrides.value = emptyMap()
+        familyCoreShowAll.value = false
+    }
 }

@@ -166,6 +166,8 @@ fun MainShell(
     onAbout: () -> Unit = {},
     /** 家庭页「共享与连接」：分享、接收、碰一碰。 */
     onShareConnect: () -> Unit = {},
+    /** 家庭页「常用家人管理」入口。 */
+    onManageFavorites: () -> Unit = {},
     /** 家事页顶栏铃铛：四类提醒的开关与时刻。 */
     onReminderSettings: () -> Unit = {},
     /** 家事页 更多 → 联系统计。 */
@@ -218,7 +220,8 @@ fun MainShell(
                     onAddFamily = onAddFamily,
                     onSearch = onSearch,
                     onOpenGraph = onOpenGraph,
-                    onShareConnect = onShareConnect
+                    onShareConnect = onShareConnect,
+                    onManageFavorites = onManageFavorites
                 )
             }
             composable("reminder") {

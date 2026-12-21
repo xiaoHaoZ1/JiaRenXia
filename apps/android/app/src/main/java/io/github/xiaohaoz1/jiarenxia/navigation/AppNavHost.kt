@@ -66,6 +66,8 @@ object Routes {
     const val SETTINGS_ABOUT = "settings/about"
     /** 家庭 → 共享与连接（分享、接收、碰一碰）。 */
     const val SHARE_CONNECT = "share/connect"
+    /** 家庭 → 常用家人管理（添加、移除、排序置顶家人）。 */
+    const val FAVORITES_MANAGE = "family/favorites"
     /** 家事 → 提醒设置（四类提醒的开关与时刻）。 */
     const val SETTINGS_REMINDERS = "settings/reminders"
     /** 家事 → 更多 → 联系统计；personId 为空时默认全部家人。 */
@@ -449,6 +451,7 @@ fun AppNavHost(
                 onModules = { navController.navigate(Routes.SETTINGS_MODULES) },
                 onAbout = { navController.navigate(Routes.SETTINGS_ABOUT) },
                 onShareConnect = { navController.navigate(Routes.SHARE_CONNECT) },
+                onManageFavorites = { navController.navigate(Routes.FAVORITES_MANAGE) },
                 onReminderSettings = {
                     navController.navigate(Routes.SETTINGS_REMINDERS)
                 },
@@ -463,6 +466,12 @@ fun AppNavHost(
                 onOpenHomeSettings = {
                     navController.navigate(Routes.SETTINGS_HOME)
                 }
+            )
+        }
+
+        composable(Routes.FAVORITES_MANAGE) {
+            io.github.xiaohaoz1.jiarenxia.ui.family.FavoriteManageScreen(
+                onBack = { navController.popBackStack() }
             )
         }
 

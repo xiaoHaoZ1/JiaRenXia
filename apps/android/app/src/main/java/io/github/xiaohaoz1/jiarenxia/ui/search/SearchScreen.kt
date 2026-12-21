@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus
 import io.github.xiaohaoz1.jiarenxia.domain.PersonOverview
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.ChipTone
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.EmptyState
@@ -133,22 +134,35 @@ fun SearchContent(
     }
 }
 
-/** 搜索结果行：头像 + 姓名 + 称谓胶囊。 */
+/**
+ * 搜索结果行：头像 + 姓名 + 称谓胶囊。
+ * 搜索覆盖完整家庭视图（不受首页分组折叠影响），已故家人明确标注「已故」。
+ */
 @Composable
 private fun SearchRow(item: PersonOverview, onClick: () -> Unit) {
+    val deceased = item.person.livingStatus == LivingStatus.DECEASED
     Row(
         modifier = Modifier.fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PersonAvatar(item.person.avatarPath, item.person.name, 44.dp)
+        PersonAvatar(
+            item.person.avatarPath, item.person.name, 44.dp,
+            deceased = deceased
+        )
         Spacer(Modifier.width(12.dp))
         Text(
             item.person.name,
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f)
         )
-        TitleChip(item.displayTitle, ChipTone.OTHER)
+        if (deceased) {
+            TitleChip("已故", ChipTone.MUTED)
+            Spacer(Modifier.width(6.dp))
+        }
+        if (item.displayTitle.isNotEmpty()) {
+            TitleChip(item.displayTitle, ChipTone.OTHER)
+        }
     }
 }

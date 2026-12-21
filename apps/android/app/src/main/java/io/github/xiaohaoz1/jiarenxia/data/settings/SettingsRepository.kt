@@ -231,7 +231,88 @@ interface SettingsRepository {
         get() = kotlinx.coroutines.flow.flowOf(false)
     suspend fun setGuardianPromoDismissed(dismissed: Boolean) {}
 
+    /**
+     * 家庭首页「常用家人」置顶列表（有序 personId）。
+     * 本机显示偏好，不进备份、家人共享与快速存档；接口默认实现返回空列表，
+     * 测试假类无需逐个补。
+     */
+    val familyFavoriteIds: Flow<List<String>> get() = kotlinx.coroutines.flow.flowOf(emptyList())
+    suspend fun setFamilyFavoriteIds(ids: List<String>) {}
+
+    /** 把一位家人加入常用（已在列表时移到末尾；调用方负责只传健在且非本人）。 */
+    suspend fun addFamilyFavorite(personId: String) {
+        val current = familyFavoriteIds.first()
+        setFamilyFavoriteIds(current.filter { it != personId } + personId)
+    }
+
+    /** 取消常用。 */
+    suspend fun removeFamilyFavorite(personId: String) {
+        setFamilyFavoriteIds(familyFavoriteIds.first().filter { it != personId })
+    }
+
+    /**
+     * 调整常用家人的位置：[delta] 为 -1 上移、+1 下移，越界时保持不动。
+     * 首页与管理页共用同一持久化顺序。
+     */
+    suspend fun moveFamilyFavorite(personId: String, delta: Int) {
+        val list = familyFavoriteIds.first().toMutableList()
+        val from = list.indexOf(personId)
+        if (from < 0) return
+        val to = (from + delta).coerceIn(0, list.lastIndex)
+        if (to == from) return
+        val id = list.removeAt(from)
+        list.add(to, id)
+        setFamilyFavoriteIds(list)
+    }
+
+    /**
+     * 家庭首页各分组的折叠覆盖（key → 是否展开）。只记录用户主动切换过的分组，
+     * 未记录的分组继续按健在家人数走默认策略。本机显示偏好，不进备份/共享。
+     */
+    val familyGroupExpandedOverrides: Flow<Map<String, Boolean>>
+        get() = kotlinx.coroutines.flow.flowOf(emptyMap())
+    suspend fun setFamilyGroupExpanded(groupKey: String, expanded: Boolean) {}
+
+    /** 30 人以上家庭是否已点击「查看全部至亲」；本机显示偏好，不进备份/共享。 */
+    val familyCoreShowAll: Flow<Boolean> get() = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setFamilyCoreShowAll(showAll: Boolean) {}
+
     suspend fun clear()
+}
+
+/**
+ * 常用家人置顶列表的本地编码：personId 按顺序用换行分隔。
+ * personId 由 UUID 生成，不含换行；解码时去空白、去空项并去重。
+ */
+internal fun encodeFamilyFavoriteIds(ids: List<String>): String =
+    ids.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n")
+
+/** 解码 [encodeFamilyFavoriteIds]；缺失或空白返回空列表。 */
+internal fun decodeFamilyFavoriteIds(raw: String?): List<String> =
+    raw?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct().orEmpty()
+
+/** 分组折叠覆盖编码：每个条目为 `groupKey=1`（展开）或 `groupKey=0`（折叠）。 */
+internal fun encodeFamilyGroupExpandedOverrides(map: Map<String, Boolean>): Set<String> =
+    map.entries.mapTo(HashSet()) { (key, expanded) ->
+        key + "=" + if (expanded) "1" else "0"
+    }
+
+/** 解码分组折叠覆盖；忽略格式不合法的条目。 */
+internal fun decodeFamilyGroupExpandedOverrides(raw: Set<String>?): Map<String, Boolean> {
+    if (raw == null) return emptyMap()
+    val out = LinkedHashMap<String, Boolean>()
+    raw.forEach { entry ->
+        val idx = entry.lastIndexOf('=')
+        if (idx <= 0) return@forEach
+        val key = entry.substring(0, idx)
+        val value = when (entry.substring(idx + 1)) {
+            "1" -> true
+            "0" -> false
+            else -> null
+        }
+        if (value != null) out[key] = value
+    }
+    return out
 }
 
 /** 外观模式：浅色 / 深色 / 跟随系统。默认浅色。 */
@@ -296,6 +377,10 @@ class SettingsRepositoryImpl @Inject constructor(
     private val keyReminderGuideSeen = booleanPreferencesKey("reminder_guide_seen")
     private val keyGuardianPromoDismissed =
         booleanPreferencesKey("guardian_promo_dismissed")
+    private val keyFamilyFavoriteIds = stringPreferencesKey("family_favorite_ids")
+    private val keyFamilyGroupExpandedOverrides =
+        stringSetPreferencesKey("family_group_expanded_overrides")
+    private val keyFamilyCoreShowAll = booleanPreferencesKey("family_core_show_all")
 
     override val remindersEnabled: Flow<Boolean> =
         dataStore.data.map { it[keyRemindersEnabled] ?: true }
@@ -618,6 +703,76 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setGuardianPromoDismissed(dismissed: Boolean) {
         dataStore.edit { it[keyGuardianPromoDismissed] = dismissed }
+    }
+
+    override val familyFavoriteIds: Flow<List<String>> =
+        dataStore.data.map { p -> decodeFamilyFavoriteIds(p[keyFamilyFavoriteIds]) }
+            .distinctUntilChanged()
+
+    override suspend fun setFamilyFavoriteIds(ids: List<String>) {
+        val encoded = encodeFamilyFavoriteIds(ids)
+        dataStore.edit { p ->
+            if (encoded.isEmpty()) p.remove(keyFamilyFavoriteIds)
+            else p[keyFamilyFavoriteIds] = encoded
+        }
+    }
+
+    override suspend fun addFamilyFavorite(personId: String) {
+        val id = personId.trim()
+        if (id.isEmpty()) return
+        dataStore.edit { p ->
+            val current = decodeFamilyFavoriteIds(p[keyFamilyFavoriteIds])
+                .filter { it != id } + id
+            p[keyFamilyFavoriteIds] = encodeFamilyFavoriteIds(current)
+        }
+    }
+
+    override suspend fun removeFamilyFavorite(personId: String) {
+        dataStore.edit { p ->
+            val current = decodeFamilyFavoriteIds(p[keyFamilyFavoriteIds])
+                .filter { it != personId }
+            if (current.isEmpty()) p.remove(keyFamilyFavoriteIds)
+            else p[keyFamilyFavoriteIds] = encodeFamilyFavoriteIds(current)
+        }
+    }
+
+    override suspend fun moveFamilyFavorite(personId: String, delta: Int) {
+        if (delta == 0) return
+        dataStore.edit { p ->
+            val list = decodeFamilyFavoriteIds(p[keyFamilyFavoriteIds]).toMutableList()
+            val from = list.indexOf(personId)
+            if (from < 0) return@edit
+            var to = from + delta
+            // 大步移动时夹在首尾；上下移一步时等价于交换相邻项
+            to = to.coerceIn(0, list.lastIndex)
+            if (to == from) return@edit
+            val id = list.removeAt(from)
+            list.add(to, id)
+            p[keyFamilyFavoriteIds] = encodeFamilyFavoriteIds(list)
+        }
+    }
+
+    override val familyGroupExpandedOverrides: Flow<Map<String, Boolean>> =
+        dataStore.data.map { p ->
+            decodeFamilyGroupExpandedOverrides(p[keyFamilyGroupExpandedOverrides])
+        }.distinctUntilChanged()
+
+    override suspend fun setFamilyGroupExpanded(groupKey: String, expanded: Boolean) {
+        if (groupKey.isBlank()) return
+        dataStore.edit { p ->
+            val current = p[keyFamilyGroupExpandedOverrides].orEmpty()
+                .filterNot { it.substringBefore('=') == groupKey }.toSet()
+            p[keyFamilyGroupExpandedOverrides] =
+                current + (groupKey + "=" + if (expanded) "1" else "0")
+        }
+    }
+
+    override val familyCoreShowAll: Flow<Boolean> =
+        dataStore.data.map { p -> p[keyFamilyCoreShowAll] ?: false }
+            .distinctUntilChanged()
+
+    override suspend fun setFamilyCoreShowAll(showAll: Boolean) {
+        dataStore.edit { it[keyFamilyCoreShowAll] = showAll }
     }
 
     override suspend fun clear() {

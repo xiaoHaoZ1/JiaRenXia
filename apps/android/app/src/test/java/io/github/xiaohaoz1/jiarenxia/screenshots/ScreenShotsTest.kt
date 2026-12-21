@@ -266,15 +266,14 @@ class ScreenShotsTest {
     ) {
         FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {}, {})
     }.also {
-        // 自定义称呼覆盖：伯父 杨建春 → “大伯”
-        assertTexts("大伯", "核心家人", "家庭关系图")
+        assertTexts("核心家人", "家庭关系图", "故去的家人", "管理常用家人")
         // 标题下文字入口（不再是图标按钮）：查找家人、添加家人均可点击
         composeRule.onNodeWithText("查找家人").assertHasClickAction()
         composeRule.onNodeWithText("添加家人").assertHasClickAction()
         // 核心家人两列各自左对齐：同列每格内容的左缘一致（居中排列时参差不齐）
         listOf(
-            listOf("杨建国", "杨福生", "李雪", "杨小雨", "李国强"),
-            listOf("王秀兰", "李桂英", "陈美华")
+            listOf("杨建国", "李桂英", "李雪", "杨小雨", "李国强"),
+            listOf("王秀兰", "陈美华")
         ).forEach { column ->
             column.map { composeRule.onNodeWithText(it).getBoundsInRoot().left.value }
                 .zipWithNext { a, b ->
@@ -297,9 +296,9 @@ class ScreenShotsTest {
             Demo.lunar, {}, {}, {}, {}, {}
         )
     }.also {
-        assertTexts("杨家", "18 位家人 · 4代同堂", "今日惦记",
+        assertTexts("杨家", "共 18 位家人 · 健在 17 位 · 4代同堂", "今日惦记",
             "今天是母亲的生日", "打个电话", "23 天没联系了", "至亲",
-            "家庭关系图", "共享与连接", "大伯")
+            "家庭关系图", "共享与连接", "故去的家人", "管理常用家人")
         composeRule.onNodeWithText("查找").assertHasClickAction()
         composeRule.onNodeWithText("添加").assertHasClickAction()
         // 家书页不再有经典版文案
