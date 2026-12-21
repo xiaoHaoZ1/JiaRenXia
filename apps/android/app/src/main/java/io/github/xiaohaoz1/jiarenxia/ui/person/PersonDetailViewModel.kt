@@ -744,11 +744,19 @@ class PersonDetailViewModel @Inject constructor(
                         settings.clearCareDefer(personId)
                     }
                     io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.NO_REMIND -> {
-                        contactRepository.setPlan(personId, null)
+                        val previous = personId in settings.careExcludedPersonIds.first()
                         settings.setCareExcluded(personId, true)
+                        try {
+                            contactRepository.setPlan(personId, null)
+                        } catch (failure: android.database.sqlite.SQLiteException) {
+                            settings.setCareExcluded(personId, previous)
+                            throw failure
+                        }
                         settings.clearCareDefer(personId)
                     }
                 }
+            } catch (_: java.io.IOException) {
+                _ui.update { it.copy(error = "联系提醒保存失败，请重试") }
             } catch (_: android.database.sqlite.SQLiteException) {
                 _ui.update { it.copy(error = "联系提醒保存失败，请重试") }
             }

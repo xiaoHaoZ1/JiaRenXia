@@ -460,7 +460,10 @@ class BackupManagerTest : RepoTestBase() {
         backup.export(out, pw)
         val plain = BackupCrypto.decrypt(out.toByteArray(), pw)
         val plan = BackupJson.parsePlan(plain)
-        assertEquals(12, io.github.xiaohaoz1.jiarenxia.data.backup.BackupJson.SCHEMA_VERSION)
+        java.util.zip.ZipInputStream(plain.inputStream()).use { zip ->
+            assertEquals("backup.json", zip.nextEntry.name)
+            assertEquals(13, org.json.JSONObject(zip.readBytes().toString(Charsets.UTF_8)).getInt("schemaVersion"))
+        }
         // 字号系数随设置往返（新格式为数值串）
         assertEquals("1.15", plan.settings?.fontScale)
         assertEquals(1, plan.customTitles.size)

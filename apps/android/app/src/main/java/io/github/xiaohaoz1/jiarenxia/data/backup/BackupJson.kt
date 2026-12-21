@@ -113,7 +113,7 @@ data class RestorePlan(
     val tasks: List<Pair<io.github.xiaohaoz1.jiarenxia.data.db.FamilyTaskEntity,
             List<io.github.xiaohaoz1.jiarenxia.data.db.FamilyTaskOffsetEntity>>> = emptyList(),
     /**
-     * 事项完成历史（schemaVersion 12 新增；私密，分享/碰一碰不携带）。
+     * 事项完成历史（schemaVersion 13 新增；私密，分享/碰一碰不携带）。
      * 旧备份没有该键时，解析阶段仅按任务 lastDoneDate 补最近一条 legacy 记录。
      */
     val taskCompletions: List<io.github.xiaohaoz1.jiarenxia.data.db
@@ -190,12 +190,12 @@ object BackupJson {
     // v11：提醒时间拆分为生日 / 事项 / 联系各自独立（新增两个时刻字段）
     // v12：曾为协作元数据段（家庭协作已下线）；仍接受该版本文件
     //   按普通分享/备份解析，collaboration/collabState 字段读取时忽略。
-    // 2026-12 起 v12 写出版本同时携带 taskCompletions（事项完成历史，私密）；
+    // v13 备份携带 taskCompletions，分享与碰一碰继续使用 v11；
     //   旧备份缺少该键时按任务 lastDoneDate 补最近一条 legacy 记录。
-    const val SCHEMA_VERSION = 12
+    const val SCHEMA_VERSION = 13
     const val COLLAB_SCHEMA_VERSION = 12
     /** 解析上限：比本地写出版本高的文件拒绝（更高版本的旧 App 兼容策略）。 */
-    const val MAX_SUPPORTED_VERSION = COLLAB_SCHEMA_VERSION
+    const val MAX_SUPPORTED_VERSION = SCHEMA_VERSION
     private const val MAX_UNCOMPRESSED = 200L * 1024 * 1024
     private val AVATAR_NAME = Regex("[A-Za-z0-9_.-]+")
 
@@ -246,7 +246,7 @@ object BackupJson {
         /** 人物来源标注（仅碰一碰资料包）：本机人物 id → 当初收到它时的来源 id。 */
         personOrigins: Map<String, String> = emptyMap(),
     ): ByteArray {
-        val schemaVersion = SCHEMA_VERSION
+        val schemaVersion = if (purpose == "backup") SCHEMA_VERSION else 11
         val json = JSONObject()
         json.put("format", FORMAT)
         json.put("formatVersion", FORMAT_VERSION)
@@ -346,7 +346,7 @@ object BackupJson {
         })
         // 事项完成历史（私密）：备份总是写出键（即使为空），表明历史完整；
         // 分享/碰一碰（purpose != backup）不写该键，也不携带任何记录。
-        if (taskCompletions.isNotEmpty() || purpose == "backup") {
+        if (purpose == "backup") {
             json.put("taskCompletions", JSONArray().apply {
                 taskCompletions.forEach { c ->
                     put(JSONObject().apply {
@@ -1015,7 +1015,7 @@ object BackupJson {
         // 标题 trim 后 1–30 字，超长/为空 fail。
         val taskIds = tasks.mapTo(HashSet()) { it.first.id }
 
-        // 事项完成历史（schemaVersion 12；可选键）：
+        // 事项完成历史（schemaVersion 13；可选键）：
         // - 键存在：按记录还原（允许为空数组，表示历史完整）；
         // - 键缺失（旧备份）：仅按 tasks.lastDoneEpochDay 补最近一条 legacy 记录，
         //   与 v24→v25 迁移同口径，不推算更早的完成次数，也不重复创建。

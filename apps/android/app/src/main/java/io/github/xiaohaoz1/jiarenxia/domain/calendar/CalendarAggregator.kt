@@ -223,14 +223,24 @@ object CalendarAggregator {
         }
         for (task in source.tasks) {
             if (task.repeat == TaskRepeat.NONE && task.done) continue
-            val due = TaskSchedule.dueDate(task)
+            // 只投影所看月份，不推进数据库期数，也不生成通知。
+            val index = when (task.repeat) {
+                TaskRepeat.MONTHLY -> java.time.temporal.ChronoUnit.MONTHS.between(
+                    YearMonth.from(task.anchorDate), YearMonth.from(from)
+                ).toInt()
+                TaskRepeat.YEARLY -> from.year - task.anchorDate.year
+                TaskRepeat.NONE -> task.periodIndex
+            }
+            val projected = index > task.periodIndex && from > source.today
+            val period = if (projected) index else task.periodIndex
+            val due = TaskSchedule.dueDate(task.anchorDate, task.repeat, period)
             val who = labelOf(task.personId)
             val parts = ArrayList<String>()
             if (who != null) parts += who
             task.amountFen?.let { parts += fenText(it) }
             if (task.repeat != TaskRepeat.NONE) {
                 parts += (if (task.repeat == TaskRepeat.YEARLY) "每年" else "每月") +
-                    "第" + (task.periodIndex + 1) + "期"
+                    "第" + (period + 1) + "期" + if (projected) "（预计）" else ""
             }
             if (due < source.today) {
                 // 逾期的当前事项只出现在“今天”，不把今天的待办状态复制到过去的到期日

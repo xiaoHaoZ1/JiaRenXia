@@ -259,13 +259,16 @@ class FamilyTaskRepositoryImpl @Inject constructor(
             val cur = taskDao.get(task.id)
                 ?: return@withTransaction FamilyResult.Failure(FamilyError.TaskNotFound)
             // 撤销对应的完成历史：按提交前快照的期数 + 当前完成日精确匹配
-            cur.lastDoneEpochDay?.let { completedDay ->
-                completionDao.deleteForUndo(
+            val completedDay = cur.lastDoneEpochDay ?: return@withTransaction FamilyResult.Success(Unit)
+            val expected = TaskSchedule.nextPeriodIndex(task, LocalDate.ofEpochDay(completedDay))
+                ?: task.periodIndex
+            // 旧的撤销提示可能在下一期办完后仍可点击，不能回退新一期。
+            if (cur.periodIndex != expected || completionDao.deleteForUndo(
                     taskId = cur.id,
                     completedEpochDay = completedDay,
                     periodIndex = task.periodIndex
-                )
-            }
+                ) != 1
+            ) return@withTransaction FamilyResult.Success(Unit)
             taskDao.upsert(
                 cur.copy(
                     periodIndex = task.periodIndex,

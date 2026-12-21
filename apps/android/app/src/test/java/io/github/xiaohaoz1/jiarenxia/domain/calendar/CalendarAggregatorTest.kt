@@ -153,9 +153,11 @@ class CalendarAggregatorTest {
         val janMonth = CalendarAggregator.month(s, YearMonth.of(2027, 1))
         assertEquals(1, janMonth.eventsOn(LocalDate.of(2027, 1, 5)).size)
         assertTrue(janMonth.eventsByDay.values.flatten().none { it.taskId == "t-dec" })
-        // 未来重复事项只展示当前有依据的一期，不预测再下一期
-        assertTrue(CalendarAggregator.month(s, YearMonth.of(2028, 1))
-            .eventsByDay.values.flatten().none { it.taskId == "t-jan" })
+        val future = CalendarAggregator.month(s, YearMonth.of(2028, 1))
+            .eventsOn(LocalDate.of(2028, 1, 5)).single { it.taskId == "t-jan" }
+        assertTrue(future.subtitle!!.contains("第2期（预计）"))
+        assertFalse(future.isHistory)
+        assertEquals(0, jan.periodIndex)
     }
 
     @Test

@@ -104,6 +104,12 @@ class CareViewModelTest : RepoTestBase() {
                 at(today.minusDays(daysAgo), 9)
             )
         }
+        // 模拟当天已向另外两位家人展示过建议，重建后也不展示第三位。
+        val daily = ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getSharedPreferences("care_suggestions", android.content.Context.MODE_PRIVATE)
+        daily.edit().putLong("day", today.minusDays(1).toEpochDay())
+            .putStringSet("shown", setOf("other1", "other2")).apply()
+        clock.now = at(today.minusDays(1))
         val vm = CareViewModel(
             ApplicationProvider.getApplicationContext(),
             repo, contacts, settings, clock
@@ -113,6 +119,10 @@ class CareViewModelTest : RepoTestBase() {
         val scope = CoroutineScope(Dispatchers.Default)
         val job = scope.launch { vm.suggestion.collect { seen += it } }
         try {
+            Thread.sleep(200)
+            assertTrue(seen.none { it != null })
+            clock.now = at(today)
+            clock.trigger()
             await("初始出现妈妈建议") {
                 seen.any { it?.id == mom }
             }

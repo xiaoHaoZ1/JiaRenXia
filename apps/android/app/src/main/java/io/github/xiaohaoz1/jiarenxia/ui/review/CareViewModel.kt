@@ -40,6 +40,8 @@ class CareViewModel @Inject constructor(
     private val clock: ContactStatsClock
 ) : ViewModel() {
 
+    private val daily = context.getSharedPreferences("care_suggestions", Context.MODE_PRIVATE)
+
     private data class CarePrefs(
         val enabled: Boolean,
         val excluded: Set<String>,
@@ -92,15 +94,24 @@ class CareViewModel @Inject constructor(
                     contacts.observePlanList()
                 ) { people, logs, plans ->
                     val validIds = people.mapTo(HashSet()) { it.id }
-                    suggestCare(
-                        people = people,
-                        logs = logs,
-                        planned = plans.mapTo(HashSet()) { it.personId },
-                        now = clock.nowMillis(),
-                        zone = clock.zoneId(),
-                        excluded = p.excluded.filterTo(HashSet()) { it in validIds },
-                        deferredUntil = p.deferred.filterKeys { it in validIds }
-                    )
+                    val day = today().toEpochDay()
+                    synchronized(daily) {
+                        val shown = if (daily.getLong("day", -1) == day)
+                            daily.getStringSet("shown", emptySet()).orEmpty() else emptySet()
+                        val candidate = suggestCare(
+                            people = if (shown.size >= 2) people.filter { it.id in shown } else people,
+                            logs = logs,
+                            planned = plans.mapTo(HashSet()) { it.personId },
+                            now = clock.nowMillis(),
+                            zone = clock.zoneId(),
+                            excluded = p.excluded.filterTo(HashSet()) { it in validIds },
+                            deferredUntil = p.deferred.filterKeys { it in validIds }
+                        )
+                        if (candidate != null && candidate.id !in shown) {
+                            daily.edit().putLong("day", day).putStringSet("shown", shown + candidate.id).apply()
+                        }
+                        candidate
+                    }
                 }
             }
         }

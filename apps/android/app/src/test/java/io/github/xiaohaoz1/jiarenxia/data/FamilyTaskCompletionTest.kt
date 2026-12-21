@@ -17,6 +17,17 @@ import org.junit.Test
 
 /** 事项完成历史：每期一条、重复点击幂等、撤销准确、跳过期不伪造、删除/清空与背景快照。 */
 class FamilyTaskCompletionTest : RepoTestBase() {
+    @Test
+    fun staleUndoMustNotRewindNewerPeriod() = runTest {
+        val id = tasks.save(draft()).ok()
+        val first = tasks.getTask(id)!!
+        tasks.markDone(id, LocalDate.of(2025, 10, 20), 0).ok()
+        tasks.markDone(id, LocalDate.of(2026, 10, 20), 1).ok()
+        tasks.restore(first)
+        assertEquals(2, tasks.getTask(id)!!.periodIndex)
+        assertEquals(2, tasks.getCompletions().size)
+    }
+
 
     private lateinit var tasks: FamilyTaskRepositoryImpl
     private var seq = 5000
