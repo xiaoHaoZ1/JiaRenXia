@@ -568,3 +568,13 @@ val MIGRATION_23_24 = object : Migration(23, 24) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_call_questions_person_id` ON `call_questions` (`person_id`)")
     }
 }
+
+/** v26：照片与药品共用生命周期，不改变旧药品或提醒设置。 */
+val MIGRATION_25_26 = object : Migration(25, 26) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE medication_photos (" +
+            "medication_id TEXT NOT NULL, position INTEGER NOT NULL, jpeg BLOB NOT NULL, " +
+            "PRIMARY KEY(medication_id, position), " +
+            "FOREIGN KEY(medication_id) REFERENCES medications(id) ON DELETE CASCADE)")
+    }
+}

@@ -365,7 +365,7 @@ class FamilyHomeInteractionTest {
         composeRule.onNodeWithText("近期关怀").assertIsDisplayed()
         composeRule.onNodeWithText("今天是母亲的生日。").assertIsDisplayed()
         composeRule.onNodeWithText("父亲 18 天没联系了。").assertIsDisplayed()
-        composeRule.onNodeWithText("父亲今天 12:30 的药。").assertIsDisplayed()
+        composeRule.onNodeWithText("你今天 12:30 的药。").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("养老金资格认证", substring = true)
             .fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("结婚 4 周年", substring = true)
@@ -374,7 +374,7 @@ class FamilyHomeInteractionTest {
         composeRule.onNodeWithText("打个电话").performClick()
         assertEquals("13912345678", dialed)
         composeRule.onNodeWithText("查看").performClick()
-        assertEquals("p1", openedPerson)
+        assertEquals("me", openedPerson)
         composeRule.onNodeWithText("全部家事 ›").performClick()
         assertEquals(1, openedAffairs)
 

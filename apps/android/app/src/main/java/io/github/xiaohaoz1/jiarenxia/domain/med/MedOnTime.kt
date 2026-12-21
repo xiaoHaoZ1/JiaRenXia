@@ -29,7 +29,7 @@ object MedOnTime {
     /** 该药在 [date] 是否仍在服用计划内（只看药自身规则，不看人物与开关）。 */
     fun scheduledOn(med: Medication, date: LocalDate): Boolean {
         if (med.stoppedEpochDay != null) return false
-        if (med.usage == MedUsage.AS_NEEDED) return false
+        if (!med.usage.supportsTimes) return false
         if (med.times.isEmpty()) return false
         if (date.isBefore(LocalDate.ofEpochDay(med.startEpochDay))) return false
         if (med.usage == MedUsage.SHORT_COURSE) {
@@ -46,7 +46,7 @@ object MedOnTime {
     /**
      * 今天需要按时提醒的「人物 + 时刻」槽位。
      * 总开关与子开关都开、人物在世、该人按时吃生效
-     * （显式 onTimeEnabled 优先；null 时“我”开、他人关）才产出。
+     * 只处理本人，忽略旧版家人开关。
      */
     fun slots(
         meds: List<Medication>,
@@ -57,18 +57,14 @@ object MedOnTime {
         today: LocalDate
     ): List<Slot> {
         if (!settings.remindersEnabled || !settings.onTimeEnabled) return emptyList()
-        val byPerson = meds.groupBy { it.personId }
+        if (selfId == null || selfId !in livingIds || prefsByPerson[selfId]?.onTimeEnabled == false) return emptyList()
         val out = mutableListOf<Slot>()
-        livingIds.forEach { pid ->
-            val effective = prefsByPerson[pid]?.onTimeEnabled ?: (pid == selfId)
-            if (!effective) return@forEach
-            val dayMeds = byPerson[pid].orEmpty().filter { scheduledOn(it, today) }
-            dayMeds.flatMap { it.times }.distinct().sorted().forEach { minute ->
-                val atMinute = dayMeds.filter { minute in it.times }
-                if (atMinute.isNotEmpty()) out += Slot(pid, minute, atMinute)
-            }
+        val dayMeds = meds.filter { it.personId == selfId && scheduledOn(it, today) }
+        dayMeds.flatMap { it.times }.distinct().sorted().forEach { minute ->
+            val atMinute = dayMeds.filter { minute in it.times }
+            if (atMinute.isNotEmpty()) out += Slot(selfId, minute, atMinute)
         }
-        return out.sortedWith(compareBy({ it.personId }, { it.minute }))
+        return out
     }
 
     /**

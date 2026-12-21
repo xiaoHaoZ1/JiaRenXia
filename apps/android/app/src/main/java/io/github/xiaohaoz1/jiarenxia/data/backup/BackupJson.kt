@@ -1,5 +1,6 @@
 package io.github.xiaohaoz1.jiarenxia.data.backup
 
+import io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity
 import io.github.xiaohaoz1.jiarenxia.core.model.CalendarType
 import io.github.xiaohaoz1.jiarenxia.core.model.Gender
 import io.github.xiaohaoz1.jiarenxia.core.model.ImportantDateType
@@ -166,6 +167,7 @@ data class RestorePlan(
     /** 头像文件名 → 字节。 */
     val avatars: Map<String, ByteArray>,
     /** 文件用途："backup"（默认，旧文件没有该字段）或 "share"（家人共享）。 */
+    val medPhotos: List<MedicationPhotoEntity> = emptyList(),
     val purpose: String = "backup",
     /** 家人共享：分享者“我”的 personId。 */
     val sharedBy: String? = null,
@@ -196,6 +198,12 @@ object BackupJson {
     const val COLLAB_SCHEMA_VERSION = 12
     /** 解析上限：比本地写出版本高的文件拒绝（更高版本的旧 App 兼容策略）。 */
     const val MAX_SUPPORTED_VERSION = SCHEMA_VERSION
+    // 使用编码后的药品标识，避免导入旧记录时把人物输入当成 ZIP 路径。
+    private fun photoPath(id: String, position: Int): String {
+        val key = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(id.toByteArray())
+        return "med-photos/$key/$position.jpg"
+    }
+
     private const val MAX_UNCOMPRESSED = 200L * 1024 * 1024
     private val AVATAR_NAME = Regex("[A-Za-z0-9_.-]+")
 
@@ -245,6 +253,7 @@ object BackupJson {
         sharedBy: String? = null,
         /** 人物来源标注（仅碰一碰资料包）：本机人物 id → 当初收到它时的来源 id。 */
         personOrigins: Map<String, String> = emptyMap(),
+        medPhotos: List<MedicationPhotoEntity> = emptyList(),
     ): ByteArray {
         val schemaVersion = if (purpose == "backup") SCHEMA_VERSION else 11
         val json = JSONObject()
@@ -556,8 +565,18 @@ object BackupJson {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { z ->
             z.putNextEntry(ZipEntry("backup.json"))
-            z.write(json.toString().toByteArray(Charsets.UTF_8))
+            val manifest = json.toString().toByteArray(Charsets.UTF_8)
+            val photos = if (purpose == "backup") medPhotos else emptyList()
+            if (manifest.size.toLong() + avatars.values.sumOf { it.size.toLong() } +
+                photos.sumOf { it.jpeg.size.toLong() } > MAX_UNCOMPRESSED
+            ) throw BackupCrypto.BackupFailure(BackupError.InvalidContent("zip too large"))
+            z.write(manifest)
             z.closeEntry()
+            photos.forEach { photo ->
+                z.putNextEntry(ZipEntry(photoPath(photo.medicationId, photo.position)))
+                z.write(photo.jpeg)
+                z.closeEntry()
+            }
             avatars.forEach { (name, bytes) ->
                 z.putNextEntry(ZipEntry("avatars/$name"))
                 z.write(bytes)
@@ -1199,8 +1218,7 @@ object BackupJson {
                     stoppedEpochDay = stopped,
                     createdAt = o.getLong("createdAt"),
                     updatedAt = o.getLong("updatedAt")
-                ) to if (usage ==
-                    io.github.xiaohaoz1.jiarenxia.core.model.MedUsage.AS_NEEDED)
+                ) to if (!usage.supportsTimes)
                     emptyList()
                 else times.map {
                     io.github.xiaohaoz1.jiarenxia.data.db.MedicationTimeEntity(
@@ -1348,6 +1366,15 @@ object BackupJson {
             checklists = checklists,
             babyCelebrations = babyCelebrations,
             medications = medications,
+            medPhotos = if (root.optString("purpose", "backup") != "backup") emptyList()
+            else medications.flatMap { (med, _) ->
+                (0 until MedicationPhotoEntity.LIMIT).mapNotNull { index ->
+                    files[photoPath(med.id, index)]?.let { bytes ->
+                        if (bytes.size !in 1..MedicationPhotoEntity.MAX_BYTES) fail("med photo size")
+                        MedicationPhotoEntity(med.id, index, bytes)
+                    }
+                }
+            },
             medicationPrefs = medicationPrefs,
             callQuestions = callQuestions,
             settings = settings,

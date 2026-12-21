@@ -192,12 +192,12 @@ class HomeCareDigestTest {
                 tasks = listOf(
                     task("t1", "爸爸的养老金资格认证", today.minusDays(2), personId = "dad", repeat = TaskRepeat.YEARLY)
                 ),
-                meds = listOf(med()),
+                meds = listOf(med(personId = "me")),
                 prefs = listOf(MedicationPersonPrefs("dad", onTimeEnabled = true))
             )
         )
         assertEquals(
-            listOf("birthday:mom", "contact:grandpa", "med:dad", "task:t1", "anniversary:WEDDING_ANNIVERSARY:me:2026-12-28"),
+            listOf("birthday:mom", "contact:grandpa", "med:me", "task:t1", "anniversary:WEDDING_ANNIVERSARY:me:2026-12-28"),
             items.map { it.id }
         )
         val birthday = items[0]
@@ -220,9 +220,9 @@ class HomeCareDigestTest {
 
         val medication = items[2]
         assertEquals(HomeCareKind.MEDICATION, medication.kind)
-        assertEquals("父亲今天 12:30 的药。", medication.title)
+        assertEquals("你今天 12:30 的药。", medication.title)
         assertEquals("12:30", medication.emphasis)
-        assertEquals("苯磺酸氨氯地平 1 片 · 饭后", medication.subtitle)
+        assertEquals("共 1 种药物", medication.subtitle)
         assertEquals(HomeCareActionType.OPEN_PERSON, medication.actionType)
 
         val taskItem = items[3]
@@ -268,7 +268,7 @@ class HomeCareDigestTest {
     }
 
     @Test
-    fun `同一人最多两条且同一人可同时保留用药与事项但不再占第三条`() {
+    fun `家人旧开关不产生用药条目且同一人最多两条`() {
         val items = HomeCareDigest.build(
             source(
                 overview = baseOverview(birthdays = emptyMap()),
@@ -288,9 +288,8 @@ class HomeCareDigestTest {
         val momItems = items.filter { it.personId == "mom" }
         assertEquals(2, momItems.size)
         assertEquals(1, momItems.count { it.kind == HomeCareKind.CONTACT })
-        // 关系类（联系）优先于用药/事项；第二条取优先级更高的用药
-        assertEquals(HomeCareKind.MEDICATION, momItems[1].kind)
-        assertTrue(items.none { it.id == "task:t1" || it.id == "task:t2" })
+        assertEquals("task:t1", momItems[1].id)
+        assertTrue(items.none { it.kind == HomeCareKind.MEDICATION || it.id == "task:t2" })
     }
 
     @Test
@@ -348,7 +347,7 @@ class HomeCareDigestTest {
 
     @Test
     fun `今日按时吃药取当前之后最近一班并受开关与按人开关约束`() {
-        val meds = listOf(med(times = listOf(480, 900))) // 08:00, 15:00
+        val meds = listOf(med(personId = "me", times = listOf(480, 900))) // 08:00, 15:00
         val prefs = listOf(MedicationPersonPrefs("dad", onTimeEnabled = true))
         val item = HomeCareDigest.build(
             source(
@@ -356,7 +355,7 @@ class HomeCareDigestTest {
                 meds = meds, prefs = prefs, nowMillis = nowAt(9, 41)
             )
         ).single()
-        assertEquals("父亲今天 15:00 的药。", item.title)
+        assertEquals("你今天 15:00 的药。", item.title)
         assertEquals("15:00", item.emphasis)
 
         // 当前时刻之后没有班次 → 不显示过期用药
@@ -546,13 +545,16 @@ class HomeCareDigestTest {
     }
 
     @Test
-    fun `空家庭与只有自己时返回空且不抛异常`() {
+    fun `空家庭不展示且只有自己时仍提醒`() {
         assertTrue(HomeCareDigest.build(source(overview = null)).isEmpty())
         val onlySelf = baseOverview(
             birthdays = mapOf("me" to listOf(b(1990, 12, 21))),
             people = listOf(me)
         )
-        assertTrue(HomeCareDigest.build(source(overview = onlySelf)).isEmpty())
+        val items = HomeCareDigest.build(source(overview = onlySelf,
+            meds = listOf(med(personId = "me", times = listOf(720)))))
+        assertEquals(listOf("birthday:me", "med:me"), items.map { it.id })
+        assertEquals(nowAt(12, 1), items.last().refreshAtMillis)
     }
 
     @Test

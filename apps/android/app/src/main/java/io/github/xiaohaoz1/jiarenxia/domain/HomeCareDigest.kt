@@ -6,7 +6,6 @@ import io.github.xiaohaoz1.jiarenxia.core.model.ContactLog
 import io.github.xiaohaoz1.jiarenxia.core.model.FamilyTask
 import io.github.xiaohaoz1.jiarenxia.core.model.ImportantDateType
 import io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus
-import io.github.xiaohaoz1.jiarenxia.core.model.MedMeal
 import io.github.xiaohaoz1.jiarenxia.core.model.Medication
 import io.github.xiaohaoz1.jiarenxia.core.model.MedicationPersonPrefs
 import io.github.xiaohaoz1.jiarenxia.core.model.TaskRepeat
@@ -18,7 +17,6 @@ import io.github.xiaohaoz1.jiarenxia.domain.lunar.BirthdayMath
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarFormat
 import io.github.xiaohaoz1.jiarenxia.domain.med.MedOnTime
-import io.github.xiaohaoz1.jiarenxia.domain.med.MedSchedule
 import io.github.xiaohaoz1.jiarenxia.reminder.TaskSchedule
 import java.time.Instant
 import java.time.LocalDate
@@ -78,7 +76,8 @@ data class HomeCareItem(
     val actionType: HomeCareActionType = HomeCareActionType.NONE,
     val actionTarget: String? = null,
     val rowType: HomeCareActionType = HomeCareActionType.NONE,
-    val rowTarget: String? = null
+    val rowTarget: String? = null,
+    val refreshAtMillis: Long? = null
 )
 
 /**
@@ -155,7 +154,6 @@ object HomeCareDigest {
 
     fun build(source: HomeCareSource): List<HomeCareItem> {
         val overview = source.overview ?: return emptyList()
-        if (overview.byId.size <= 1) return emptyList()
 
         val zone = source.zoneId
         val now = Instant.ofEpochMilli(source.nowMillis).atZone(zone)
@@ -422,10 +420,9 @@ object HomeCareDigest {
 
         // ---------- 5. 今日按时吃药（启用按时吃的人；取当前时刻之后最近一班） ----------
         if (source.medRemindersEnabled && source.medOnTimeEnabled) {
-            val livingIds = byId.values
-                .filter { it.person.livingStatus == LivingStatus.ALIVE }
-                .mapTo(HashSet()) { it.person.id }
-            val prefsByPerson = source.medicationPrefs.associateBy { it.personId }
+            val livingIds = if (overview.self.person.livingStatus == LivingStatus.ALIVE)
+                setOf(selfId) else emptySet()
+            val prefsByPerson = source.medicationPrefs.filter { it.personId == selfId }.associateBy { it.personId }
             val nextSlot = MedOnTime.slots(
                 meds = source.medications,
                 prefsByPerson = prefsByPerson,
@@ -449,21 +446,12 @@ object HomeCareDigest {
                     nextSlot.minute / 60, nextSlot.minute % 60
                 )
                 val med = nextSlot.meds
-                val drugText = med.joinToString("、") { m ->
-                    m.name + (m.dose?.takeIf { it.isNotBlank() }?.let { " $it" } ?: "") +
-                        if (MedSchedule.coursePending(m)) "（疗程待确认）" else ""
-                }
-                val meal = med.mapNotNull { it.meal }.distinct().singleOrNull()
-                    ?.let {
-                        when (it) {
-                            MedMeal.BEFORE -> "饭前"
-                            MedMeal.AFTER -> "饭后"
-                            MedMeal.WITH -> "随餐"
-                        }
-                    }
-                val sub = drugText + (meal?.let { " · $it" } ?: "")
+                val sub = "共 ${med.size} 种药物"
                 add(
                     HomeCareItem(
+                        refreshAtMillis = now.withSecond(0).withNano(0)
+                            .plusMinutes((nextSlot.minute - nowMinuteOfDay + 1).toLong())
+                            .toInstant().toEpochMilli(),
                         id = "med:${o.person.id}",
                         kind = HomeCareKind.MEDICATION,
                         priority = Priority.MEDICATION,

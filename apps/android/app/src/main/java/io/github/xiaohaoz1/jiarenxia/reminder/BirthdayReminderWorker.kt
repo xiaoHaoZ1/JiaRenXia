@@ -705,7 +705,7 @@ class BirthdayReminderWorker @AssistedInject constructor(
             if (person.livingStatus !=
                 io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus.ALIVE
             ) return@forEach
-            if (prefs[med.personId] == false) return@forEach
+            if (!person.isSelf || prefs[med.personId] == false) return@forEach
             val isSelf = person.isSelf
             // 称谓无（SELF/UNRELATED/空）则用姓名
             val label = entry.displayTitle.ifBlank { person.name }

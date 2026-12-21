@@ -2039,6 +2039,9 @@ class BackupManagerTest : RepoTestBase() {
                 personId = me, courseRefillEnabled = false,
                 onTimeEnabled = false)
         ))
+        db.medicationDao().insertPhotos(listOf(
+            io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity("med1", 0, byteArrayOf(7))
+        ))
         // 用药提醒设置随备份
         fakeSettings.setMedRemindersEnabled(false)
         fakeSettings.setMedReminderMinuteOfDay(600)
@@ -2049,6 +2052,7 @@ class BackupManagerTest : RepoTestBase() {
         repo.clearAllData()
         val plan = backup.inspect(ByteArrayInputStream(out.toByteArray()), pw)
             .getOrThrow()
+        assertEquals(1, plan.medPhotos.size)
         assertEquals(2, plan.medications.size)
         assertEquals(3, plan.medications.sumOf { it.second.size })
         assertEquals(1, plan.medicationPrefs.size)
@@ -2057,6 +2061,7 @@ class BackupManagerTest : RepoTestBase() {
         assertEquals(false, plan.settings?.medOnTimeEnabled)
 
         backup.restore(plan)
+        assertEquals(7, db.medicationDao().photos("med1").single().jpeg.single().toInt())
         val meds = db.medicationDao().getAll().sortedBy { it.id }
         assertEquals(listOf("med1", "med2"), meds.map { it.id })
         assertEquals("SHORT_COURSE", meds[0].usage)
@@ -2166,6 +2171,9 @@ class BackupManagerTest : RepoTestBase() {
     fun 家人共享导出不含用药() = runTest {
         val me = repo.createSelf(PersonDraft("我", Gender.MALE)).ok()
         db.medicationDao().upsertAll(listOf(medEntity("med1", me)))
+        db.medicationDao().insertPhotos(listOf(
+            io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity("med1", 0, byteArrayOf(1))
+        ))
         db.medicationTimeDao().insertAll(listOf(medTime("med1", 480)))
         db.medicationPersonPrefsDao().upsertAll(listOf(
             io.github.xiaohaoz1.jiarenxia.data.db.MedicationPersonPrefsEntity(
@@ -2183,6 +2191,8 @@ class BackupManagerTest : RepoTestBase() {
         backup.export(priv, pw)
         val privPlan = backup.inspect(
             ByteArrayInputStream(priv.toByteArray()), pw).getOrThrow()
+        assertTrue(plan.medPhotos.isEmpty())
+        assertEquals(1, privPlan.medPhotos.size)
         assertEquals(1, privPlan.medications.size)
         assertEquals(1, privPlan.medicationPrefs.size)
     }
@@ -2191,6 +2201,9 @@ class BackupManagerTest : RepoTestBase() {
     fun 我不是X_用药被剥离() = runTest {
         val me = repo.createSelf(PersonDraft("我", Gender.MALE)).ok()
         db.medicationDao().upsertAll(listOf(medEntity("med1", me)))
+        db.medicationDao().insertPhotos(listOf(
+            io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity("med1", 0, byteArrayOf(1))
+        ))
         db.medicationTimeDao().insertAll(listOf(medTime("med1", 480)))
         db.medicationPersonPrefsDao().upsertAll(listOf(
             io.github.xiaohaoz1.jiarenxia.data.db.MedicationPersonPrefsEntity(
@@ -2205,6 +2218,8 @@ class BackupManagerTest : RepoTestBase() {
         // ShareImport.fromBackup：用药与按人开关一并剥掉
         val stripped = io.github.xiaohaoz1.jiarenxia.domain.ShareImport
             .fromBackup(full)
+        assertEquals(1, full.medPhotos.size)
+        assertTrue(stripped.medPhotos.isEmpty())
         assertTrue(stripped.medications.isEmpty())
         assertTrue(stripped.medicationPrefs.isEmpty())
     }

@@ -55,7 +55,7 @@ class MedOnTimeTest {
     }
 
     @Test
-    fun `默认规则我开他人关且显式值优先`() {
+    fun `只提醒本人且忽略家人旧开关`() {
         val self = med(id = "s", personId = "me", times = listOf(480))
         val other = med(id = "o", personId = "mom", times = listOf(600))
         val otherOn = med(id = "o2", personId = "dad", times = listOf(660))
@@ -66,9 +66,9 @@ class MedOnTimeTest {
         val slots = MedOnTime.slots(
             listOf(self, other, otherOn), prefs, "me",
             setOf("me", "mom", "dad"), allOn, today)
-        // me 默认开；mom 显式关；dad 显式开（按 personId 再按时刻排序）
+        // 即便旧设置给父亲开过提醒，也不再为他排闹钟。
         assertEquals(
-            listOf("dad" to 660, "me" to 480),
+            listOf("me" to 480),
             slots.map { it.personId to it.minute }
         )
         // “我”显式关 → 默认被覆盖

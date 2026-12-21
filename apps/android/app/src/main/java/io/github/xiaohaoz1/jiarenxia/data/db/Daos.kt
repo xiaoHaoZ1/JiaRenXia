@@ -469,6 +469,17 @@ interface BabyCelebrationDao {
 /** medications DAO：用药记录（FAMILY_AFFAIRS 23）。时刻在 medication_times 表。 */
 @Dao
 interface MedicationDao {
+    @Query("SELECT * FROM medication_photos WHERE medication_id = :id ORDER BY position")
+    suspend fun photos(id: String): List<MedicationPhotoEntity>
+
+    @Query("SELECT * FROM medication_photos ORDER BY medication_id, position")
+    suspend fun allPhotos(): List<MedicationPhotoEntity>
+
+    @Query("DELETE FROM medication_photos WHERE medication_id = :id")
+    suspend fun clearPhotos(id: String)
+
+    @Insert suspend fun insertPhotos(rows: List<MedicationPhotoEntity>)
+
     @Upsert suspend fun upsert(entity: MedicationEntity)
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entities: List<MedicationEntity>)

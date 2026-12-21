@@ -78,7 +78,8 @@ fun MedicationCard(
     onTimeSwitchEnabled: Boolean = true,
     /** 系统状态提示（通知关 / 缺精确闹钟权限），由调用方按系统实况给出。 */
     onTimeHint: MedOnTimeHint = MedOnTimeHint.NONE,
-    onSetOnTime: (Boolean) -> Unit = {}
+    onSetOnTime: (Boolean) -> Unit = {},
+    isSelf: Boolean = false
 ) {
     val active = medications.filter { it.stoppedEpochDay == null }
     val stopped = medications.filter { it.stoppedEpochDay != null }
@@ -86,7 +87,7 @@ fun MedicationCard(
     val hasActiveTimed = active.any { it.times.isNotEmpty() }
     var historyOpen by remember { mutableStateOf(false) }
     JrxCard(Modifier.fillMaxWidth()) {
-        SectionTitle("用药")
+        SectionTitle(if (isSelf) "用药" else "用药档案")
         if (medications.isEmpty()) {
             Text(
                 "还没有记录在用的药",
@@ -102,7 +103,22 @@ fun MedicationCard(
                 )
             }
             active.forEach { med ->
-                MedRow(med = med, today = today, onClick = { onOpenEdit(med.id) })
+                if (isSelf) {
+                    MedRow(med = med, today = today, onClick = { onOpenEdit(med.id) })
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpenEdit(med.id) }
+                            .heightIn(min = 48.dp).padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(med.name, style = MaterialTheme.typography.bodyLarge)
+                            med.spec?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                        Text("查看 ›", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
             if (stopped.isNotEmpty()) {
                 TextButton(onClick = { historyOpen = !historyOpen }) {
@@ -148,7 +164,7 @@ fun MedicationCard(
                 }
             }
         }
-        if (hasTimed) {
+        if (isSelf && hasTimed) {
             // 「按时吃提醒」按人开关：生效值显示，两个用药开关都开才可改
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -210,7 +226,7 @@ fun MedicationCard(
                 }
             }
         }
-        if (medications.isNotEmpty()) {
+        if (isSelf && medications.isNotEmpty()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()

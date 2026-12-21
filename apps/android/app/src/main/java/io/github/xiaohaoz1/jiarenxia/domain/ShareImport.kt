@@ -153,6 +153,7 @@ object ShareImport {
         checklists = emptyList(),
         babyCelebrations = emptyList(),
         medications = emptyList(),
+        medPhotos = emptyList(),
         medicationPrefs = emptyList(),
         callQuestions = emptyList(),
         settings = null,

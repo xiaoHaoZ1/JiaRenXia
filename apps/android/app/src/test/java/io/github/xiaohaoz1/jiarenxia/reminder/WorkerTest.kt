@@ -991,7 +991,7 @@ class WorkerTest {
     }
 
     @Test
-    fun 用药_他人文案带称谓() = runTest {
+    fun 用药_家人疗程到期不发() = runTest {
         val today = LocalDate.now()
         val mom = Person(id = "mom", name = "王秀兰", gender = Gender.FEMALE)
         val rel = io.github.xiaohaoz1.jiarenxia.core.model.Relationship(
@@ -1007,9 +1007,7 @@ class WorkerTest {
                         .MedUsage.SHORT_COURSE, courseDays = 7,
                     start = today.minusDays(6)))
         ).doWork()
-        // 他人格式：“今天是{称谓}的{药名}记录疗程的最后一天…”
-        assertTrue(postedTexts().any {
-            it.contains("的阿莫西林记录疗程的最后一天") })
+        assertTrue(postedTexts().none { it.contains("阿莫西林") })
     }
 
     @Test
@@ -1241,6 +1239,7 @@ private class FakeMedicationRepo(
     override fun observeForPerson(personId: String) =
         kotlinx.coroutines.flow.flowOf(all.filter { it.personId == personId })
     override fun observeAll() = kotlinx.coroutines.flow.flowOf(all)
+    override suspend fun photos(id: String) = emptyList<ByteArray>()
     override suspend fun getAll() = all
     override suspend fun get(id: String) = all.firstOrNull { it.id == id }
     override suspend fun save(draft: io.github.xiaohaoz1.jiarenxia.data

@@ -1,11 +1,15 @@
 package io.github.xiaohaoz1.jiarenxia.core.model
 
 /**
- * 用药「怎么吃」三选一（FAMILY_AFFAIRS 23）：
+ * 用药记录，RECORD_ONLY 表示只存档、用法未填（FAMILY_AFFAIRS 23）：
  * 短期疗程（记录疗程天数，可待确认）/ 长期吃 / 需要时吃。
  * 存 TEXT；备份遇到不认识的 usage 跳过该条药（不整份失败）。
  */
-enum class MedUsage { SHORT_COURSE, LONG_TERM, AS_NEEDED }
+enum class MedUsage { SHORT_COURSE, LONG_TERM, AS_NEEDED, RECORD_ONLY;
+
+    /** 仅有明确用药周期时才接受服用时刻。 */
+    val supportsTimes: Boolean get() = this == SHORT_COURSE || this == LONG_TERM
+}
 
 /** 饭前 / 饭后 / 随餐；null = 不填。 */
 enum class MedMeal { BEFORE, AFTER, WITH }
@@ -47,7 +51,7 @@ data class Medication(
  * 人物用药区的按人开关（medication_person_prefs，每人一行）。
  * [courseRefillEnabled]：疗程到期与续药提醒（默认开）。
  * [onTimeEnabled]：按时吃提醒（第 5 批用；null = 按默认：
- * “我”开、他人关）。
+ * “我”开；其他人历史设置仅保留，不参与提醒）。
  */
 data class MedicationPersonPrefs(
     val personId: String,

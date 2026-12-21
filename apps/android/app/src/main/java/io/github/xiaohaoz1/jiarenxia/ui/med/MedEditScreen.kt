@@ -77,6 +77,7 @@ import kotlinx.coroutines.launch
 
 /** 编辑页回调集合（截图测试可传全空）。 */
 data class MedEditCallbacks(
+    val onPhotos: (List<ByteArray>) -> Unit = {},
     val onName: (String) -> Unit = {},
     val onPurpose: (String) -> Unit = {},
     val onDose: (String) -> Unit = {},
@@ -125,6 +126,7 @@ fun MedEditScreen(
         today = LocalDate.now(),
         cb = MedEditCallbacks(
             onName = viewModel::setName,
+            onPhotos = viewModel::setPhotos,
             onPurpose = viewModel::setPurpose,
             onDose = viewModel::setDose,
             onSpec = viewModel::setSpec,
@@ -170,6 +172,7 @@ fun MedEditContent(
         }
     }
 
+    var readingPhotos by remember { mutableStateOf(false) }
     var startDialog by remember { mutableStateOf(false) }
     var refillDialog by remember { mutableStateOf(false) }
     var timeDialog by remember { mutableStateOf(false) }
@@ -183,9 +186,10 @@ fun MedEditContent(
     // 「拿药时问清楚」：新建默认展开，编辑默认收起
     var askOpen by remember(st.medId) { mutableStateOf(st.medId == null) }
 
+    var moreFields by remember(st.medId) { mutableStateOf(false) }
     val missing = when {
         st.name.isBlank() -> "还差：药名"
-        st.usage == null -> "还差：怎么吃"
+        st.usage == null && !st.familyArchive -> "还差：怎么吃"
         st.usage == MedUsage.SHORT_COURSE && !st.coursePending &&
             (st.courseDaysText.trim().toIntOrNull() == null ||
                 st.courseDaysText.trim().toInt() !in 1..365) -> "还差：疗程天数"
@@ -243,7 +247,7 @@ fun MedEditContent(
             FormActionBar(
                 primaryText = "保存",
                 onPrimary = cb.onSave,
-                primaryEnabled = st.canSave,
+                primaryEnabled = st.canSave && !readingPhotos,
                 busy = st.saving,
                 missingText = missing
             )
@@ -267,8 +271,8 @@ fun MedEditContent(
                 Spacer(Modifier.height(6.dp))
             }
 
-            // 「拿药时问清楚」可折叠卡
-            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            // 家人档案先记药名和照片，避免要求推测用法。
+            if (!st.familyArchive) JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -314,6 +318,13 @@ fun MedEditContent(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            MedicationPhotos(st.photos, st.loaded && !st.saving, cb.onPhotos) { readingPhotos = it }
+            if (st.familyArchive && !moreFields && (st.medId == null || st.usage == MedUsage.RECORD_ONLY)) {
+                Text("家人的用药只存档，不发送提醒。", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { moreFields = true }) { Text(if (st.medId == null) "补充用法、规格和备注" else "查看或编辑用法、规格和备注") }
+                return@Column
+            }
             // 治什么
             JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 OutlinedTextField(
@@ -346,7 +357,7 @@ fun MedEditContent(
             }
             // 怎么吃（三段；新建不预选）
             JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text("怎么吃", style = MaterialTheme.typography.titleSmall)
+                Text(if (st.familyArchive) "怎么吃（可不填）" else "怎么吃", style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     listOf(
@@ -356,7 +367,7 @@ fun MedEditContent(
                     ).forEachIndexed { i, (u, label) ->
                         SegmentedButton(
                             selected = st.usage == u,
-                            onClick = { cb.onUsage(u) },
+                            onClick = { cb.onUsage(if (st.familyArchive && st.usage == u) null else u) },
                             shape = SegmentedButtonDefaults.itemShape(
                                 index = i, count = 3
                             )
@@ -417,7 +428,7 @@ fun MedEditContent(
                 )
             }
             // 每天几点吃（需要时吃不显示）
-            if (st.usage != null && st.usage != MedUsage.AS_NEEDED) {
+            if (st.usage?.supportsTimes == true) {
                 JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Text("每天几点吃（可不填）",
                         style = MaterialTheme.typography.titleSmall)
@@ -541,7 +552,7 @@ fun MedEditContent(
             onDismissRequest = cb.onDismissLongTerm,
             title = { Text("请确认这是医生交代的长期用药") },
             text = {
-                Text("长期吃的药会按“下次拿药日”提醒拿药。如果医生只开了几天，请选“短期疗程”。")
+                Text("只有自己的药会按“下次拿药日”提醒拿药。如果医生只开了几天，请选“短期疗程”。")
             },
             confirmButton = {
                 TextButton(onClick = cb.onConfirmLongTerm) { Text("是医生交代的") }

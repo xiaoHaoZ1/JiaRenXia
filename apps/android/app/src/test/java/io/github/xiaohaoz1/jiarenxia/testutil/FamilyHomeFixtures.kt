@@ -222,14 +222,14 @@ internal object FamilyHomeFixtures {
             rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "p1"
         ),
         HomeCareItem(
-            id = "med:p1", kind = HomeCareKind.MEDICATION, priority = 3,
-            personId = "p1", personLabel = "父亲",
-            title = "父亲今天 12:30 的药。", emphasis = "12:30",
+            id = "med:me", kind = HomeCareKind.MEDICATION, priority = 3,
+            personId = "me", personLabel = "我",
+            title = "你今天 12:30 的药。", emphasis = "12:30",
             emphasisTone = HomeCareTone.PRIMARY,
-            subtitle = "苯磺酸氨氯地平 1 片 · 饭后",
+            subtitle = "共 1 种药物",
             actionLabel = "查看", actionType = HomeCareActionType.OPEN_PERSON,
-            actionTarget = "p1",
-            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "p1"
+            actionTarget = "me",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "me"
         ),
         HomeCareItem(
             id = "task:t1", kind = HomeCareKind.TASK, priority = 4,

@@ -197,14 +197,14 @@ fun careItems(publicSample: Boolean = false): List<HomeCareItem> {
             rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "dad"
         ),
         HomeCareItem(
-            id = "med:dad", kind = HomeCareKind.MEDICATION, priority = 3,
-            personId = "dad", personLabel = "父亲",
-            title = "父亲今天 12:30 的药。", emphasis = "12:30",
+            id = "med:me", kind = HomeCareKind.MEDICATION, priority = 3,
+            personId = "me", personLabel = "我",
+            title = "你今天 12:30 的药。", emphasis = "12:30",
             emphasisTone = HomeCareTone.PRIMARY,
-            subtitle = "苯磺酸氨氯地平 1 片 · 饭后",
+            subtitle = "共 1 种药物",
             actionLabel = "查看", actionType = HomeCareActionType.OPEN_PERSON,
-            actionTarget = "dad",
-            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "dad"
+            actionTarget = "me",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "me"
         ),
         HomeCareItem(
             id = "task:pension", kind = HomeCareKind.TASK, priority = 4,

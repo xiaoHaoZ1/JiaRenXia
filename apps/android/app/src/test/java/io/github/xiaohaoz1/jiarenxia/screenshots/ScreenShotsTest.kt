@@ -4670,11 +4670,12 @@ class ScreenShotsTest {
         meds: List<io.github.xiaohaoz1.jiarenxia.core.model.Medication>,
         onTimeEnabled: Boolean = false,
         onTimeSwitchEnabled: Boolean = true,
+        self: Boolean = true,
         onTimeHint: io.github.xiaohaoz1.jiarenxia.ui.person.MedOnTimeHint =
             io.github.xiaohaoz1.jiarenxia.ui.person.MedOnTimeHint.NONE
     ) = Column(Modifier.padding(16.dp)) {
         io.github.xiaohaoz1.jiarenxia.ui.person.MedicationCard(
-            medications = meds, today = Demo.today,
+            isSelf = self, medications = meds, today = Demo.today,
             courseRefillEnabled = true,
             onSetCourseRefill = {}, onOpenEdit = {}, onOpenDoctor = {},
             onTimeEnabled = onTimeEnabled,
@@ -4682,6 +4683,14 @@ class ScreenShotsTest {
             onTimeHint = onTimeHint,
             onSetOnTime = {}
         )
+    }
+
+    @Test
+    fun medCardFamilyArchive() {
+        shot("med_card_family") { medCardContent(demoMeds(), self = false) }
+        assertTexts("用药档案", "记一种药", "给医生看")
+        composeRule.onNodeWithText("按时吃提醒").assertDoesNotExist()
+        composeRule.onNodeWithText("疗程到期与续药提醒").assertDoesNotExist()
     }
 
     @Test
@@ -4850,7 +4859,7 @@ class ScreenShotsTest {
             )
         }.also {
             assertTexts("请确认这是医生交代的长期用药",
-                "长期吃的药会按“下次拿药日”提醒拿药。",
+                "只有自己的药会按“下次拿药日”提醒拿药。",
                 "是医生交代的", "再想想")
         }
     }
@@ -4940,7 +4949,7 @@ class ScreenShotsTest {
             )
         }.also {
             assertTexts("用药提醒", "疗程到期与续药", "20:30",
-                "按时吃提醒", "到点提醒吃药，默认只提醒“我”的药")
+                "按时吃提醒", "到点提醒吃药，只提醒我自己的药")
         }
     }
 
@@ -5364,4 +5373,40 @@ class ScreenShotsTest {
         assertDescs("关闭")
     }
 
+    @Test
+    fun medPhotosPreviewAndRemove() {
+        val bytes = java.io.ByteArrayOutputStream().apply {
+            val image = android.graphics.Bitmap.createBitmap(120, 80, android.graphics.Bitmap.Config.ARGB_8888)
+            image.eraseColor(android.graphics.Color.BLUE)
+            image.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, this)
+        }.toByteArray()
+        var remaining = 2
+        setShotContent {
+            io.github.xiaohaoz1.jiarenxia.ui.med.MedicationPhotos(
+                listOf(bytes, bytes.copyOf()), true, { remaining = it.size }, {}
+            )
+        }
+        composeRule.waitUntil(5000) {
+            composeRule.onAllNodes(androidx.compose.ui.test.hasContentDescription("药品照片 2"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("药品照片 2").performClick()
+        composeRule.onNodeWithText("移除照片").performClick()
+        composeRule.waitForIdle()
+        check(remaining == 1)
+    }
+
+    @Test
+    fun medEditFamilyArchive() {
+        val st = io.github.xiaohaoz1.jiarenxia.ui.med.MedEditUiState(
+            personId = "mom", loaded = true, familyArchive = true, name = "示例药品")
+        check(st.canSave)
+        shot("med_edit_family") {
+            io.github.xiaohaoz1.jiarenxia.ui.med.MedEditContent(
+                st, Demo.today, io.github.xiaohaoz1.jiarenxia.ui.med.MedEditCallbacks(), {}
+            )
+        }
+        assertTexts("添加照片", "补充用法、规格和备注", "保存")
+        composeRule.onNodeWithText("短期疗程").assertDoesNotExist()
+    }
 }

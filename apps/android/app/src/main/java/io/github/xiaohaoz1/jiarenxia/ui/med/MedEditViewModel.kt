@@ -28,6 +28,8 @@ const val MED_TIMES_MAX = 4
 const val MED_NOTE_MAX = 200
 
 data class MedEditUiState(
+    val photos: List<ByteArray> = emptyList(),
+    val familyArchive: Boolean = false,
     val medId: String? = null,
     val personId: String = "",
     /** 已有记录（编辑态）；新建为 null。 */
@@ -64,10 +66,10 @@ data class MedEditUiState(
     /** 「问一问」称呼与年龄（总览算好；无总览为 null，界面用保守回退）。 */
     val askPerson: AskText.PersonAsk? = null
 ) {
-    /** 保存按钮可点：药名非空、选了怎么吃；短期时天数合法或勾了待确认。 */
+    /** 保存按钮可点：药名非空、本人需选怎么吃；短期时天数合法或勾了待确认。 */
     val canSave: Boolean
         get() {
-            if (name.isBlank() || usage == null) return false
+            if (name.isBlank() || (usage == null && !familyArchive)) return false
             if (usage == MedUsage.SHORT_COURSE && !coursePending) {
                 val n = courseDaysText.trim().toIntOrNull()
                 if (n == null || n !in 1..365) return false
@@ -99,10 +101,13 @@ class MedEditViewModel @Inject constructor(
             viewModelScope.launch {
                 val med = medicationRepository.get(medId)
                 if (med != null) {
+                    val photos = medicationRepository.photos(med.id)
                     _ui.value = MedEditUiState(
                         medId = med.id,
+                        photos = photos,
                         personId = personId,
                         existing = med,
+                        familyArchive = _ui.value.familyArchive,
                         loaded = true,
                         askPerson = _ui.value.askPerson,
                         name = med.name,
@@ -132,6 +137,7 @@ class MedEditViewModel @Inject constructor(
             observeOverview().collect { ov ->
                 val o = ov?.byId?.get(personId)
                 _ui.value = _ui.value.copy(
+                    familyArchive = o?.person?.isSelf == false,
                     askPerson = o?.let {
                         AskText.personAsk(
                             it, it.birthdays, LocalDate.now(), lunar)
@@ -151,7 +157,7 @@ class MedEditViewModel @Inject constructor(
     fun setUsage(u: MedUsage?) {
         _ui.value = _ui.value.copy(
             usage = u,
-            times = if (u == MedUsage.AS_NEEDED) emptyList() else _ui.value.times
+            times = if (u?.supportsTimes != true) emptyList() else _ui.value.times
         )
     }
 
@@ -226,6 +232,11 @@ class MedEditViewModel @Inject constructor(
         doSave()
     }
 
+    /** 照片随表单一起保存，退出编辑时不改原记录。 */
+    fun setPhotos(photos: List<ByteArray>) {
+        if (!_ui.value.saving) _ui.value = _ui.value.copy(photos = photos)
+    }
+
     fun confirmLongTermSave() {
         _ui.value = _ui.value.copy(confirmLongTerm = false)
         doSave()
@@ -237,7 +248,7 @@ class MedEditViewModel @Inject constructor(
 
     private fun doSave() {
         val st = _ui.value
-        val usage = st.usage ?: return
+        val usage = st.usage ?: if (st.familyArchive) MedUsage.RECORD_ONLY else return
         val courseDays = if (usage == MedUsage.SHORT_COURSE && !st.coursePending)
             st.courseDaysText.trim().toIntOrNull() else null
         _ui.value = st.copy(saving = true)
@@ -246,6 +257,7 @@ class MedEditViewModel @Inject constructor(
                 val res = medicationRepository.save(
                     MedicationDraft(
                         id = st.medId,
+                        photos = st.photos,
                         personId = st.personId,
                         name = st.name,
                         dose = st.dose.ifBlank { null },
@@ -258,7 +270,7 @@ class MedEditViewModel @Inject constructor(
                         note = st.note.ifBlank { null },
                         refillEpochDay = if (usage == MedUsage.LONG_TERM)
                             st.refillDate?.toEpochDay() else null,
-                        times = if (usage == MedUsage.AS_NEEDED)
+                        times = if (!usage.supportsTimes)
                             emptyList() else st.times
                     )
                 )

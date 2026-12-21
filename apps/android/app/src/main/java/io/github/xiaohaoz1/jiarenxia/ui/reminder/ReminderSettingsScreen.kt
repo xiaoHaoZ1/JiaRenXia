@@ -398,7 +398,7 @@ fun ReminderSettingsContent(
             RowDivider()
             SettingsSwitchRow(
                 title = "用药提醒",
-                subtitle = "疗程到期与续药",
+                subtitle = "我的疗程到期与续药",
                 icon = Icons.Rounded.Medication,
                 checked = state.medEnabled,
                 onCheckedChange = onMedEnabled,
@@ -411,7 +411,7 @@ fun ReminderSettingsContent(
             RowDivider()
             SettingsSwitchRow(
                 title = "按时吃提醒",
-                subtitle = "到点提醒吃药，默认只提醒“我”的药",
+                subtitle = "到点提醒吃药，只提醒我自己的药",
                 checked = state.medOnTimeEnabled,
                 onCheckedChange = onMedOnTimeEnabled,
                 enabled = state.medEnabled

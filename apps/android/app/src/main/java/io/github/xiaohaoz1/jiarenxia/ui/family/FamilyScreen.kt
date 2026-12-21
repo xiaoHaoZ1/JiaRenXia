@@ -317,22 +317,8 @@ fun FamilyContent(
             ) {
                 if (ov == null) return@LazyColumn
 
-                // 仅自己时：空状态（不显示双入口与近期关怀）
-                if (ov.byId.size == 1) {
-                    item(key = "empty") {
-                        EmptyState(
-                            title = "从父母开始，记录你的家人",
-                            message = "家人侠会帮你记住他们的生日、电话和称呼",
-                            actionLabel = "添加家人",
-                            onAction = onAddFamily
-                        )
-                    }
-                    return@LazyColumn
-                }
-                val h = home ?: return@LazyColumn
-
                 // 2. 顶部并排双入口：家庭关系图 / 共享与连接（等宽等高、同层级）
-                item(key = "quick_links") {
+                if (ov.byId.size > 1) item(key = "quick_links") {
                     HomeQuickLinks(
                         jiashu = jiashu,
                         onOpenGraph = onOpenGraph,
@@ -378,6 +364,20 @@ fun FamilyContent(
                         )
                     }
                 }
+
+                // 仅自己时：空状态（保留本人的关怀）
+                if (ov.byId.size == 1) {
+                    item(key = "empty") {
+                        EmptyState(
+                            title = "从父母开始，记录你的家人",
+                            message = "家人侠会帮你记住他们的生日、电话和称呼",
+                            actionLabel = "添加家人",
+                            onAction = onAddFamily
+                        )
+                    }
+                    return@LazyColumn
+                }
+                val h = home ?: return@LazyColumn
 
                 // 4. 常用家人（置顶后才显示）
                 if (h.favorites.isNotEmpty()) {

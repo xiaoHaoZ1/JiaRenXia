@@ -1,5 +1,6 @@
 package io.github.xiaohaoz1.jiarenxia.data
 
+import io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity
 import androidx.room.withTransaction
 import io.github.xiaohaoz1.jiarenxia.core.model.MedMeal
 import io.github.xiaohaoz1.jiarenxia.core.model.MedUsage
@@ -34,7 +35,9 @@ data class MedicationDraft(
     /** LONG_TERM 的下次拿药日（epochDay）；其他用法忽略。 */
     val refillEpochDay: Long?,
     /** 每天服用时刻（0..1439，至多 4 个）；AS_NEEDED 忽略。 */
-    val times: List<Int>
+    val times: List<Int>,
+    /** null 保留照片，空列表清除照片。 */
+    val photos: List<ByteArray>? = null
 )
 
 /**
@@ -49,6 +52,8 @@ interface MedicationRepository {
     /** 全部用药记录（提醒 worker / 同步用；变化触发 reconcile）。 */
     fun observeAll(): Flow<List<Medication>>
     suspend fun getAll(): List<Medication>
+    /** 仅编辑时读取照片。 */
+    suspend fun photos(id: String): List<ByteArray>
     suspend fun get(id: String): Medication?
     /** 新建 / 编辑；返回用药 id。 */
     suspend fun save(draft: MedicationDraft): FamilyResult<String>
@@ -96,6 +101,8 @@ class MedicationRepositoryImpl @Inject constructor(
         return medDao.getAll().map { it.toModel(times[it.id].orEmpty()) }
     }
 
+    override suspend fun photos(id: String) = medDao.photos(id).map { it.jpeg }
+
     override suspend fun get(id: String): Medication? {
         val e = medDao.get(id) ?: return null
         return e.toModel(timeDao.getForMedication(id))
@@ -133,7 +140,7 @@ class MedicationRepositoryImpl @Inject constructor(
             }
         } else null
         val refill = if (draft.usage == MedUsage.LONG_TERM) draft.refillEpochDay else null
-        val times = if (draft.usage == MedUsage.AS_NEEDED) {
+        val times = if (!draft.usage.supportsTimes) {
             emptyList()
         } else {
             draft.times.map { it }.distinct().sorted()
@@ -188,6 +195,14 @@ class MedicationRepositoryImpl @Inject constructor(
                     updatedAt = now
                 )
             )
+            draft.photos?.let { photos ->
+                require(photos.size <= MedicationPhotoEntity.LIMIT)
+                medDao.clearPhotos(medId)
+                medDao.insertPhotos(photos.mapIndexed { index, bytes ->
+                    require(bytes.size in 1..MedicationPhotoEntity.MAX_BYTES)
+                    MedicationPhotoEntity(medId, index, bytes)
+                })
+            }
             // 时刻整组替换
             timeDao.deleteForMedication(medId)
             timeDao.insertAll(

@@ -267,7 +267,7 @@ class MedAlarmSchedulerTest : io.github.xiaohaoz1.jiarenxia.data.RepoTestBase() 
     }
 
     @Test
-    fun `他人槽位文案带称谓`() = runTest {
+    fun `家人旧开关不排闹钟且残留闹钟不发送通知`() = runTest {
         selfId = createSelf()
         // 妈妈 + 显式打开按时吃
         val mom = repo.createRelative(
@@ -282,17 +282,8 @@ class MedAlarmSchedulerTest : io.github.xiaohaoz1.jiarenxia.data.RepoTestBase() 
         addMed(personId = mom)
         meds.setOnTimeEnabled(mom, true)
         scheduler.rescheduleAll()
-        val rc = requestCode(mom, 480)
-        assertTrue(gateway.calls.any { it.requestCode == rc })
-
-        // 找该槽的触发时刻
-        val call = gateway.calls.last { it.requestCode == rc }
-        nowMillis = call.at + 60_000
-        scheduler.onAlarmFired(mom, 480, call.at)
-        val titles = notificationTitles()
-        assertEquals(1, titles.size)
-        // 称谓由 KinshipEngine 推导（妈妈/母亲），只断言不含“我”的自称格式
-        assertTrue(titles.single().contains("该吃药了："))
-        assertTrue(titles.single().contains("二甲双胍 1 片"))
+        assertTrue(gateway.calls.none { it.requestCode == requestCode(mom, 480) })
+        scheduler.onAlarmFired(mom, 480, atToday(480))
+        assertTrue(notificationTitles().isEmpty())
     }
 }

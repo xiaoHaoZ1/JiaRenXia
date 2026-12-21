@@ -38,6 +38,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -153,13 +156,12 @@ class FamilyViewModel @Inject constructor(
         coreDataFlow,
         pregnancyRepository.observeActive(),
         homePrefsFlow,
-        nowFlow
-    ) { core, pregnancies, prefs, now ->
+        nowFlow.map { it.today() }.distinctUntilChanged()
+    ) { core, pregnancies, prefs, today ->
         val ov = core.overview
         val nums = core.numbers
         val plans = core.plans
         val logs = core.logs
-        val today = now.today()
         val logsByPerson = logs.groupBy { it.personId }
         val overdue = plans.mapNotNull { plan ->
             if (!ContactSchedule.eligible(ov?.byId?.get(plan.personId)?.person)) {
@@ -243,34 +245,45 @@ class FamilyViewModel @Inject constructor(
         CarePrefs(enabled, excluded, deferred, medEnabled, onTime)
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val careFlow: StateFlow<List<HomeCareItem>> = combine(
         coreDataFlow,
         careExtrasFlow,
         carePrefsFlow,
         nowFlow
     ) { core, extras, prefs, now ->
-        if (core.overview == null) return@combine emptyList()
-        HomeCareDigest.build(
-            HomeCareSource(
-                overview = core.overview,
-                nowMillis = now.nowMillis,
-                zoneId = now.zoneId,
-                lunar = lunar,
-                defaultNumbers = core.numbers,
-                dateEntries = extras.dates,
-                contactPlans = core.plans,
-                contactLogs = core.logs,
-                tasks = extras.tasks,
-                medications = extras.medications,
-                medicationPrefs = extras.medPrefs,
-                homePlans = extras.homes,
-                careEnabled = prefs.enabled,
-                careExcludedPersonIds = prefs.excluded,
-                careDeferredUntil = prefs.deferred,
-                medRemindersEnabled = prefs.medRemindersEnabled,
-                medOnTimeEnabled = prefs.medOnTimeEnabled
-            )
+        if (core.overview == null) return@combine null
+        HomeCareSource(
+            overview = core.overview,
+            nowMillis = now.nowMillis,
+            zoneId = now.zoneId,
+            lunar = lunar,
+            defaultNumbers = core.numbers,
+            dateEntries = extras.dates,
+            contactPlans = core.plans,
+            contactLogs = core.logs,
+            tasks = extras.tasks,
+            medications = extras.medications,
+            medicationPrefs = extras.medPrefs,
+            homePlans = extras.homes,
+            careEnabled = prefs.enabled,
+            careExcludedPersonIds = prefs.excluded,
+            careDeferredUntil = prefs.deferred,
+            medRemindersEnabled = prefs.medRemindersEnabled,
+            medOnTimeEnabled = prefs.medOnTimeEnabled
         )
+    }.transformLatest { source ->
+        if (source == null) {
+            emit(emptyList<HomeCareItem>())
+            return@transformLatest
+        }
+        // 仅在当前用药分钟结束时更新关怀，不驱动关系图与家人名单重算。
+        while (true) {
+            val items = HomeCareDigest.build(source.copy(nowMillis = clock.nowMillis()))
+            emit(items)
+            val next = items.firstNotNullOfOrNull { it.refreshAtMillis } ?: break
+            delay((next - clock.nowMillis()).coerceAtLeast(1L))
+        }
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

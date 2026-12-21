@@ -1,5 +1,6 @@
 package io.github.xiaohaoz1.jiarenxia.data.backup
 
+import io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.room.withTransaction
@@ -59,7 +60,7 @@ class BackupManager @Inject constructor(
                 contactLogs, contactPlans, personFacts, homeVisits,
                 pregnancies, pregnancyBabies, checklists, checklistItems,
                 babyCelebrations, medications, medicationTimes,
-                medicationPrefs, callQuestions, taskCompletions) = persons
+                medicationPrefs, callQuestions, taskCompletions, medPhotos) = persons
             val avatarMap = persons2.mapNotNull { p ->
                 p.avatarPath?.let { rel ->
                     val f = File(context.filesDir, rel)
@@ -92,6 +93,7 @@ class BackupManager @Inject constructor(
                     m to medicationTimes.filter { it.medicationId == m.id }
                 },
                 medicationPrefs = medicationPrefs,
+                medPhotos = medPhotos,
                 callQuestions = callQuestions,
                 settings = BackupSettings(
                     themeMode = settings.themeMode.first(),
@@ -245,6 +247,7 @@ class BackupManager @Inject constructor(
         checklistItems = db.checklistItemDao().getAll(),
         babyCelebrations = db.babyCelebrationDao().getAll(),
         medications = db.medicationDao().getAll(),
+        medPhotos = db.medicationDao().allPhotos(),
         medicationTimes = db.medicationTimeDao().getAll(),
         medicationPrefs = db.medicationPersonPrefsDao().getAll(),
         callQuestions = db.callQuestionDao().getAll(),
@@ -483,6 +486,7 @@ class BackupManager @Inject constructor(
                     if (times.isNotEmpty()) db.medicationTimeDao().insertAll(times)
                 }
             }
+            if (plan.medPhotos.isNotEmpty()) db.medicationDao().insertPhotos(plan.medPhotos)
             if (plan.medicationPrefs.isNotEmpty()) {
                 db.medicationPersonPrefsDao().upsertAll(plan.medicationPrefs)
             }
@@ -767,6 +771,7 @@ class BackupManager @Inject constructor(
         val callQuestions: List<io.github.xiaohaoz1.jiarenxia.data.db
             .CallQuestionEntity>,
         val taskCompletions: List<io.github.xiaohaoz1.jiarenxia.data.db
-            .FamilyTaskCompletionEntity>
+            .FamilyTaskCompletionEntity>,
+        val medPhotos: List<MedicationPhotoEntity>
     )
 }

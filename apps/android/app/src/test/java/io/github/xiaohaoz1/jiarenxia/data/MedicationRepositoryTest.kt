@@ -259,4 +259,17 @@ class MedicationRepositoryTest : RepoTestBase() {
         val mine = meds.observeForPerson(me).first()
         assertEquals(listOf("药A"), mine.map { it.name })
     }
+
+    @Test
+    fun 药品照片按顺序保存且随药品级联删除() = runTest {
+        val draft = draft(createSelf()).copy(usage = MedUsage.RECORD_ONLY, times = listOf(480))
+        val id = meds.save(draft.copy(photos = listOf(byteArrayOf(1), byteArrayOf(2)))).ok()
+        assertEquals(MedUsage.RECORD_ONLY, meds.get(id)!!.usage)
+        assertTrue(meds.get(id)!!.times.isEmpty())
+        assertEquals(listOf(1, 2), meds.photos(id).map { it.single().toInt() })
+        meds.save(draft.copy(id = id, photos = listOf(byteArrayOf(3)))).ok()
+        assertEquals(3, meds.photos(id).single().single().toInt())
+        meds.delete(id).ok()
+        assertTrue(meds.photos(id).isEmpty())
+    }
 }

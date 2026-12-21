@@ -116,6 +116,7 @@ object AskText {
                 }
             }
             MedUsage.LONG_TERM -> "记录为长期吃"
+            MedUsage.RECORD_ONLY -> "未记录用法"
             MedUsage.AS_NEEDED -> "记录为需要时吃"
         }
 
@@ -123,6 +124,7 @@ object AskText {
     private fun defaultQuestion(usage: MedUsage): String = when (usage) {
         MedUsage.SHORT_COURSE -> "这个药一般吃多久？能不能长期吃？"
         MedUsage.LONG_TERM -> "这个药长期吃要注意什么？"
+        MedUsage.RECORD_ONLY -> "这个药应该怎么用？"
         MedUsage.AS_NEEDED -> "这个药什么情况下吃？一天最多吃几次？"
     }
 

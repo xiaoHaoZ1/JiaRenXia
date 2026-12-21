@@ -347,10 +347,9 @@ class PersonDetailViewModel @Inject constructor(
                             medCourseRefillEnabled = comb.medPrefs
                                 .firstOrNull { it.personId == personId }
                                 ?.courseRefillEnabled ?: true,
-                            medOnTimeEffective = comb.medPrefs
+                            medOnTimeEffective = detail?.person?.isSelf == true && comb.medPrefs
                                 .firstOrNull { it.personId == personId }
-                                ?.onTimeEnabled
-                                ?: (detail?.person?.isSelf == true),
+                                ?.onTimeEnabled != false,
                             medOnTimeSwitchOn =
                                 comb.medRemindersOn && comb.medOnTimeOn,
                             callQuestions = comb.callQuestions,

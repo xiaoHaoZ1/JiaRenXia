@@ -108,6 +108,7 @@ object MedSchedule {
             med.usage == MedUsage.LONG_TERM ->
                 if (refillDay != null) "长期吃 · 下次拿药 ${shortDate(refillDay)}"
                 else "长期吃"
+            med.usage == MedUsage.RECORD_ONLY -> "仅记录药品"
             else -> "需要时吃"
         }
         return Summary(

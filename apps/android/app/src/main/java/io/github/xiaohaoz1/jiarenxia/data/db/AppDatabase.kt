@@ -55,11 +55,12 @@ import androidx.room.RoomDatabase
         ChecklistItemEntity::class,
         BabyCelebrationEntity::class,
         MedicationEntity::class,
+        MedicationPhotoEntity::class,
         MedicationTimeEntity::class,
         MedicationPersonPrefsEntity::class,
         CallQuestionEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

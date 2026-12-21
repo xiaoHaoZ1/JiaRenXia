@@ -798,3 +798,22 @@ data class ChecklistWithItems(
     )
     val items: List<ChecklistItemEntity>
 )
+
+/** 药品照片单独存放，首页和闹钟查询不读取图片。删除药品时级联清除。 */
+@Entity(
+    tableName = "medication_photos",
+    primaryKeys = ["medication_id", "position"],
+    foreignKeys = [ForeignKey(entity = MedicationEntity::class,
+        parentColumns = ["id"], childColumns = ["medication_id"],
+        onDelete = ForeignKey.CASCADE)]
+)
+class MedicationPhotoEntity(
+    @ColumnInfo(name = "medication_id") val medicationId: String,
+    val position: Int,
+    val jpeg: ByteArray
+) {
+    companion object {
+        const val LIMIT = 4
+        const val MAX_BYTES = 384 * 1024
+    }
+}

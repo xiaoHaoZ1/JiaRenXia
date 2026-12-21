@@ -1070,6 +1070,7 @@ fun PersonDetailContent(
                 // “我”无「关于TA」，自然落在「重要日期」之后）
                 if (!deceased) {
                     MedicationCard(
+                        isSelf = person.isSelf,
                         medications = st.medications,
                         today = today,
                         courseRefillEnabled = st.medCourseRefillEnabled,
