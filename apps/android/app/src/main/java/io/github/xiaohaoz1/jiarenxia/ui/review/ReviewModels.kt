@@ -28,14 +28,23 @@ class ReviewViewModel @Inject constructor(
     private val person = state.get<String>("member")
     private val annual = state.get<String>("period") == "year"
     private val offset = state.getStateFlow("offset", 0)
-    private val source = combine(
+    private val base = combine(
         family.observeAllPersons(),
         if (person == null) contacts.observeAllLogs() else contacts.observeLogs(person),
         if (person == null) tasks.observeTasks() else tasks.observeTasksForPerson(person),
         family.observeBirthdayEntries(), family.observeDateEntries()
     ) { people, logs, entries, birthdays, dates ->
         ReviewSource(people, logs, entries, birthdays, dates)
-    }.combine(if (person == null) flowOf(emptyList()) else medication.observeForPerson(person)) { data, meds ->
+    }
+    private val withCompletions = combine(
+        base,
+        if (person == null) tasks.observeCompletions() else tasks.observeCompletionsForPerson(person)
+    ) { data, completions ->
+        data.copy(completions = completions)
+    }
+    private val source = withCompletions.combine(
+        if (person == null) flowOf(emptyList()) else medication.observeForPerson(person)
+    ) { data, meds ->
         data.copy(medicines = meds)
     }
     val review = combine(source, offset, clock.refreshSignals().onStart { emit(Unit) }) { data, back, _ ->

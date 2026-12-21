@@ -97,6 +97,12 @@ class TaskEditViewModel @Inject constructor(
             ?.takeIf { it.isNotEmpty() }
         // 文本分享预填（微信等 → 记为家事）
         val shared = savedState.get<String>("shared")?.trim()?.takeIf { it.isNotEmpty() }
+        // 家庭日历新建事项：默认使用日历选中的日期
+        val datePrefill = savedState.get<String>("date")?.toLongOrNull()
+            ?.let { runCatching { LocalDate.ofEpochDay(it) }.getOrNull() }
+        if (datePrefill != null && taskId == null && shared == null) {
+            _ui.value = _ui.value.copy(anchorDate = datePrefill)
+        }
         val parsed = shared?.takeIf { taskId == null }?.let {
             SharedTaskText.parse(it, LocalDate.now())
         }
@@ -165,6 +171,7 @@ class TaskEditViewModel @Inject constructor(
                     pregnancyId = pregnancyId,
                     title = prenatalTitle ?: defaultTitle(kind, personId, overview),
                     titleEdited = isPrenatal,
+                    anchorDate = datePrefill ?: LocalDate.now(),
                     repeat = if (isPrenatal) TaskRepeat.NONE else tpl.repeat,
                     offsets = if (isPrenatal) setOf(1, 0) else tpl.offsets,
                     persons = options
@@ -340,7 +347,8 @@ class TaskEditViewModel @Inject constructor(
                         if (id == null) {
                             _ui.value = _ui.value.copy(saved = true, error = null)
                         } else {
-                            when (val done = taskRepository.markDone(id, LocalDate.now())) {
+                            when (val done = taskRepository.markDone(
+                                id, LocalDate.now(), st.periodIndex)) {
                                 is FamilyResult.Success ->
                                     _ui.value = _ui.value.copy(saved = true, error = null)
                                 is FamilyResult.Failure ->

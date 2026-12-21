@@ -107,7 +107,7 @@ object Routes {
         "&roles=" + roles.joinToString(",") +
         "&anchors=" + anchors.joinToString(",")
     const val TASK_EDIT =
-        "task/edit?taskId={taskId}&kind={kind}&personId={personId}&shared={shared}&pregnancyId={pregnancyId}"
+        "task/edit?taskId={taskId}&kind={kind}&personId={personId}&shared={shared}&pregnancyId={pregnancyId}&date={date}"
 
     /** 清单页（待产包等，FAMILY_AFFAIRS 26）。 */
     const val CHECKLIST = "checklist/{checklistId}"
@@ -133,10 +133,12 @@ object Routes {
 
     fun taskEdit(
         taskId: String = "", kind: String = "", personId: String = "",
-        shared: String = "", pregnancyId: String = ""
+        shared: String = "", pregnancyId: String = "",
+        dateEpochDay: Long? = null
     ): String = "task/edit?taskId=" + taskId + "&kind=" + kind +
         "&personId=" + personId + "&shared=" + android.net.Uri.encode(shared) +
-        "&pregnancyId=" + pregnancyId
+        "&pregnancyId=" + pregnancyId +
+        "&date=" + (dateEpochDay?.toString() ?: "")
 
     /** 家人共享导入（FAMILY_AFFAIRS 9.4）：uri 为可选来源（外部 intent）。 */
     const val SHARE_IMPORT = "share/import?uri={uri}"
@@ -438,9 +440,9 @@ fun AppNavHost(
                 onSearch = { navController.navigate(Routes.SEARCH) },
                 onOpenGraph = { navController.navigate(Routes.graph()) },
                 tabRequests = tabRequests,
-                onOpenTaskEdit = { taskId, kind, personId ->
+                onOpenTaskEdit = { taskId, kind, personId, date ->
                     navController.navigate(
-                        Routes.taskEdit(taskId ?: "", kind ?: "", personId ?: "")
+                        Routes.taskEdit(taskId ?: "", kind ?: "", personId ?: "", dateEpochDay = date)
                     )
                 },
                 onRecordMessage = { text ->
@@ -521,12 +523,35 @@ fun AppNavHost(
             )
         }
 
-        for (route in listOf("review/{period}", "recent/{member}")) {
-            composable(route) {
-                io.github.xiaohaoz1.jiarenxia.ui.review.ReviewScreen(
-                    onBack = { navController.popBackStack() }
-                )
-            }
+        composable(
+            "review/{period}?offset={offset}",
+            arguments = listOf(
+                navArgument("period") { type = NavType.StringType },
+                navArgument("offset") {
+                    type = NavType.IntType
+                    defaultValue = 0
+                }
+            )
+        ) {
+            io.github.xiaohaoz1.jiarenxia.ui.review.ReviewScreen(
+                onBack = { navController.popBackStack() },
+                onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
+                onOpenPerson = { navController.navigate(Routes.person(it)) },
+                onOpenMonth = { year, month ->
+                    // 年度回顾点击月份 → 计算相对当前月的月份偏移进入月度回顾
+                    val now = java.time.LocalDate.now()
+                    val months = (now.year - year) * 12L + (now.monthValue - month)
+                    val offset = months.coerceAtLeast(0).toInt()
+                    navController.navigate("review/month?offset=" + offset)
+                }
+            )
+        }
+        composable("recent/{member}") {
+            io.github.xiaohaoz1.jiarenxia.ui.review.ReviewScreen(
+                onBack = { navController.popBackStack() },
+                onOpenTask = { navController.navigate(Routes.taskEdit(taskId = it)) },
+                onOpenPerson = { navController.navigate(Routes.person(it)) }
+            )
         }
 
         composable(
@@ -865,7 +890,8 @@ fun AppNavHost(
                 navArgument("kind") { type = NavType.StringType; defaultValue = "" },
                 navArgument("personId") { type = NavType.StringType; defaultValue = "" },
                 navArgument("shared") { type = NavType.StringType; defaultValue = "" },
-                navArgument("pregnancyId") { type = NavType.StringType; defaultValue = "" }
+                navArgument("pregnancyId") { type = NavType.StringType; defaultValue = "" },
+                navArgument("date") { type = NavType.StringType; defaultValue = "" }
             )
         ) {
             io.github.xiaohaoz1.jiarenxia.ui.task.TaskEditScreen(

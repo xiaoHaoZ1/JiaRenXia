@@ -510,6 +510,55 @@ val MIGRATION_22_23 = object : Migration(22, 23) {
 }
 
 /**
+ * v24 → v25：事项完成历史（family_task_completions）——
+ * - task_id 不设外键：删除事项保留历史快照；
+ * - person_id 级联删除：删除家人同时清理其私密历史；
+ * - 旧数据只按可靠的 last_done_epoch_day 补一条可确认的“最近一次办结”历史：
+ *   不重复事项可确认原定日期 = 首次日期、期数 = 0；
+ *   重复事项无法可靠确定原定当期（可能已跳期），原定日期与期数留空，
+ *   绝不按当前 period_index 倒推伪造多期历史。
+ */
+val MIGRATION_24_25 = object : Migration(24, 25) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `family_task_completions` (" +
+                "`id` TEXT NOT NULL, `task_id` TEXT NOT NULL, `person_id` TEXT, " +
+                "`title` TEXT NOT NULL, `scheduled_epoch_day` INTEGER, " +
+                "`completed_epoch_day` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                "`repeat` TEXT NOT NULL, `period_index` INTEGER, " +
+                "`amount_fen` INTEGER, `legacy` INTEGER NOT NULL DEFAULT 0, " +
+                "`created_at` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`person_id`) REFERENCES `persons`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_family_task_completions_task_id` " +
+                "ON `family_task_completions` (`task_id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_family_task_completions_person_id` " +
+                "ON `family_task_completions` (`person_id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_family_task_completions_completed_epoch_day` " +
+                "ON `family_task_completions` (`completed_epoch_day`)"
+        )
+        db.execSQL(
+            "INSERT INTO `family_task_completions` (" +
+                "`id`, `task_id`, `person_id`, `title`, `scheduled_epoch_day`, " +
+                "`completed_epoch_day`, `kind`, `repeat`, `period_index`, " +
+                "`amount_fen`, `legacy`, `created_at`) " +
+                "SELECT 'legacy-' || `id`, `id`, `person_id`, `title`, " +
+                "CASE WHEN `repeat` = 'NONE' THEN `anchor_epoch_day` ELSE NULL END, " +
+                "`last_done_epoch_day`, `kind`, `repeat`, " +
+                "CASE WHEN `repeat` = 'NONE' THEN 0 ELSE NULL END, " +
+                "`amount_fen`, 1, `updated_at` " +
+                "FROM `family_tasks` WHERE `last_done_epoch_day` IS NOT NULL"
+        )
+    }
+}
+
+/**
  * v23 → v24：「打电话要问的事」（FAMILY_AFFAIRS 26 第 7 批）——
  * call_questions（person_id 级联，keep = 每次都问）。
  */

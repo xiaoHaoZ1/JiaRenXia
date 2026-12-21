@@ -1,7 +1,9 @@
 package io.github.xiaohaoz1.jiarenxia.ui.review
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -11,25 +13,55 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.xiaohaoz1.jiarenxia.core.model.TaskCompletion
 import io.github.xiaohaoz1.jiarenxia.domain.CareSuggestion
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyReview
 import io.github.xiaohaoz1.jiarenxia.domain.ReviewLine
+import io.github.xiaohaoz1.jiarenxia.ui.calendar.CompletionSnapshotDialog
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle
 
 /** 月度回顾、年度回顾和家人近况的统一入口。 */
 @Composable
-fun ReviewScreen(onBack: () -> Unit, model: ReviewViewModel = hiltViewModel()) {
+fun ReviewScreen(
+    onBack: () -> Unit,
+    onOpenTask: (String) -> Unit = {},
+    onOpenPerson: (String) -> Unit = {},
+    onOpenMonth: (Int, Int) -> Unit = { _, _ -> },
+    model: ReviewViewModel = hiltViewModel()
+) {
     val review by model.review.collectAsStateWithLifecycle()
-    ReviewContent(review, onBack, model::move)
+    var snapshot by remember { mutableStateOf<TaskCompletion?>(null) }
+    snapshot?.let { c ->
+        CompletionSnapshotDialog(completion = c, onDismiss = { snapshot = null })
+    }
+    ReviewContent(
+        review = review,
+        onBack = onBack,
+        move = model::move,
+        onOpenTask = onOpenTask,
+        onOpenPerson = onOpenPerson,
+        onOpenMonth = onOpenMonth,
+        onOpenSnapshot = { snapshot = it }
+    )
 }
 
 @Composable
-internal fun ReviewContent(review: FamilyReview?, onBack: () -> Unit, move: (Int) -> Unit) {
+internal fun ReviewContent(
+    review: FamilyReview?,
+    onBack: () -> Unit,
+    move: (Int) -> Unit,
+    onOpenTask: (String) -> Unit = {},
+    onOpenPerson: (String) -> Unit = {},
+    onOpenMonth: (Int, Int) -> Unit = { _, _ -> },
+    onOpenSnapshot: (TaskCompletion) -> Unit = {}
+) {
     val heading = when {
         review == null -> "正在整理"
         review.personal -> "家人近况"
@@ -59,16 +91,28 @@ internal fun ReviewContent(review: FamilyReview?, onBack: () -> Unit, move: (Int
                     contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item { ReviewSummary(review, move) }
-                    if (review.months.isNotEmpty() && review.contacts > 0) {
-                        item { MonthBars(review.months) }
+                    if (review.months.isNotEmpty() && (review.annual || review.contacts > 0)) {
+                        item {
+                            MonthBars(
+                                months = review.months,
+                                clickable = review.annual,
+                                onMonthClick = if (review.annual) {
+                                    { month -> onOpenMonth(review.periodStartYear, month) }
+                                } else null
+                            )
+                        }
                     }
                     if (review.highlights.isNotEmpty()) {
                         item { Text("重要日子和已办家事", style = MaterialTheme.typography.titleMedium) }
-                        items(review.highlights) { Event(it) }
+                        items(review.highlights, key = { reviewLineKey(it) }) {
+                            Event(it, onOpenTask, onOpenPerson, onOpenSnapshot)
+                        }
                     }
                     if (review.upcoming.isNotEmpty()) {
                         item { Text(if (review.personal || review.annual) "接下来 30 天" else "从明天到下月底", style = MaterialTheme.typography.titleMedium) }
-                        items(review.upcoming) { Event(it) }
+                        items(review.upcoming, key = { reviewLineKey(it) }) {
+                            Event(it, onOpenTask, onOpenPerson, onOpenSnapshot)
+                        }
                     }
                     if (review.history.isNotEmpty() || review.highlights.isEmpty()) item {
                         Text(if (review.personal) "最近 90 天" else "联系记录",
@@ -77,10 +121,18 @@ internal fun ReviewContent(review: FamilyReview?, onBack: () -> Unit, move: (Int
                     if (review.history.isEmpty() && review.highlights.isEmpty()) {
                         item { Text("这段时间还没有记录。", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    items(review.history) { Event(it) }
+                    items(review.history, key = { reviewLineKey(it) }) {
+                        Event(it, onOpenTask, onOpenPerson, onOpenSnapshot)
+                    }
                     item {
-                        Text("按本机现有记录整理。同一天见多位家人算一个见面日，重复事项只保留最近一次办结日期。",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (review.legacyIncomplete)
+                                "按本机现有记录整理。早期版本只保留最近一次办结日期，更早的完成记录未计入。"
+                            else
+                                "按本机现有记录整理。同一天见多位家人算一个见面日，完成次数按每次实际办结统计。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -113,9 +165,37 @@ private fun ReviewSummary(r: FamilyReview, move: (Int) -> Unit) {
     }
 }
 
+private fun reviewLineKey(line: ReviewLine): String = listOf(
+    line.date.toString(), line.text, line.taskId ?: "", line.personId ?: "",
+    line.completion?.id ?: line.hashCode().toString()
+).joinToString("|")
+
 @Composable
-private fun Event(line: ReviewLine) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+private fun Event(
+    line: ReviewLine,
+    onOpenTask: (String) -> Unit,
+    onOpenPerson: (String) -> Unit,
+    onOpenSnapshot: (TaskCompletion) -> Unit
+) {
+    val canClick = when {
+        line.taskId != null -> line.taskExists || line.completion != null
+        line.personId != null -> true
+        else -> false
+    }
+    val onClick = {
+        when {
+            line.taskId != null -> {
+                if (line.taskExists) onOpenTask(line.taskId)
+                else line.completion?.let(onOpenSnapshot)
+            }
+            line.personId != null -> onOpenPerson(line.personId)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (canClick) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 6.dp)
+    ) {
         Text("${line.date.monthValue}月${line.date.dayOfMonth}日",
             modifier = Modifier.weight(0.32f), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary)
@@ -124,13 +204,30 @@ private fun Event(line: ReviewLine) {
 }
 
 @Composable
-private fun MonthBars(months: List<Int>) {
+private fun MonthBars(
+    months: List<Int>,
+    clickable: Boolean = false,
+    onMonthClick: ((Int) -> Unit)? = null
+) {
     val max = months.max().coerceAtLeast(1)
     JrxCard(Modifier.fillMaxWidth()) {
-        Text("每月联系次数", style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (clickable) "每月联系次数（点月份查看月度回顾）" else "每月联系次数",
+            style = MaterialTheme.typography.titleMedium
+        )
         months.forEachIndexed { i, n ->
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}月", Modifier.widthIn(min = 52.dp), style = MaterialTheme.typography.labelLarge)
+            val month = i + 1
+            val rowModifier = Modifier.fillMaxWidth()
+                .then(
+                    if (clickable && onMonthClick != null) {
+                        Modifier
+                            .semantics { contentDescription = "查看${month}月月度回顾" }
+                            .clickable { onMonthClick(month) }
+                    } else Modifier
+                )
+                .padding(top = 6.dp)
+            Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+                Text("${month}月", Modifier.widthIn(min = 52.dp), style = MaterialTheme.typography.labelLarge)
                 Box(Modifier.weight(1f).height(7.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(n.toFloat() / max).background(MaterialTheme.colorScheme.primary))
                 }

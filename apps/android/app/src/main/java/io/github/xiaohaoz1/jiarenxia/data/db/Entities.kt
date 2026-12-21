@@ -239,6 +239,50 @@ data class FamilyTaskEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long
 )
 
+/**
+ * family_task_completions 表（v25）：事项每次实际办结的历史快照。
+ * - task_id 不设外键：删除事项保留历史快照（回顾/已删事项详情不崩溃）；
+ * - person_id 随人物级联删除（删除家人同时清理其事项完成历史）；
+ * - scheduled_epoch_day / period_index 允许为空：旧版本只保留 lastDoneDate，
+ *   无法可靠推算重复事项当期的原定日期与期数，不伪造历史。
+ */
+@Entity(
+    tableName = "family_task_completions",
+    foreignKeys = [ForeignKey(
+        entity = PersonEntity::class,
+        parentColumns = ["id"],
+        childColumns = ["person_id"],
+        onDelete = ForeignKey.CASCADE
+    )],
+    indices = [
+        Index("task_id"),
+        Index("person_id"),
+        Index("completed_epoch_day")
+    ]
+)
+data class FamilyTaskCompletionEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "task_id") val taskId: String,
+    @ColumnInfo(name = "person_id") val personId: String?,
+    /** 完成当时的事项标题快照。 */
+    val title: String,
+    /** 原定办理日期（epochDay）；旧版重复事项无法确定时为空。 */
+    @ColumnInfo(name = "scheduled_epoch_day") val scheduledEpochDay: Long?,
+    /** 实际完成日期（epochDay）。 */
+    @ColumnInfo(name = "completed_epoch_day") val completedEpochDay: Long,
+    /** 完成当时的模板类型名。 */
+    val kind: String,
+    /** 完成当时的重复周期名。 */
+    val repeat: String,
+    /** 完成的是第几期（从 0 起）；旧版重复事项无法确定时为空。 */
+    @ColumnInfo(name = "period_index") val periodIndex: Int?,
+    /** 完成时的金额快照（分）。 */
+    @ColumnInfo(name = "amount_fen") val amountFen: Long?,
+    /** 由旧版本迁移或旧备份补出的记录（只确认最近一次办结）。 */
+    val legacy: Boolean = false,
+    @ColumnInfo(name = "created_at") val createdAt: Long
+)
+
 /** family_task_offsets 表：事项提前提醒天数集合（同 reminder_offsets 规范化）。 */
 @Entity(
     tableName = "family_task_offsets",

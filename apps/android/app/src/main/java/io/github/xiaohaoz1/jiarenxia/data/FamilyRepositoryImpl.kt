@@ -324,6 +324,8 @@ class FamilyRepositoryImpl @Inject constructor(
                     person.isSelf -> r = FamilyResult.Failure(FamilyError.CannotDeleteSelf)
                     else -> {
                         avatarPath = person.avatarPath
+                        // 隐私清除：先显式删掉这个人的事项完成历史（外键级联兜底）
+                        db.familyTaskCompletionDao().deleteForPerson(personId)
                         personDao.deleteById(personId)
                     }
                 }

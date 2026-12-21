@@ -181,26 +181,46 @@ object TombCalendar {
         mourners: List<TombMourner>,
         deathEntries: List<DateEntry>,
         prefs: TombPrefs
+    ): List<TombEvent> = eventsInRange(
+        from = today,
+        to = today.plusDays(windowDays.toLong()),
+        lunar = lunar,
+        mourners = mourners,
+        deathEntries = deathEntries,
+        prefs = prefs
+    )
+
+    /**
+     * 任意公历区间 [from, to] 内按设置启用的上坟事件（家庭日历按月复用同一套规则）。
+     * 只计算与区间相交的年份，不生成多年全量事件。
+     */
+    fun eventsInRange(
+        from: LocalDate,
+        to: LocalDate,
+        lunar: LunarCalendar,
+        mourners: List<TombMourner>,
+        deathEntries: List<DateEntry>,
+        prefs: TombPrefs
     ): List<TombEvent> {
-        val until = today.plusDays(windowDays.toLong())
+        if (to < from) return emptyList()
         val out = mutableListOf<TombEvent>()
 
-        // ---- 节日：公历今年与明年（农历节日多算一年候选，窗口过滤兜底）----
+        // ---- 节日：覆盖区间年份（农历节日多算前后一年候选，区间过滤兜底）----
         val active = mourners.filter { prefs.mournerOn(it) }
         if (active.isNotEmpty()) {
             val personIds = active.map { it.personId }
             val names = active.map { it.label }
             fun festival(day: TombDay, title: String, date: LocalDate?, lunarText: String?) {
                 if (day !in prefs.days || date == null) return
-                if (date in today..until) {
+                if (date in from..to) {
                     out += TombEvent(day, date, title, lunarText, personIds, names)
                 }
             }
-            for (y in listOf(today.year, today.year + 1)) {
+            for (y in from.year..to.year) {
                 festival(TombDay.QINGMING, "清明节", qingming(y), null)
                 festival(TombDay.DONGZHI, "冬至", dongzhi(y), null)
             }
-            for (y in listOf(today.year - 1, today.year, today.year + 1)) {
+            for (y in (from.year - 1)..(to.year + 1)) {
                 val zy = prefs.zhongyuanDay.let { if (it == 14) 14 else 15 }
                 festival(
                     TombDay.ZHONGYUAN, "中元节",
@@ -224,7 +244,7 @@ object TombCalendar {
                 val died = deathSolarDate(e.date, lunar) ?: continue
                 for ((n, name) in MOURNING_STAGES) {
                     val date = died.plusDays((n - 1).toLong())
-                    if (date !in today..until) continue
+                    if (date !in from..to) continue
                     out += TombEvent(
                         day = TombDay.MOURNING,
                         date = date,

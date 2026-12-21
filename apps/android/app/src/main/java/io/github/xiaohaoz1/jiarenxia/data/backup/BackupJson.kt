@@ -112,6 +112,12 @@ data class RestorePlan(
     /** 家庭事项与其提前天数（schemaVersion 4 新增；低版本导入时为空表）。 */
     val tasks: List<Pair<io.github.xiaohaoz1.jiarenxia.data.db.FamilyTaskEntity,
             List<io.github.xiaohaoz1.jiarenxia.data.db.FamilyTaskOffsetEntity>>> = emptyList(),
+    /**
+     * 事项完成历史（schemaVersion 12 新增；私密，分享/碰一碰不携带）。
+     * 旧备份没有该键时，解析阶段仅按任务 lastDoneDate 补最近一条 legacy 记录。
+     */
+    val taskCompletions: List<io.github.xiaohaoz1.jiarenxia.data.db
+        .FamilyTaskCompletionEntity> = emptyList(),
     // A6（2026-10-20）：人情/保单退出，新备份不再写 giftEvents/giftRecords/
     // policies；读旧备份时这些字段被忽略，不再解析恢复。
     /** 联系记录与联系周期（schemaVersion 8；低版本导入时为空表）。 */
@@ -184,7 +190,9 @@ object BackupJson {
     // v11：提醒时间拆分为生日 / 事项 / 联系各自独立（新增两个时刻字段）
     // v12：曾为协作元数据段（家庭协作已下线）；仍接受该版本文件
     //   按普通分享/备份解析，collaboration/collabState 字段读取时忽略。
-    const val SCHEMA_VERSION = 11
+    // 2026-12 起 v12 写出版本同时携带 taskCompletions（事项完成历史，私密）；
+    //   旧备份缺少该键时按任务 lastDoneDate 补最近一条 legacy 记录。
+    const val SCHEMA_VERSION = 12
     const val COLLAB_SCHEMA_VERSION = 12
     /** 解析上限：比本地写出版本高的文件拒绝（更高版本的旧 App 兼容策略）。 */
     const val MAX_SUPPORTED_VERSION = COLLAB_SCHEMA_VERSION
@@ -202,6 +210,9 @@ object BackupJson {
         customTitles: List<CustomTitleEntity>,
         tasks: List<Pair<io.github.xiaohaoz1.jiarenxia.data.db.FamilyTaskEntity,
                 List<io.github.xiaohaoz1.jiarenxia.data.db.FamilyTaskOffsetEntity>>> = emptyList(),
+        /** 事项完成历史（可选键；分享/碰一碰不传）。 */
+        taskCompletions: List<io.github.xiaohaoz1.jiarenxia.data.db
+            .FamilyTaskCompletionEntity> = emptyList(),
         contactLogs: List<io.github.xiaohaoz1.jiarenxia.data.db.ContactLogEntity> = emptyList(),
         contactPlans: List<io.github.xiaohaoz1.jiarenxia.data.db.ContactPlanEntity> = emptyList(),
         personFacts: List<io.github.xiaohaoz1.jiarenxia.data.db.PersonFactEntity> = emptyList(),
@@ -333,6 +344,27 @@ object BackupJson {
                 })
             }
         })
+        // 事项完成历史（私密）：备份总是写出键（即使为空），表明历史完整；
+        // 分享/碰一碰（purpose != backup）不写该键，也不携带任何记录。
+        if (taskCompletions.isNotEmpty() || purpose == "backup") {
+            json.put("taskCompletions", JSONArray().apply {
+                taskCompletions.forEach { c ->
+                    put(JSONObject().apply {
+                        put("id", c.id); put("taskId", c.taskId)
+                        if (c.personId == null) put("personId", JSONObject.NULL)
+                        else put("personId", c.personId)
+                        put("title", c.title)
+                        c.scheduledEpochDay?.let { put("scheduledEpochDay", it) }
+                        put("completedEpochDay", c.completedEpochDay)
+                        put("kind", c.kind); put("repeat", c.repeat)
+                        c.periodIndex?.let { put("periodIndex", it) }
+                        c.amountFen?.let { put("amountFen", it) }
+                        put("legacy", c.legacy)
+                        put("createdAt", c.createdAt)
+                    })
+                }
+            })
+        }
         json.put("contactLogs", JSONArray().apply {
             contactLogs.forEach { e ->
                 put(JSONObject().apply {
@@ -982,6 +1014,55 @@ object BackupJson {
         // taskId 指向不存在事项的置 null；
         // 标题 trim 后 1–30 字，超长/为空 fail。
         val taskIds = tasks.mapTo(HashSet()) { it.first.id }
+
+        // 事项完成历史（schemaVersion 12；可选键）：
+        // - 键存在：按记录还原（允许为空数组，表示历史完整）；
+        // - 键缺失（旧备份）：仅按 tasks.lastDoneEpochDay 补最近一条 legacy 记录，
+        //   与 v24→v25 迁移同口径，不推算更早的完成次数，也不重复创建。
+        val taskCompletions = if (root.has("taskCompletions")) {
+            root.optJSONArray("taskCompletions")?.let { arr ->
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    val cid = o.getString("id")
+                    val pid = if (!o.has("personId") || o.isNull("personId")) null
+                    else o.getString("personId")
+                    if (pid != null && pid !in personIds) fail("completion->person")
+                    val title = o.getString("title")
+                    if (title.trim().isEmpty() || title.length > 100) fail("completion title")
+                    val period = if (o.has("periodIndex")) o.getInt("periodIndex") else null
+                    if (period != null && period !in 0..10000) fail("completion periodIndex")
+                    val amount = if (o.has("amountFen")) o.getLong("amountFen") else null
+                    if (amount != null && (amount < 0 || amount > 99_999_999_999L)) {
+                        fail("completion amountFen")
+                    }
+                    io.github.xiaohaoz1.jiarenxia.data.db.FamilyTaskCompletionEntity(
+                        id = cid,
+                        taskId = o.getString("taskId"),
+                        personId = pid,
+                        title = title,
+                        scheduledEpochDay = if (o.has("scheduledEpochDay"))
+                            o.getLong("scheduledEpochDay") else null,
+                        completedEpochDay = o.getLong("completedEpochDay"),
+                        kind = enumOf(
+                            io.github.xiaohaoz1.jiarenxia.core.model.TaskKind::class.java,
+                            o.optString("kind", null), "completion kind"
+                        ).name,
+                        repeat = enumOf(
+                            io.github.xiaohaoz1.jiarenxia.core.model.TaskRepeat::class.java,
+                            o.optString("repeat", null), "completion repeat"
+                        ).name,
+                        periodIndex = period,
+                        amountFen = amount,
+                        legacy = o.optBoolean("legacy", false),
+                        createdAt = o.getLong("createdAt")
+                    )
+                }
+            } ?: emptyList()
+        } else {
+            tasksFixed.mapNotNull { (task, _) -> legacyCompletionOf(task) }
+        }
+        uniqueIds(taskCompletions.map { it.id }, "taskCompletions")
+
         val checklistsRaw = root.optJSONArray("checklists")?.let { arr ->
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
@@ -1258,6 +1339,7 @@ object BackupJson {
             prefs = prefs,
             customTitles = customTitles,
             tasks = tasksFixed,
+            taskCompletions = taskCompletions,
             contactLogs = contactLogs,
             contactPlans = contactPlans,
             personFacts = personFacts,
