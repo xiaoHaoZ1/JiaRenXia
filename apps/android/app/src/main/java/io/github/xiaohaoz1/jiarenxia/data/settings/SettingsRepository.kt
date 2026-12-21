@@ -231,6 +231,34 @@ interface SettingsRepository {
         get() = kotlinx.coroutines.flow.flowOf(false)
     suspend fun setGuardianPromoDismissed(dismissed: Boolean) {}
 
+    /**
+     * 主动关怀总开关（本机偏好，不进备份/共享），默认开启。
+     * 关闭只影响应用内关怀建议，不影响用户配置的定期联系提醒。
+     */
+    val careEnabled: Flow<Boolean> get() = kotlinx.coroutines.flow.flowOf(true)
+    suspend fun setCareEnabled(enabled: Boolean) {}
+
+    /**
+     * 明确选择「不提醒」的家人 id（本机偏好，不进备份/共享）。
+     * 与定期提醒周期互斥；不进入主动关怀，也不出现在催促性待联系建议里。
+     */
+    val careExcludedPersonIds: Flow<Set<String>>
+        get() = kotlinx.coroutines.flow.flowOf(emptySet())
+    suspend fun setCareExcluded(personId: String, excluded: Boolean) {}
+
+    /**
+     * 逐人暂缓主动关怀：personId → 恢复显示的起始本地 epochDay
+     * （当天 epochDay 小于该值时不展示）。仅作用于对应人物。
+     */
+    val careDeferredUntil: Flow<Map<String, Long>>
+        get() = kotlinx.coroutines.flow.flowOf(emptyMap())
+    suspend fun deferCare(personId: String, untilEpochDay: Long) {}
+    suspend fun clearCareDefer(personId: String) {}
+    /** 清理该人物相关的全部关怀偏好（删除人物/切换为定期提醒时）。 */
+    suspend fun clearCarePreferences(personId: String) {}
+    /** 清理已不在名册中的偏好（备份恢复、共享导入或历史残留）。 */
+    suspend fun pruneCarePreferences(validPersonIds: Set<String>) {}
+
     suspend fun clear()
 }
 
@@ -296,6 +324,9 @@ class SettingsRepositoryImpl @Inject constructor(
     private val keyReminderGuideSeen = booleanPreferencesKey("reminder_guide_seen")
     private val keyGuardianPromoDismissed =
         booleanPreferencesKey("guardian_promo_dismissed")
+    private val keyCareEnabled = booleanPreferencesKey("care_enabled")
+    private val keyCareExcluded = stringSetPreferencesKey("care_excluded_person_ids")
+    private val keyCareDeferred = stringSetPreferencesKey("care_deferred_until")
 
     override val remindersEnabled: Flow<Boolean> =
         dataStore.data.map { it[keyRemindersEnabled] ?: true }
@@ -618,6 +649,78 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setGuardianPromoDismissed(dismissed: Boolean) {
         dataStore.edit { it[keyGuardianPromoDismissed] = dismissed }
+    }
+
+    override val careEnabled: Flow<Boolean> =
+        dataStore.data.map { it[keyCareEnabled] ?: true }.distinctUntilChanged()
+
+    override suspend fun setCareEnabled(enabled: Boolean) {
+        dataStore.edit { it[keyCareEnabled] = enabled }
+    }
+
+    override val careExcludedPersonIds: Flow<Set<String>> =
+        dataStore.data.map { it[keyCareExcluded] ?: emptySet() }.distinctUntilChanged()
+
+    override suspend fun setCareExcluded(personId: String, excluded: Boolean) {
+        dataStore.edit { p ->
+            val cur = p[keyCareExcluded] ?: emptySet()
+            p[keyCareExcluded] = if (excluded) cur + personId else cur - personId
+        }
+    }
+
+    override val careDeferredUntil: Flow<Map<String, Long>> =
+        dataStore.data.map { p ->
+            (p[keyCareDeferred] ?: emptySet()).mapNotNull { entry ->
+                val sep = entry.lastIndexOf('=')
+                if (sep <= 0) return@mapNotNull null
+                val day = entry.substring(sep + 1).toLongOrNull()
+                    ?: return@mapNotNull null
+                entry.substring(0, sep) to day
+            }.toMap()
+        }.distinctUntilChanged()
+
+    override suspend fun deferCare(personId: String, untilEpochDay: Long) {
+        dataStore.edit { p ->
+            val cur = (p[keyCareDeferred] ?: emptySet()).filterNot {
+                it.substringBefore('=') == personId
+            }.toSet()
+            p[keyCareDeferred] = cur + (personId + "=" + untilEpochDay)
+        }
+    }
+
+    override suspend fun clearCareDefer(personId: String) {
+        dataStore.edit { p ->
+            val cur = p[keyCareDeferred] ?: return@edit
+            p[keyCareDeferred] = cur.filterNot {
+                it.substringBefore('=') == personId
+            }.toSet()
+        }
+    }
+
+    override suspend fun clearCarePreferences(personId: String) {
+        dataStore.edit { p ->
+            val excluded = p[keyCareExcluded]
+            if (excluded != null) p[keyCareExcluded] = excluded - personId
+            val deferred = p[keyCareDeferred]
+            if (deferred != null) {
+                p[keyCareDeferred] = deferred.filterNot {
+                    it.substringBefore('=') == personId
+                }.toSet()
+            }
+        }
+    }
+
+    override suspend fun pruneCarePreferences(validPersonIds: Set<String>) {
+        dataStore.edit { p ->
+            p[keyCareExcluded]?.let { excluded ->
+                p[keyCareExcluded] = excluded.filterTo(HashSet()) { it in validPersonIds }
+            }
+            p[keyCareDeferred]?.let { deferred ->
+                p[keyCareDeferred] = deferred.filterTo(HashSet()) {
+                    it.substringBefore('=') in validPersonIds
+                }
+            }
+        }
     }
 
     override suspend fun clear() {

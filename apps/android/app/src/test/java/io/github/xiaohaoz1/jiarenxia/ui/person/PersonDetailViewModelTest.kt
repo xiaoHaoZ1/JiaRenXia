@@ -35,6 +35,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +50,8 @@ class PersonDetailViewModelTest : RepoTestBase() {
     private val viewModels = mutableListOf<PersonDetailViewModel>()
     private var seq = 9000
     private lateinit var tasks: FamilyTaskRepositoryImpl
+    private lateinit var lastContacts: FakeContactRepository
+    private lateinit var lastSettings: io.github.xiaohaoz1.jiarenxia.data.FakeSettingsRepository
 
     @org.junit.After
     fun tearDownMain() {
@@ -69,14 +72,18 @@ class PersonDetailViewModelTest : RepoTestBase() {
     }
 
     private fun vm(personId: String): PersonDetailViewModel {
+        val contacts = FakeContactRepository()
+        val settings = io.github.xiaohaoz1.jiarenxia.data.FakeSettingsRepository()
+        lastContacts = contacts
+        lastSettings = settings
         return PersonDetailViewModel(
             SavedStateHandle(mapOf("personId" to personId)),
             repo,
-            FakeContactRepository(),
+            contacts,
             io.github.xiaohaoz1.jiarenxia.reminder.PostCallNotifier(
                 androidx.test.core.app.ApplicationProvider
                     .getApplicationContext(),
-                FakeContactRepository(),
+                contacts,
                 io.github.xiaohaoz1.jiarenxia.data.CallQuestionRepositoryImpl(
                     db,
                     object : IdGenerator { override fun newId() = "q-" + (++seq) },
@@ -108,7 +115,7 @@ class PersonDetailViewModelTest : RepoTestBase() {
                 object : IdGenerator { override fun newId() = "m-" + (++seq) },
                 object : TimeSource { override fun now() = now }
             ),
-            io.github.xiaohaoz1.jiarenxia.data.FakeSettingsRepository(),
+            settings,
             io.github.xiaohaoz1.jiarenxia.data.CallQuestionRepositoryImpl(
                 db,
                 object : IdGenerator { override fun newId() = "q-" + (++seq) },
@@ -162,6 +169,77 @@ class PersonDetailViewModelTest : RepoTestBase() {
         model.confirmCommonChildren()
         model.ui.first { it.parentCompletion == null && it.commonChildrenAsk == null }
         assertTrue(db.relationshipDao().getParentRecords(child).any { it.sourcePersonId == dad })
+    }
+
+    @Test
+    fun 联系三态设置互斥_不提醒写入本机偏好_新增联系支持自选时间() = runTest {
+        val me = createSelf()
+        val mom = repo.createRelative(
+            draft("妈妈", Gender.FEMALE), me, RelationRole.MOTHER
+        ).ok()
+        val model = vm(mom)
+        val initial = model.ui.first { !it.loading }
+        assertEquals(io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SMART_CARE,
+            io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SMART_CARE)
+        assertNull(initial.contactPlanDays)
+        assertFalse(initial.contactCareExcluded)
+
+        // 切到不提醒：清周期 + 写入排除；历史统计保留
+        model.setContactSetting(
+            io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.NO_REMIND, null)
+        val noRemind = model.ui.first { it.contactCareExcluded }
+        assertNull(noRemind.contactPlanDays)
+        assertTrue(mom in lastSettings.careExcludedPersonIds.value)
+        assertTrue(lastContacts.plans.value.isEmpty())
+
+        // 切到定期提醒：写入周期并移除不提醒
+        model.setContactSetting(
+            io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SCHEDULED, 14)
+        val scheduled = model.ui.first { it.contactPlanDays == 14 }
+        assertFalse(scheduled.contactCareExcluded)
+        assertEquals(14, lastContacts.plans.value[mom])
+        assertTrue(lastSettings.careExcludedPersonIds.value.isEmpty())
+
+        // 切回智能关怀：清掉周期
+        model.setContactSetting(
+            io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SMART_CARE, null)
+        val smart = model.ui.first { it.contactPlanDays == null && !it.contactCareExcluded }
+        assertEquals(io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SMART_CARE,
+            io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SMART_CARE)
+        assertTrue(lastContacts.plans.value.isEmpty())
+        assertNull(smart.contactPlanDays)
+
+        // 自选历史时间记一次（补记）；方式与备注保存
+        val chosen = 1_600_000_000_000L
+        model.logContactAt(chosen, io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod.MESSAGE, "补记")
+        val logged = model.ui.first { it.contactLogs.isNotEmpty() }
+        assertEquals(chosen, logged.contactLogs.single().atMillis)
+        assertEquals("补记", logged.contactLogs.single().note)
+    }
+
+    @Test
+    fun 已故人物与本人不能新增联系_编辑已有记录保留归属() = runTest {
+        val me = createSelf()
+        val grandpa = repo.createRelative(
+            draft("爷爷", Gender.MALE).copy(livingStatus = LivingStatus.DECEASED),
+            me, RelationRole.FATHER
+        ).ok()
+        val deceasedVm = vm(grandpa)
+        deceasedVm.ui.first { !it.loading }
+        deceasedVm.logContactAt(
+            now, io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod.CALL, null)
+        val failed = deceasedVm.ui.first { it.error != null }
+        assertTrue(failed.error!!.contains("不能再为这位家人新增联系"))
+        assertTrue(lastContacts.logs.value.isEmpty())
+        deceasedVm.onErrorShown()
+
+        val selfVm = vm(me)
+        selfVm.ui.first { !it.loading }
+        selfVm.logContactAt(
+            now, io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod.CALL, null)
+        val selfFailed = selfVm.ui.first { it.error != null }
+        assertTrue(selfFailed.error!!.contains("不能再为这位家人新增联系"))
+        assertTrue(lastContacts.logs.value.isEmpty())
     }
 
     private fun draft(name: String, gender: Gender) = PersonDraft(name, gender)

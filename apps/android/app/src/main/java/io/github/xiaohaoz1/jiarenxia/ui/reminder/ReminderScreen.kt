@@ -317,7 +317,7 @@ fun ReminderScreen(
                     notifEnabled = notifEnabled,
                     care = suggestion,
                     onRecent = onRecent,
-                    onSkipCare = care::skipToday,
+                    onSkipCare = { care.skipToday(suggestion?.id.orEmpty()) },
                     onOpenPerson = onOpenPerson,
                     onDial = { number ->
                         context.startActivity(
@@ -325,6 +325,10 @@ fun ReminderScreen(
                         )
                     },
                     onLogContact = viewModel::logContactNow,
+                    onLogContactAt = viewModel::logContactAt,
+                    onSkipPerson = care::skipToday,
+                    onDeferPerson = care::deferDays,
+                    onStopPerson = care::stopForPerson,
                     onPersonDial = { personId, label, number ->
                         scope.launch {
                             val req = io.github.xiaohaoz1.jiarenxia.ui.common
@@ -455,6 +459,9 @@ fun ReminderContent(
     onLogContact: (String,
         io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
         String?) -> Unit = { _, _, _ -> },
+    onLogContactAt: (String, Long,
+        io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
+        String?) -> Unit = { pid, _, m, n -> onLogContact(pid, m, n) },
     onNotifSettings: () -> Unit,
     onOpenTask: (String) -> Unit = {},
     onMarkDone: (TaskRow) -> Unit = {},
@@ -470,6 +477,9 @@ fun ReminderContent(
     care: io.github.xiaohaoz1.jiarenxia.domain.CareSuggestion? = null,
     onRecent: (String) -> Unit = {},
     onSkipCare: () -> Unit = {},
+    onSkipPerson: (String) -> Unit = { onSkipCare() },
+    onDeferPerson: (String, Int) -> Unit = { _, _ -> },
+    onStopPerson: (String) -> Unit = {},
     onDismissGuide: () -> Unit = {}
 ) {
     /** “以后的事项”“已办”折叠状态（默认收起，横竖屏/进程存活期间保留）。 */
@@ -518,7 +528,9 @@ fun ReminderContent(
                     },
                     onLog = { contactLogFor = care.id },
                     onRecent = { onRecent(care.id) },
-                    onSkip = onSkipCare
+                    onSkip = { onSkipPerson(care.id) },
+                    onDeferDays = { days -> onDeferPerson(care.id, days) },
+                    onStopForPerson = { onStopPerson(care.id) }
                 )
             }
         }
@@ -816,47 +828,18 @@ fun ReminderContent(
         item { Spacer(Modifier.height(96.dp)) }
     }
     }
-    // “记一次联系”面板
+    // “记一次联系”面板：所有入口共用同一套联系记录编辑组件（支持补记历史）
     contactLogFor?.let { pid ->
-        var method by remember {
-            mutableStateOf(io.github.xiaohaoz1.jiarenxia.core.model
-                .ContactMethod.CALL)
-        }
-        var noteText by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { contactLogFor = null },
-            title = { DialogTitle("记一次联系") },
-            text = {
-                Column {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod
-                            .entries.forEach { m ->
-                                FilterChip(
-                                    selected = method == m,
-                                    onClick = { method = m },
-                                    label = { Text(m.label) }
-                                )
-                            }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = noteText,
-                        onValueChange = { noteText = it.take(100) },
-                        label = { Text("备注（可空）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+        val label = st.contactDue.firstOrNull { it.personId == pid }?.label
+            ?: care?.takeIf { it.id == pid }?.name
+            ?: "家人"
+        io.github.xiaohaoz1.jiarenxia.ui.contact.ContactLogEditorDialog(
+            personLabel = label,
+            onSave = { at, method, note ->
+                onLogContactAt(pid, at, method, note)
+                contactLogFor = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onLogContact(pid, method, noteText.ifBlank { null })
-                    contactLogFor = null
-                }) { Text("保存") }
-            },
-            dismissButton = {
-                TextButton(onClick = { contactLogFor = null }) { Text("取消") }
-            }
+            onDismiss = { contactLogFor = null }
         )
     }
 

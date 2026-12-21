@@ -117,5 +117,34 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setGuardianPromoDismissed(dismissed: Boolean) {
         guardianPromoDismissed.value = dismissed
     }
+    override val careEnabled = MutableStateFlow(true)
+    override suspend fun setCareEnabled(enabled: Boolean) {
+        careEnabled.value = enabled
+    }
+    override val careExcludedPersonIds = MutableStateFlow<Set<String>>(emptySet())
+    override suspend fun setCareExcluded(personId: String, excluded: Boolean) {
+        careExcludedPersonIds.value = if (excluded) {
+            careExcludedPersonIds.value + personId
+        } else {
+            careExcludedPersonIds.value - personId
+        }
+    }
+    override val careDeferredUntil = MutableStateFlow<Map<String, Long>>(emptyMap())
+    override suspend fun deferCare(personId: String, untilEpochDay: Long) {
+        careDeferredUntil.value = careDeferredUntil.value + (personId to untilEpochDay)
+    }
+    override suspend fun clearCareDefer(personId: String) {
+        careDeferredUntil.value = careDeferredUntil.value - personId
+    }
+    override suspend fun clearCarePreferences(personId: String) {
+        careExcludedPersonIds.value = careExcludedPersonIds.value - personId
+        clearCareDefer(personId)
+    }
+    override suspend fun pruneCarePreferences(validPersonIds: Set<String>) {
+        careExcludedPersonIds.value =
+            careExcludedPersonIds.value.filterTo(HashSet()) { it in validPersonIds }
+        careDeferredUntil.value =
+            careDeferredUntil.value.filterKeys { it in validPersonIds }
+    }
     override suspend fun clear() {}
 }

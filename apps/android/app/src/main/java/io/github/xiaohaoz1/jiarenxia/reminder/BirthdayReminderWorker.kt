@@ -557,6 +557,7 @@ class BirthdayReminderWorker @AssistedInject constructor(
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val plans = contactRepository.getPlanList()
         if (plans.isEmpty()) return
+        val excluded = settings.careExcludedPersonIds.first()
         val overview = observeOverview().first() ?: return
         val logs = contactRepository.getLogs().groupBy { it.personId }
         val titles = overview.byId.mapValues { (_, o) ->
@@ -567,6 +568,7 @@ class BirthdayReminderWorker @AssistedInject constructor(
         val nm = NotificationManagerCompat.from(context)
         ensureContactChannel()
         plans.forEach { plan ->
+            if (plan.personId in excluded) return@forEach
             val key = "contact:" + plan.personId
             if (key in posted) return@forEach
             val status = io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule

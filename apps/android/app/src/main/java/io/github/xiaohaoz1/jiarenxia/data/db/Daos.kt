@@ -217,9 +217,13 @@ interface ContactLogDao {
     @Insert suspend fun insert(entity: ContactLogEntity)
     @Insert suspend fun insertAll(entities: List<ContactLogEntity>)
     @Query("DELETE FROM contact_logs WHERE id = :id") suspend fun delete(id: String)
+    @Query("SELECT * FROM contact_logs WHERE id = :id") suspend fun getById(id: String): ContactLogEntity?
+    /** 只更新联系时间、方式与备注：保留 id、person_id、created_at 及未来扩展列。 */
+    @Query("UPDATE contact_logs SET at_millis = :atMillis, method = :method, note = :note WHERE id = :id")
+    suspend fun updateContent(id: String, atMillis: Long, method: String, note: String?): Int
     @Query("SELECT * FROM contact_logs") fun observeAll(): Flow<List<ContactLogEntity>>
     @Query("SELECT * FROM contact_logs") suspend fun getAll(): List<ContactLogEntity>
-    @Query("SELECT * FROM contact_logs WHERE person_id = :personId ORDER BY at_millis DESC")
+    @Query("SELECT * FROM contact_logs WHERE person_id = :personId ORDER BY at_millis DESC, created_at DESC, id DESC")
     fun observeForPerson(personId: String): Flow<List<ContactLogEntity>>
     @Query("SELECT * FROM contact_logs WHERE person_id = :personId ORDER BY at_millis DESC LIMIT 1")
     suspend fun latestForPerson(personId: String): ContactLogEntity?

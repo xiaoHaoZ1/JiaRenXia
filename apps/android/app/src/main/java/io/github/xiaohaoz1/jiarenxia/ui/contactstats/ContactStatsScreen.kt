@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Person
@@ -42,10 +43,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +79,7 @@ import io.github.xiaohaoz1.jiarenxia.data.ContactIntervals
 import io.github.xiaohaoz1.jiarenxia.domain.PersonPickItem
 import io.github.xiaohaoz1.jiarenxia.ui.common.AppDialogFontScale
 import io.github.xiaohaoz1.jiarenxia.ui.common.PersonPickerDialog
+import io.github.xiaohaoz1.jiarenxia.ui.contact.ContactLogEditorDialog
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DoubleRule
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
@@ -96,16 +103,39 @@ fun ContactStatsScreen(
     viewModel: ContactStatsViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
-    ContactStatsContent(
-        st = st,
-        today = LocalDate.now(),
-        onBack = onBack,
-        onSelectPerson = viewModel::selectPerson,
-        onSelectRange = viewModel::selectRange,
-        onSelectSort = viewModel::selectSort,
-        onLogContact = viewModel::logContact,
-        onDeleteLog = viewModel::deleteLog
-    )
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) {
+        viewModel.undoNoticeFlow.collect { notice ->
+            val res = snackbarHostState.showSnackbar(
+                message = "已删除这条联系记录",
+                actionLabel = "撤销",
+                duration = SnackbarDuration.Short
+            )
+            if (res == SnackbarResult.ActionPerformed) {
+                viewModel.undoDeleteLog(notice.deletedId)
+            } else {
+                viewModel.discardDeletedLog(notice.deletedId)
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        ContactStatsContent(
+            st = st,
+            today = LocalDate.now(),
+            onBack = onBack,
+            onSelectPerson = viewModel::selectPerson,
+            onSelectRange = viewModel::selectRange,
+            onSelectSort = viewModel::selectSort,
+            onLogContact = viewModel::logContact,
+            onLogContactAt = viewModel::logContactAt,
+            onUpdateLog = viewModel::updateLog,
+            onDeleteLog = viewModel::deleteLog
+        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+        )
+    }
 }
 
 /** 联系统计页无状态主体（Roborazzi 截图直接注入合成数据）。 */
@@ -118,6 +148,10 @@ fun ContactStatsContent(
     onSelectRange: (ContactStatsRange) -> Unit = {},
     onSelectSort: (ContactStatsSort) -> Unit = {},
     onLogContact: (String, ContactMethod, String?) -> Unit = { _, _, _ -> },
+    onLogContactAt: (String, Long, ContactMethod, String?) -> Unit = { pid, _, m, n ->
+        onLogContact(pid, m, n)
+    },
+    onUpdateLog: (String, Long, ContactMethod, String?) -> Unit = { _, _, _, _ -> },
     onDeleteLog: (String) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
@@ -125,6 +159,8 @@ fun ContactStatsContent(
     var showPersonPicker by rememberSaveable { mutableStateOf(false) }
     var showLogPersonPicker by rememberSaveable { mutableStateOf(false) }
     var logDialogFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingLogId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editingLog = editingLogId?.let { id -> st.records.firstOrNull { it.id == id } }
 
     val pickItems = remember(st.people) {
         st.people.map { p ->
@@ -222,7 +258,7 @@ fun ContactStatsContent(
                             items(st.records, key = { "contact-" + it.id }) { log ->
                                 ContactRecordCard(
                                     log = log,
-                                    onDelete = onDeleteLog
+                                    onClick = { editingLogId = log.id }
                                 )
                             }
                         } else {
@@ -339,13 +375,31 @@ fun ContactStatsContent(
     logDialogFor?.let { pid ->
         val person = st.people.firstOrNull { it.personId == pid }
             ?: st.selectedPerson?.takeIf { it.personId == pid }
-        ContactLogDialog(
+        ContactLogEditorDialog(
             personLabel = person?.displayLabel ?: "家人",
-            onSave = { method, note ->
-                onLogContact(pid, method, note)
+            onSave = { at, method, note ->
+                onLogContactAt(pid, at, method, note)
                 logDialogFor = null
             },
             onDismiss = { logDialogFor = null }
+        )
+    }
+
+    editingLog?.let { log ->
+        val person = st.people.firstOrNull { it.personId == log.personId }
+            ?: st.selectedPerson?.takeIf { it.personId == log.personId }
+        ContactLogEditorDialog(
+            personLabel = person?.displayLabel ?: "家人",
+            initialLog = log,
+            onSave = { at, method, note ->
+                onUpdateLog(log.id, at, method, note)
+                editingLogId = null
+            },
+            onDelete = {
+                onDeleteLog(log.id)
+                editingLogId = null
+            },
+            onDismiss = { editingLogId = null }
         )
     }
 }
@@ -995,13 +1049,16 @@ private fun LongTimeRow(
 @Composable
 private fun ContactRecordCard(
     log: ContactLog,
-    onDelete: (String) -> Unit
+    onClick: () -> Unit
 ) {
     JrxCard(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
@@ -1019,13 +1076,11 @@ private fun ContactRecordCard(
                     )
                 }
             }
-            IconButton(onClick = { onDelete(log.id) }) {
-                Icon(
-                    Icons.Rounded.Close,
-                    contentDescription = "删除这条联系记录",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Icon(
+                Icons.Rounded.ChevronRight,
+                contentDescription = "编辑这条联系记录",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -1043,65 +1098,4 @@ private fun GentleNoteCard(text: String) {
     }
 }
 
-/** 记一次联系对话框（与人物详情一致：方式胶囊 + ≤100 字备注）。 */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ContactLogDialog(
-    personLabel: String,
-    onSave: (ContactMethod, String?) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var method by rememberSaveable { mutableStateOf(ContactMethod.CALL) }
-    var note by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            AppDialogFontScale {
-                Column {
-                    DialogTitle("记一次联系")
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        personLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        },
-        text = {
-            AppDialogFontScale {
-                Column {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ContactMethod.entries.forEach { m ->
-                            FilterChip(
-                                selected = method == m,
-                                onClick = { method = m },
-                                label = { Text(m.label) }
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it.take(100) },
-                        label = { Text("备注（可空）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            AppDialogFontScale {
-                TextButton(onClick = {
-                    onSave(method, note.trim().ifBlank { null })
-                }) { Text("保存") }
-            }
-        },
-        dismissButton = {
-            AppDialogFontScale {
-                TextButton(onClick = onDismiss) { Text("取消") }
-            }
-        }
-    )
-}
+/** 记一次联系 / 编辑已有记录统一使用 ui.contact.ContactLogEditorDialog。 */

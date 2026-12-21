@@ -4,7 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.xiaohaoz1.jiarenxia.domain.contactstats.ContactStatsClock
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,6 +75,8 @@ private data class PersonDetailCombine(val values: Array<out Any?>) {
     @Suppress("UNCHECKED_CAST")
     val callQuestions get() = values[15] as List<
         io.github.xiaohaoz1.jiarenxia.data.db.CallQuestionEntity>
+    @Suppress("UNCHECKED_CAST")
+    val careExcludedIds get() = values[16] as Set<String>
 }
 
 data class PersonDetailUiState(
@@ -89,8 +93,10 @@ data class PersonDetailUiState(
         io.github.xiaohaoz1.jiarenxia.data.DateEntry> = emptyMap(),
     /** 忌日。 */
     val deathDate: io.github.xiaohaoz1.jiarenxia.data.DateEntry? = null,
-    /** 联系周期（天）；null = 不提醒。 */
+    /** 联系周期（天）；null = 未设置固定周期（智能关怀或明确不提醒，见 [contactCareExcluded]）。 */
     val contactPlanDays: Int? = null,
+    /** 是否明确选择「不提醒」（本机 DataStore 偏好）。 */
+    val contactCareExcluded: Boolean = false,
     val nextContactDate: java.time.LocalDate? = null,
     /** 联系记录（新的在前）。 */
     val contactLogs: List<io.github.xiaohaoz1.jiarenxia.core.model.ContactLog> =
@@ -257,7 +263,8 @@ class PersonDetailViewModel @Inject constructor(
                 medicationRepository.observePrefs(),
                 settings.medRemindersEnabled,
                 settings.medOnTimeEnabled,
-                callQuestionRepository.observeForPerson(personId)
+                callQuestionRepository.observeForPerson(personId),
+                settings.careExcludedPersonIds
             ) { values -> PersonDetailCombine(values) }
                 .collect { comb ->
                     val detail = comb.detail
@@ -311,6 +318,7 @@ class PersonDetailViewModel @Inject constructor(
                                     it.person.id == personId
                             },
                             contactPlanDays = contactPlan?.intervalDays,
+                            contactCareExcluded = personId in comb.careExcludedIds,
                             nextContactDate = contactStatus?.let {
                                 today.minusDays(it.overdueDays.toLong())
                             },
@@ -714,11 +722,48 @@ class PersonDetailViewModel @Inject constructor(
         viewModelScope.launch { postCall.logConnected(prompt, checkedQuestionIds) }
     }
 
-    /** 联系周期：null 关闭提醒。 */
+    /**
+     * 保存三态联系设置（智能关怀 / 定期提醒 / 不提醒）：
+     * - 定期提醒写 ContactPlan；智能关怀与不提醒清掉周期；
+     * - 不提醒写入本机 DataStore 排除集合，与智能关怀互斥；
+     * - 切换任一状态都清理该人的暂缓偏好。不改变全局主动关怀开关与其他家人。
+     */
+    fun setContactSetting(mode: io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode, days: Int? = null) {
+        viewModelScope.launch {
+            try {
+                when (mode) {
+                    io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SCHEDULED -> {
+                        val interval = days ?: io.github.xiaohaoz1.jiarenxia.data.ContactIntervals.WEEK
+                        contactRepository.setPlan(personId, interval)
+                        settings.setCareExcluded(personId, false)
+                        settings.clearCareDefer(personId)
+                    }
+                    io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.SMART_CARE -> {
+                        contactRepository.setPlan(personId, null)
+                        settings.setCareExcluded(personId, false)
+                        settings.clearCareDefer(personId)
+                    }
+                    io.github.xiaohaoz1.jiarenxia.domain.contact.ContactSettingMode.NO_REMIND -> {
+                        contactRepository.setPlan(personId, null)
+                        settings.setCareExcluded(personId, true)
+                        settings.clearCareDefer(personId)
+                    }
+                }
+            } catch (_: android.database.sqlite.SQLiteException) {
+                _ui.update { it.copy(error = "联系提醒保存失败，请重试") }
+            }
+        }
+    }
+
+    /** 联系周期：null 关闭周期提醒；有周期时退出「不提醒」并清理暂缓。 */
     fun setContactPlan(days: Int?, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             try {
                 contactRepository.setPlan(personId, days)
+                if (days != null) {
+                    settings.setCareExcluded(personId, false)
+                    settings.clearCareDefer(personId)
+                }
             } catch (_: android.database.sqlite.SQLiteException) {
                 _ui.update { it.copy(error = "联系提醒保存失败，请重试") }
                 return@launch
@@ -727,19 +772,88 @@ class PersonDetailViewModel @Inject constructor(
         }
     }
 
-    /** 记一次联系（当前时间）。 */
+    /** 记一次联系（当前时间；兼容旧调用）。 */
     fun logContact(
+        method: io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
+        note: String?
+    ) = logContactAt(System.currentTimeMillis(), method, note)
+
+    /** 记一次联系（自选联系时间，支持补记历史；已故人物与本人不能新增）。 */
+    fun logContactAt(
+        atMillis: Long,
         method: io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
         note: String?
     ) {
         viewModelScope.launch {
-            contactRepository.logContact(
-                personId, method, note, System.currentTimeMillis())
+            val person = _ui.value.detail?.person ?: return@launch
+            if (!io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule.eligible(person)) {
+                _ui.update { it.copy(error = "不能再为这位家人新增联系") }
+                return@launch
+            }
+            val r = contactRepository.logContact(personId, method, note, atMillis)
+            if (r is FamilyResult.Failure) {
+                _ui.update { it.copy(error = r.error.message) }
+            }
         }
     }
 
+    /** 编辑已有记录：只改时间、方式与备注，保留记录 id、createdAt 与人物归属。 */
+    fun updateContactLog(
+        id: String,
+        atMillis: Long,
+        method: io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
+        note: String?
+    ) {
+        viewModelScope.launch {
+            val r = contactRepository.updateLog(id, atMillis, method, note)
+            if (r is FamilyResult.Failure) {
+                _ui.update { it.copy(error = r.error.message) }
+            }
+        }
+    }
+
+    private val undoNotices = kotlinx.coroutines.channels.Channel<
+        io.github.xiaohaoz1.jiarenxia.ui.contact.ContactUndoNotice>(
+        kotlinx.coroutines.channels.Channel.BUFFERED
+    )
+    private val deletedLogs = mutableMapOf<
+        String, io.github.xiaohaoz1.jiarenxia.data.DeletedContactLog>()
+
+    /** 删除后可撤销提示（页面逐一展示 Snackbar + 撤销）。 */
+    val undoNoticeFlow: kotlinx.coroutines.flow.Flow<
+        io.github.xiaohaoz1.jiarenxia.ui.contact.ContactUndoNotice> = undoNotices.receiveAsFlow()
+
+    /** 删除一条联系记录；成功后保留完整原始行用于撤销。 */
     fun deleteContactLog(id: String) {
-        viewModelScope.launch { contactRepository.deleteLog(id) }
+        viewModelScope.launch {
+            val deleted = contactRepository.deleteLogForUndo(id) ?: return@launch
+            synchronized(deletedLogs) { deletedLogs[id] = deleted }
+            val label = _ui.value.detail?.person?.name ?: "家人"
+            undoNotices.trySend(
+                io.github.xiaohaoz1.jiarenxia.ui.contact.ContactUndoNotice(id, label)
+            )
+        }
+    }
+
+    /** 撤销删除：原样恢复完整记录；同一 id 重复调用不会重复创建。 */
+    fun undoDeleteLog(id: String) {
+        val snapshot = synchronized(deletedLogs) { deletedLogs.remove(id) } ?: return
+        viewModelScope.launch {
+            when (val r = contactRepository.restoreLog(snapshot)) {
+                is FamilyResult.Success -> Unit
+                is FamilyResult.Failure -> {
+                    val msg = if (r.error == io.github.xiaohaoz1.jiarenxia.data.FamilyError.PersonNotFound) {
+                        "人物已删除，无法撤销这条联系记录"
+                    } else r.error.message
+                    _ui.update { it.copy(error = msg) }
+                }
+            }
+        }
+    }
+
+    /** Snackbar 消失/放弃撤销时清理内存快照。 */
+    fun discardDeletedLog(id: String) {
+        synchronized(deletedLogs) { deletedLogs.remove(id) }
     }
 
     /** 新增「关于TA」；预设尺码同名时替换旧值。 */
@@ -848,7 +962,10 @@ class PersonDetailViewModel @Inject constructor(
     fun deletePerson() {
         viewModelScope.launch {
             when (repository.deletePerson(personId)) {
-                is FamilyResult.Success -> _ui.update { it.copy(deleted = true) }
+                is FamilyResult.Success -> {
+                    settings.clearCarePreferences(personId)
+                    _ui.update { it.copy(deleted = true) }
+                }
                 is FamilyResult.Failure -> { /* CannotDeleteSelf 已由 UI 隐藏删除入口兜底 */ }
             }
         }

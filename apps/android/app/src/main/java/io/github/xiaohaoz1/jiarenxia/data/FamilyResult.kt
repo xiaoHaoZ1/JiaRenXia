@@ -70,4 +70,7 @@ sealed class FamilyError(val message: String) {
     data object CallQuestionTextInvalid : FamilyError("要问的事需要 1–40 个字")
     data object CallQuestionLimitReached : FamilyError("每人最多记 10 条要问的事")
     data object CallQuestionNotFound : FamilyError("这条要问的事不存在")
+    data object InvalidContactTime : FamilyError("联系时间不能晚于现在")
+    data object ContactLogNotFound : FamilyError("这条联系记录已不存在")
+    data object ContactPersonNotEligible : FamilyError("不能再为这位家人新增联系")
 }

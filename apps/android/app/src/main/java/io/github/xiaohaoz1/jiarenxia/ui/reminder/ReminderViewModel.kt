@@ -195,7 +195,9 @@ class ReminderViewModel @Inject constructor(
         contactRepository.observePlanList()
             .combine(contactRepository.observeAllLogs()) { p, l -> p to l }
             .combine(homeVisitRepository.observeHomes()) { (p, l), h -> Triple(p, l, h) }
-    ) { (st, ov), (plans, logs, homes) ->
+            .combine(settings.careExcludedPersonIds) { tri, excluded -> tri to excluded }
+    ) { (st, ov), (contactData, excludedIds) ->
+        val (plans, logs, homes) = contactData
         val today = LocalDate.now()
         val logsBy = logs.groupBy { it.personId }
         val titles2 = ov?.byId?.mapValues { (_, o) ->
@@ -205,6 +207,7 @@ class ReminderViewModel @Inject constructor(
         }.orEmpty()
         st.copy(
             contactDue = plans.mapNotNull { plan ->
+                if (plan.personId in excludedIds) return@mapNotNull null
                 if (!io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule
                         .eligible(ov?.byId?.get(plan.personId)?.person)
                 ) return@mapNotNull null
@@ -328,15 +331,22 @@ class ReminderViewModel @Inject constructor(
         viewModelScope.launch { postCall.logConnected(prompt, checkedQuestionIds) }
     }
 
-    /** 时间线“记一次”：自选方式与备注。 */
+    /** 时间线“记一次”（当前时间；兼容旧调用）。 */
     fun logContactNow(
         personId: String,
         method: io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
         note: String?
+    ) = logContactAt(personId, System.currentTimeMillis(), method, note)
+
+    /** 时间线“记一次”（自选日期时间，支持补记历史）。 */
+    fun logContactAt(
+        personId: String,
+        atMillis: Long,
+        method: io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod,
+        note: String?
     ) {
         viewModelScope.launch {
-            contactRepository.logContact(
-                personId, method, note, System.currentTimeMillis())
+            contactRepository.logContact(personId, method, note, atMillis)
         }
     }
 

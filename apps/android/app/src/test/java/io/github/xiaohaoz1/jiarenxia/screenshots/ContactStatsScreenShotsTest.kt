@@ -196,7 +196,7 @@ class ContactStatsScreenShotsTest {
                 "记一次联系", "全部 ›",
                 "打电话问了降压药还有没有"
             )
-            assertDescs("删除这条联系记录")
+            assertDescs("编辑这条联系记录")
         }
     }
 
@@ -322,7 +322,7 @@ class ContactStatsScreenShotsTest {
                 "讲了一下最近的身体情况", "约好周末回家吃饭"
             )
             assertNoTexts("家人联系情况", "很久没联系了")
-            assertDescs("删除这条联系记录")
+            assertDescs("编辑这条联系记录")
         }
     }
 
@@ -360,7 +360,7 @@ class ContactStatsScreenShotsTest {
                 "母亲 · 周婉清", "126 次", "全部联系记录", "共 126 条",
                 "2026年10月17日 · 电话", "打电话问了降压药还有没有"
             )
-            assertDescs("删除这条联系记录")
+            assertDescs("编辑这条联系记录")
         }
     }
 
