@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToLog
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -5391,6 +5393,11 @@ class ScreenShotsTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithContentDescription("药品照片 2").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(androidx.compose.ui.test.isDialog()).performTouchInput {
+            val delta = androidx.compose.ui.geometry.Offset(width / 10f, 0f)
+            pinch(center - delta, center - delta * 3f, center + delta, center + delta * 3f)
+        }
         composeRule.onNodeWithText("移除照片").performClick()
         composeRule.waitForIdle()
         check(remaining == 1)
@@ -5406,7 +5413,28 @@ class ScreenShotsTest {
                 st, Demo.today, io.github.xiaohaoz1.jiarenxia.ui.med.MedEditCallbacks(), {}
             )
         }
-        assertTexts("添加照片", "补充用法、规格和备注", "保存")
+        assertTexts("拍照", "添加照片", "补充用法、规格和备注", "保存")
+        val ctx = composeRule.activity
+        val authority = ctx.packageName + ".share-provider"
+        val provider = checkNotNull(ctx.packageManager.resolveContentProvider(
+            authority, android.content.pm.PackageManager.GET_META_DATA))
+        check(!provider.exported && provider.grantUriPermissions)
+        // Windows 上的 Robolectric 使用反斜杠，FileProvider 按 Android 的斜杠判断子路径。
+        // 所有平台都检查实际注册的根目录，在同 Android 路径语义的宿主上再验证 URI。
+        checkNotNull(provider.loadXmlMetaData(ctx.packageManager, "android.support.FILE_PROVIDER_PATHS")).use { xml ->
+            var found = false
+            while (xml.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType == org.xmlpull.v1.XmlPullParser.START_TAG &&
+                    xml.name == "cache-path" && xml.getAttributeValue(null, "name") == "med_camera" &&
+                    xml.getAttributeValue(null, "path") == "med_camera/") found = true
+            }
+            check(found)
+        }
+        if (File.separatorChar == '/') {
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, authority,
+                File(ctx.cacheDir, "med_camera/test.jpg"))
+            check(uri.path == "/med_camera/test.jpg")
+        }
         composeRule.onNodeWithText("短期疗程").assertDoesNotExist()
     }
 }

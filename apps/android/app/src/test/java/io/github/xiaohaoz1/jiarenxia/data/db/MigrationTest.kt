@@ -1373,6 +1373,23 @@ class MigrationTest {
             "SELECT `course_refill_enabled` FROM `medication_person_prefs` " +
                 "WHERE `person_id`='p2'"
         ).use { c -> assertTrue(c.moveToFirst()); assertEquals(1, c.getInt(0)) }
+        // 旧药品、时刻和开关在照片表迁移后仍保留。
+        MIGRATION_23_24.migrate(migrated)
+        MIGRATION_24_25.migrate(migrated)
+        MIGRATION_25_26.migrate(migrated)
+        migrated.query("SELECT name FROM medications WHERE id='m1'").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("阿莫西林", it.getString(0))
+        }
+        migrated.query("SELECT COUNT(*) FROM medication_times WHERE medication_id='m1'").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(2, it.getInt(0))
+        }
+        migrated.query("SELECT COUNT(*) FROM medication_person_prefs WHERE person_id='p2'").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(1, it.getInt(0))
+        }
+        migrated.execSQL("INSERT INTO medication_photos VALUES ('m1',0,X'0102')")
         // 级联：删人物带走其 medications/times/prefs
         migrated.execSQL("INSERT INTO `medications` (`id`,`person_id`,`name`,`usage`,`start_epoch_day`,`created_at`,`updated_at`) VALUES ('m2','p2','维生素','LONG_TERM',20000,1,1)")
         migrated.execSQL("DELETE FROM `persons` WHERE `id`='p2'")
@@ -1383,6 +1400,9 @@ class MigrationTest {
         // p1 的药保留
         migrated.query("SELECT COUNT(*) FROM `medications` WHERE `id`='m1'")
             .use { c -> assertTrue(c.moveToFirst()); assertEquals(1, c.getInt(0)) }
+        migrated.execSQL("DELETE FROM persons WHERE id='p1'")
+        migrated.query("SELECT COUNT(*) FROM medication_photos")
+            .use { c -> assertTrue(c.moveToFirst()); assertEquals(0, c.getInt(0)) }
         migrated.close()
         dbFile.delete()
     }

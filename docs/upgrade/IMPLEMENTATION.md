@@ -78,7 +78,7 @@ gradlew.bat :app:testDebugUnitTest :core:kinship:test :core:model:test :app:lint
 - `:app:testDebugUnitTest`：1713 tests，0 failures，27 skipped；`:core:kinship:test`、`:core:model:test` 通过。
 - `:app:lintDebug`：通过，0 error（仅既有 warning）。
 - `:app:assembleDebug`：成功，`app-debug.apk` 27,059,914 字节。
-- `:app:assembleRelease`：成功（带签名），`app-release.apk` 4,193,715 字节；较改版前 4,010,707 字节增加约 183 KB。
+- 首页改版阶段的带签名包为 4,193,715 字节，比官网 2.7.0 的 4,177,331 字节增加 16 KiB。此前对比用的 4,010,707 字节文件属于旧版 2.4.6。
 - 原有备份、恢复、共享、提醒、联系、用药、家庭日历、人物详情等测试与构建均未回归失败。
 
 ## 3. 截图索引（`docs/upgrade/screenshots/`）

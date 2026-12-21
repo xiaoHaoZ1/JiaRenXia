@@ -101,7 +101,8 @@ data class HomeCareSource(
     val careExcludedPersonIds: Set<String> = emptySet(),
     val careDeferredUntil: Map<String, Long> = emptyMap(),
     val medRemindersEnabled: Boolean = true,
-    val medOnTimeEnabled: Boolean = true
+    val medOnTimeEnabled: Boolean = true,
+    val logsByPerson: Map<String, List<ContactLog>>? = null
 )
 
 /**
@@ -322,7 +323,7 @@ object HomeCareDigest {
 
         // ---------- 3. 联系计划到期（排除「不提醒」） ----------
         val excluded = source.careExcludedPersonIds
-        val logsByPerson = source.contactLogs.groupBy { it.personId }
+        val logsByPerson = source.logsByPerson ?: source.contactLogs.groupBy { it.personId }
         val plannedIds = source.contactPlans.mapTo(HashSet()) { it.personId }
         for (plan in source.contactPlans) {
             val personId = plan.personId

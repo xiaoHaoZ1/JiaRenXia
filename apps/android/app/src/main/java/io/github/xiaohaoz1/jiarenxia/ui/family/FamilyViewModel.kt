@@ -98,7 +98,10 @@ class FamilyViewModel @Inject constructor(
         val numbers: Map<String, String>,
         val plans: List<ContactPlan>,
         val logs: List<ContactLog>
-    )
+    ) {
+        // 两条下游流均在后台使用，避免在主线程分组。
+        val logsByPerson by lazy { logs.groupBy { it.personId } }
+    }
 
     /** 首页两条流共用的核心数据：关系图、默认号码、联系计划与记录只订阅一次。 */
     private val coreDataFlow = combine(
@@ -161,8 +164,7 @@ class FamilyViewModel @Inject constructor(
         val ov = core.overview
         val nums = core.numbers
         val plans = core.plans
-        val logs = core.logs
-        val logsByPerson = logs.groupBy { it.personId }
+        val logsByPerson = core.logsByPerson
         val overdue = plans.mapNotNull { plan ->
             if (!ContactSchedule.eligible(ov?.byId?.get(plan.personId)?.person)) {
                 return@mapNotNull null
@@ -262,6 +264,7 @@ class FamilyViewModel @Inject constructor(
             dateEntries = extras.dates,
             contactPlans = core.plans,
             contactLogs = core.logs,
+            logsByPerson = core.logsByPerson,
             tasks = extras.tasks,
             medications = extras.medications,
             medicationPrefs = extras.medPrefs,
