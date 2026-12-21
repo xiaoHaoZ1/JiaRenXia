@@ -59,7 +59,7 @@ class BackupManager @Inject constructor(
                 contactLogs, contactPlans, personFacts, homeVisits,
                 pregnancies, pregnancyBabies, checklists, checklistItems,
                 babyCelebrations, medications, medicationTimes,
-                medicationPrefs, callQuestions) = persons
+                medicationPrefs, callQuestions, taskCompletions) = persons
             val avatarMap = persons2.mapNotNull { p ->
                 p.avatarPath?.let { rel ->
                     val f = File(context.filesDir, rel)
@@ -76,6 +76,7 @@ class BackupManager @Inject constructor(
                 tasks = tasks.map { task ->
                     task to taskOffsets.filter { it.taskId == task.id }
                 },
+                taskCompletions = taskCompletions,
                 contactLogs = contactLogs,
                 contactPlans = contactPlans,
                 personFacts = personFacts,
@@ -156,8 +157,12 @@ class BackupManager @Inject constructor(
             require(sharedBy in personIds) { "sharedBy 必须在分享人选内" }
         }
         val snap = db.withTransaction { snapshotTables() }
-        val (allPersons, allPhones, allRels, allDates, allPrefs, allOffsets, _,
-            _, _, _, _, _, _, _, _, _, _, _, _, _) = snap
+        val allPersons = snap.persons
+        val allPhones = snap.phones
+        val allRels = snap.relationships
+        val allDates = snap.dates
+        val allPrefs = snap.prefs
+        val allOffsets = snap.offsets
         val keep = personIds
             ?: allPersons.mapTo(HashSet()) { it.id }
         val persons = allPersons.filter { it.id in keep }
@@ -242,7 +247,8 @@ class BackupManager @Inject constructor(
         medications = db.medicationDao().getAll(),
         medicationTimes = db.medicationTimeDao().getAll(),
         medicationPrefs = db.medicationPersonPrefsDao().getAll(),
-        callQuestions = db.callQuestionDao().getAll()
+        callQuestions = db.callQuestionDao().getAll(),
+        taskCompletions = db.familyTaskCompletionDao().getAll()
     )
 
     // ---------- 检查 ----------
@@ -489,6 +495,10 @@ class BackupManager @Inject constructor(
             db.familyTaskDao().insertAll(listOf(task))
             if (offsets.isNotEmpty()) db.familyTaskOffsetDao().insertAll(offsets)
         }
+        // 事项完成历史（v25；私密：分享/碰一碰/合并绝不携带；外键依赖 persons）
+        if (includePrivate && plan.taskCompletions.isNotEmpty()) {
+            db.familyTaskCompletionDao().insertAllIgnore(plan.taskCompletions)
+        }
         // 联系记录与计划（v8；依赖 persons，私密数据共享导入不携带）
         if (includePrivate) {
             plan.contactPlans.forEach { db.contactPlanDao().insertAll(listOf(it)) }
@@ -531,7 +541,10 @@ class BackupManager @Inject constructor(
         personIds: Set<String>? = null
     ): ByteArray = withContext(Dispatchers.IO) {
         val snap = db.withTransaction { snapshotTables() }
-        val (allPersons, allPhones, allRels, allDates, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _) = snap
+        val allPersons = snap.persons
+        val allPhones = snap.phones
+        val allRels = snap.relationships
+        val allDates = snap.dates
         val keep = personIds ?: allPersons.mapTo(HashSet()) { it.id }
         require(allPersons.firstOrNull { it.isSelf }?.id in keep) {
             "碰一碰资料包必须包含“我”"
@@ -752,6 +765,8 @@ class BackupManager @Inject constructor(
         val medicationPrefs: List<io.github.xiaohaoz1.jiarenxia.data.db
             .MedicationPersonPrefsEntity>,
         val callQuestions: List<io.github.xiaohaoz1.jiarenxia.data.db
-            .CallQuestionEntity>
+            .CallQuestionEntity>,
+        val taskCompletions: List<io.github.xiaohaoz1.jiarenxia.data.db
+            .FamilyTaskCompletionEntity>
     )
 }

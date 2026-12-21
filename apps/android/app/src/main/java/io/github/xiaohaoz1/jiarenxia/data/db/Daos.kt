@@ -198,6 +198,38 @@ interface FamilyTaskDao {
     @Query("DELETE FROM family_tasks") suspend fun deleteAll()
 }
 
+/** family_task_completions DAO：事项每次完成的历史记录。 */
+@Dao
+interface FamilyTaskCompletionDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(entity: FamilyTaskCompletionEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIgnore(entities: List<FamilyTaskCompletionEntity>)
+    @Query("SELECT * FROM family_task_completions ORDER BY completed_epoch_day DESC, created_at DESC, id DESC")
+    fun observeAll(): Flow<List<FamilyTaskCompletionEntity>>
+    @Query("SELECT * FROM family_task_completions WHERE person_id = :personId ORDER BY completed_epoch_day DESC, created_at DESC, id DESC")
+    fun observeForPerson(personId: String): Flow<List<FamilyTaskCompletionEntity>>
+    @Query("SELECT * FROM family_task_completions ORDER BY completed_epoch_day DESC, created_at DESC, id DESC")
+    suspend fun getAll(): List<FamilyTaskCompletionEntity>
+    @Query("SELECT * FROM family_task_completions WHERE person_id = :personId ORDER BY completed_epoch_day DESC, created_at DESC, id DESC")
+    suspend fun getForPerson(personId: String): List<FamilyTaskCompletionEntity>
+    @Query("SELECT * FROM family_task_completions WHERE task_id = :taskId ORDER BY completed_epoch_day DESC, created_at DESC, id DESC")
+    suspend fun getForTask(taskId: String): List<FamilyTaskCompletionEntity>
+    @Query("SELECT * FROM family_task_completions WHERE id = :id")
+    suspend fun get(id: String): FamilyTaskCompletionEntity?
+    /** 撤销已办：按事项 + 完成期数 + 完成日精确移除对应的一条历史。 */
+    @Query(
+        "DELETE FROM family_task_completions WHERE task_id = :taskId " +
+            "AND completed_epoch_day = :completedEpochDay " +
+            "AND (period_index = :periodIndex OR (period_index IS NULL AND :periodIndex IS NULL))"
+    )
+    suspend fun deleteForUndo(taskId: String, completedEpochDay: Long, periodIndex: Int?): Int
+    @Query("DELETE FROM family_task_completions WHERE person_id = :personId")
+    suspend fun deleteForPerson(personId: String)
+    @Query("SELECT COUNT(*) FROM family_task_completions") suspend fun count(): Int
+    @Query("DELETE FROM family_task_completions") suspend fun deleteAll()
+}
+
 /** family_task_offsets DAO：事项提前天数集合。 */
 @Dao
 interface FamilyTaskOffsetDao {

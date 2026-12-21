@@ -26,6 +26,7 @@ import androidx.room.RoomDatabase
  *   family_tasks +pregnancy_id / archived（产检事项与归档）。
  * v21 +checklists / checklist_items（待产包等清单，FAMILY_AFFAIRS 26）。
  * v24 +call_questions（「打电话要问的事」，FAMILY_AFFAIRS 26 第 7 批）。
+ * v25 +family_task_completions（事项完成历史；旧版仅按 lastDoneDate 补可确认的最近一条）。
  */
 @Database(
     entities = [
@@ -38,6 +39,7 @@ import androidx.room.RoomDatabase
         CustomTitleEntity::class,
         FamilyTaskEntity::class,
         FamilyTaskOffsetEntity::class,
+        FamilyTaskCompletionEntity::class,
         ContactLogEntity::class,
         ContactPlanEntity::class,
         PersonFactEntity::class,
@@ -57,7 +59,7 @@ import androidx.room.RoomDatabase
         MedicationPersonPrefsEntity::class,
         CallQuestionEntity::class
     ],
-    version = 24,
+    version = 25,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -70,6 +72,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun customTitleDao(): CustomTitleDao
     abstract fun familyTaskDao(): FamilyTaskDao
     abstract fun familyTaskOffsetDao(): FamilyTaskOffsetDao
+    abstract fun familyTaskCompletionDao(): FamilyTaskCompletionDao
     abstract fun contactLogDao(): ContactLogDao
     abstract fun contactPlanDao(): ContactPlanDao
     abstract fun personFactDao(): PersonFactDao
@@ -118,6 +121,8 @@ internal suspend fun AppDatabase.clearTables() {
     personFactDao().deleteAll()
     // 要问的事：persons 之前清（person_id 级联是兜底）
     callQuestionDao().deleteAll()
+    // 事项完成历史：先清（person_id 级联是兜底），再清事项
+    familyTaskCompletionDao().deleteAll()
     familyTaskOffsetDao().deleteAll()
     familyTaskDao().deleteAll()
     reminderOffsetDao().deleteAll()

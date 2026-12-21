@@ -102,6 +102,10 @@ import io.github.xiaohaoz1.jiarenxia.reminder.BirthdayRow
 import io.github.xiaohaoz1.jiarenxia.reminder.TaskTemplates
 import io.github.xiaohaoz1.jiarenxia.reminder.smsIntent
 import io.github.xiaohaoz1.jiarenxia.ui.common.AppDialogFontScale
+import io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch
+import io.github.xiaohaoz1.jiarenxia.ui.calendar.CalendarContent
+import io.github.xiaohaoz1.jiarenxia.ui.calendar.CalendarUiState
+import io.github.xiaohaoz1.jiarenxia.ui.calendar.CalendarViewModel
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.ChipTone
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.CountdownBadge
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
@@ -152,6 +156,8 @@ fun ReminderScreen(
     onOpenPerson: (String) -> Unit,
     onOpenTask: (String) -> Unit = {},
     onNewTask: (String) -> Unit = {},
+    /** 家庭日历“新建事项”：把当前选中日期作为预填日期传给事项编辑页。 */
+    onNewTaskOnDate: (String, java.time.LocalDate) -> Unit = { kind, _ -> onNewTask(kind) },
     onRecordMessage: (String) -> Unit = {},
     /** 顶栏「提醒」按钮：四类提醒的开关与时刻（2026-10-09 从「我的」搬来）。 */
     onReminderSettings: () -> Unit = {},
@@ -163,9 +169,16 @@ fun ReminderScreen(
     onOpenTombSettings: () -> Unit = {},
     /** 回家看看行点击：跳回家看看设置页。 */
     onOpenHomeSettings: () -> Unit = {},
-    viewModel: ReminderViewModel = hiltViewModel()
+    viewModel: ReminderViewModel = hiltViewModel(),
+    calendarViewModel: CalendarViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
+    val calendarViewMode by calendarViewModel.viewMode.collectAsStateWithLifecycle()
+    // 只在日历视图订阅日历聚合，时间线视图不额外查询/计算全量家庭数据
+    val calendarState: CalendarUiState? = if (calendarViewMode == "calendar") {
+        val state by calendarViewModel.ui.collectAsStateWithLifecycle()
+        state
+    } else null
     val care: io.github.xiaohaoz1.jiarenxia.ui.review.CareViewModel = hiltViewModel()
     val suggestion by care.suggestion.collectAsStateWithLifecycle()
     val careEnabled by care.active.collectAsStateWithLifecycle()
@@ -206,10 +219,20 @@ fun ReminderScreen(
     }
 
     var templatePickerOpen by remember { mutableStateOf(false) }
+    // 日历视图新建事项时默认使用当前选中日期
+    var pendingNewTaskDate by remember { mutableStateOf<java.time.LocalDate?>(null) }
     if (templatePickerOpen) {
         TemplatePickerDialog(
-            onPick = { templatePickerOpen = false; onNewTask(it.name) },
-            onDismiss = { templatePickerOpen = false }
+            onPick = {
+                templatePickerOpen = false
+                val date = pendingNewTaskDate
+                pendingNewTaskDate = null
+                if (date != null) onNewTaskOnDate(it.name, date) else onNewTask(it.name)
+            },
+            onDismiss = {
+                templatePickerOpen = false
+                pendingNewTaskDate = null
+            }
         )
     }
     var pasteOpen by rememberSaveable { mutableStateOf(false) }
@@ -308,11 +331,39 @@ fun ReminderScreen(
                 onToggleCare = { care.setEnabled(!careEnabled) },
                 onRecordMessage = { pasteOpen = true },
                 onNewTask = if (jiashu) {
-                    { templatePickerOpen = true }
+                    {
+                        pendingNewTaskDate = if (calendarViewMode == "calendar")
+                            calendarState?.selectedDate ?: java.time.LocalDate.now() else null
+                        templatePickerOpen = true
+                    }
                 } else null
             )
+            AffairsViewSwitch(
+                selected = calendarViewMode,
+                onSelect = calendarViewModel::setViewMode
+            )
             Box(Modifier.fillMaxSize()) {
-                ReminderContent(
+                if (calendarViewMode == "calendar" && calendarState != null) {
+                    CalendarContent(
+                        st = calendarState,
+                        onPreviousMonth = calendarViewModel::previousMonth,
+                        onNextMonth = calendarViewModel::nextMonth,
+                        onToday = calendarViewModel::goToday,
+                        onSelectDate = calendarViewModel::selectDate,
+                        onSelectMonth = calendarViewModel::selectMonth,
+                        onFilter = calendarViewModel::setFilter,
+                        onPersonFilter = calendarViewModel::setPersonFilter,
+                        onShowContactHistory = calendarViewModel::setShowContactHistory,
+                        onClearFilters = calendarViewModel::clearFilters,
+                        onOpenPerson = onOpenPerson,
+                        onOpenTask = onOpenTask,
+                        onNewTaskAt = { date ->
+                            pendingNewTaskDate = date
+                            templatePickerOpen = true
+                        },
+                        onOpenTombSettings = onOpenTombSettings
+                    )
+                } else ReminderContent(
                     st = st,
                     notifEnabled = notifEnabled,
                     care = suggestion,
@@ -374,7 +425,11 @@ fun ReminderScreen(
                 }
                 // 「家书」新建已收到右上，不再用悬浮按钮
                 if (!jiashu) ExtendedFloatingActionButton(
-                    onClick = { templatePickerOpen = true },
+                    onClick = {
+                        pendingNewTaskDate = if (calendarViewMode == "calendar")
+                            calendarState?.selectedDate ?: java.time.LocalDate.now() else null
+                        templatePickerOpen = true
+                    },
                     modifier = Modifier.align(Alignment.BottomEnd)
                         .padding(end = 20.dp, bottom = 20.dp)
                         .semantics { contentDescription = "新建事项" }

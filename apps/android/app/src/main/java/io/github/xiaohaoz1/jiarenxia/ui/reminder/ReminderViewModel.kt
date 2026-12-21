@@ -243,7 +243,7 @@ class ReminderViewModel @Inject constructor(
         val task = row.task
         lastDoneSnapshot = task
         viewModelScope.launch {
-            when (taskRepository.markDone(task.id, LocalDate.now())) {
+            when (taskRepository.markDone(task.id, LocalDate.now(), task.periodIndex)) {
                 is FamilyResult.Success -> snack.value = "已标记办完" to true
                 is FamilyResult.Failure -> snack.value = "保存失败，请重试" to false
             }

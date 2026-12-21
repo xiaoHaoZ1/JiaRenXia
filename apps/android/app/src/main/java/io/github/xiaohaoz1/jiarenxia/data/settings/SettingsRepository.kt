@@ -231,6 +231,18 @@ interface SettingsRepository {
         get() = kotlinx.coroutines.flow.flowOf(false)
     suspend fun setGuardianPromoDismissed(dismissed: Boolean) {}
 
+    /**
+     * 家事页上次选择的视图："timeline"（默认）或 "calendar"。
+     * 本机偏好，不进备份；接口提供默认实现，测试假类无需逐个补。
+     */
+    val affairsViewMode: Flow<String> get() = kotlinx.coroutines.flow.flowOf("timeline")
+    suspend fun setAffairsViewMode(mode: String) {}
+
+    /** 家庭日历是否显示历史联系记录（默认显示；本机偏好，不进备份）。 */
+    val calendarShowContactHistory: Flow<Boolean>
+        get() = kotlinx.coroutines.flow.flowOf(true)
+    suspend fun setCalendarShowContactHistory(show: Boolean) {}
+
     suspend fun clear()
 }
 
@@ -296,6 +308,9 @@ class SettingsRepositoryImpl @Inject constructor(
     private val keyReminderGuideSeen = booleanPreferencesKey("reminder_guide_seen")
     private val keyGuardianPromoDismissed =
         booleanPreferencesKey("guardian_promo_dismissed")
+    private val keyAffairsViewMode = stringPreferencesKey("affairs_view_mode")
+    private val keyCalendarShowContactHistory =
+        booleanPreferencesKey("calendar_show_contact_history")
 
     override val remindersEnabled: Flow<Boolean> =
         dataStore.data.map { it[keyRemindersEnabled] ?: true }
@@ -618,6 +633,26 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setGuardianPromoDismissed(dismissed: Boolean) {
         dataStore.edit { it[keyGuardianPromoDismissed] = dismissed }
+    }
+
+    override val affairsViewMode: Flow<String> =
+        dataStore.data.map {
+            val raw = it[keyAffairsViewMode]
+            if (raw == "calendar") "calendar" else "timeline"
+        }.distinctUntilChanged()
+
+    override suspend fun setAffairsViewMode(mode: String) {
+        dataStore.edit {
+            it[keyAffairsViewMode] = if (mode == "calendar") "calendar" else "timeline"
+        }
+    }
+
+    override val calendarShowContactHistory: Flow<Boolean> =
+        dataStore.data.map { it[keyCalendarShowContactHistory] ?: true }
+            .distinctUntilChanged()
+
+    override suspend fun setCalendarShowContactHistory(show: Boolean) {
+        dataStore.edit { it[keyCalendarShowContactHistory] = show }
     }
 
     override suspend fun clear() {

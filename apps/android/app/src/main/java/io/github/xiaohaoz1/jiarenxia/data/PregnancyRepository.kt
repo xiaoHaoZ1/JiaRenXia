@@ -42,6 +42,8 @@ interface PregnancyRepository {
     fun observeForPerson(personId: String): Flow<List<Pregnancy>>
     /** 全部 ACTIVE 孕期（家庭页状态用）。 */
     fun observeActive(): Flow<List<Pregnancy>>
+    /** 全部孕期（家庭日历用；接口默认返回空，测试桩无需逐个补）。 */
+    fun observeAll(): Flow<List<Pregnancy>> = kotlinx.coroutines.flow.flowOf(emptyList())
     suspend fun get(id: String): Pregnancy?
     /**
      * 新建孕期记录。[today] 用于日期范围校验（预产期须在
@@ -130,6 +132,12 @@ class PregnancyRepositoryImpl @Inject constructor(
 
     override fun observeActive(): Flow<List<Pregnancy>> =
         combine(dao.observeActive(), babyDao.observeAll()) { rows, babies ->
+            val byPreg = babies.groupBy { it.pregnancyId }
+            rows.map { it.toModelWithBabies(byPreg[it.id].orEmpty()) }
+        }
+
+    override fun observeAll(): Flow<List<Pregnancy>> =
+        combine(dao.observeAll(), babyDao.observeAll()) { rows, babies ->
             val byPreg = babies.groupBy { it.pregnancyId }
             rows.map { it.toModelWithBabies(byPreg[it.id].orEmpty()) }
         }

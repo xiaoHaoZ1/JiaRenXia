@@ -117,5 +117,13 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setGuardianPromoDismissed(dismissed: Boolean) {
         guardianPromoDismissed.value = dismissed
     }
+    override val affairsViewMode = MutableStateFlow("timeline")
+    override suspend fun setAffairsViewMode(mode: String) {
+        affairsViewMode.value = if (mode == "calendar") "calendar" else "timeline"
+    }
+    override val calendarShowContactHistory = MutableStateFlow(true)
+    override suspend fun setCalendarShowContactHistory(show: Boolean) {
+        calendarShowContactHistory.value = show
+    }
     override suspend fun clear() {}
 }

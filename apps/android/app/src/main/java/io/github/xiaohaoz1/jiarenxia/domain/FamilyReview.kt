@@ -39,11 +39,20 @@ data class ReviewSource(
     val tasks: List<FamilyTask>,
     val birthdays: List<BirthdayEntry>,
     val dates: List<DateEntry>,
-    val medicines: List<Medication> = emptyList()
+    val medicines: List<Medication> = emptyList(),
+    /** 事项完成历史（数据库 v25）；为空时兼容旧调用/旧测试回退到 lastDoneDate。 */
+    val completions: List<TaskCompletion> = emptyList()
 )
 
-/** 日期与已记录的事实或待办。 */
-data class ReviewLine(val date: LocalDate, val text: String)
+/** 日期与已记录的事实或待办；taskId/personId 用于点击进入详情或查看历史快照。 */
+data class ReviewLine(
+    val date: LocalDate,
+    val text: String,
+    val taskId: String? = null,
+    val taskExists: Boolean = true,
+    val personId: String? = null,
+    val completion: TaskCompletion? = null
+)
 
 /** 个人近况、月报、年报共用的时间范围和明细。 */
 data class FamilyReview(
@@ -60,7 +69,12 @@ data class FamilyReview(
     val personal: Boolean,
     val annual: Boolean,
     val current: Boolean,
-    val missing: Boolean
+    val missing: Boolean,
+    /** 年度/月度标题所在年（年度月份点击跳转用）。 */
+    val periodStartYear: Int = 0,
+    val periodStartMonth: Int = 0,
+    /** 含旧版本迁移/旧备份补出的不完整历史，界面给出准确说明。 */
+    val legacyIncomplete: Boolean = false
 )
 
 /** 月、年按自然日截到今天；个人页看近九十天。本月额外展示至下月底，其他当前周期预览未来三十天。 */
@@ -104,18 +118,66 @@ fun buildReview(
         months[day.monthValue - 1]++
         val name = if (personal) "" else roster.getValue(log.personId).name + " · "
         val note = if (personal && !log.note.isNullOrBlank()) " · " + log.note else ""
-        history += ReviewLine(day, name + log.method.label + note)
+        history += ReviewLine(day, name + log.method.label + note, personId = log.personId)
     }
+    // 完成次数优先按每期实际办结历史统计；同一条历史按 id 去重，按实际办结日归属。
+    // 仅在完全没有完成历史（旧测试/旧调用未提供）时回退到 lastDoneDate，并标记历史不完整。
+    val scopedCompletions = source.completions
+        .filter { !personal || it.personId == personId }
+        .distinctBy { it.id }
+    val legacyFallback = source.completions.isEmpty() && source.tasks.any {
+        (!personal || it.personId == personId) && it.lastDoneDate != null
+    }
+    val completionRows: List<TaskCompletion> = if (source.completions.isNotEmpty()) {
+        scopedCompletions.filter { it.completedDate in start..end }
+    } else {
+        source.tasks.filter { !personal || it.personId == personId }.mapNotNull { task ->
+            val done = task.lastDoneDate ?: return@mapNotNull null
+            if (done !in start..end) return@mapNotNull null
+            val nonRepeat = task.repeat == TaskRepeat.NONE
+            TaskCompletion(
+                id = "fallback-" + task.id,
+                taskId = task.id,
+                personId = task.personId,
+                title = task.title,
+                scheduledDate = if (nonRepeat) task.anchorDate else null,
+                completedDate = done,
+                kind = task.kind,
+                repeat = task.repeat,
+                periodIndex = if (nonRepeat) 0 else null,
+                amountFen = task.amountFen,
+                createdAt = 0,
+                legacy = true
+            )
+        }
+    }
+    val existingTaskIds = source.tasks.mapTo(HashSet()) { it.id }
+    for (c in completionRows) {
+        val who = if (personal) "" else roster[c.personId]?.let { it.name + " · " }.orEmpty()
+        count++
+        highlights += ReviewLine(
+            date = c.completedDate,
+            text = who + "已办 · " + c.title,
+            taskId = c.taskId,
+            taskExists = c.taskId in existingTaskIds,
+            personId = c.personId,
+            completion = c
+        )
+    }
+    val legacyIncomplete = if (source.completions.isNotEmpty()) {
+        scopedCompletions.any { it.legacy }
+    } else legacyFallback
     for (task in source.tasks) {
         if (personal && task.personId != personId) continue
         val who = if (personal) "" else roster[task.personId]?.let { it.name + " · " }.orEmpty()
-        task.lastDoneDate?.takeIf { it in start..end }?.let {
-            count++
-            highlights += ReviewLine(it, who + "已办 · " + task.title)
-        }
         if (!task.done && !task.archived && until > today) {
             val due = TaskSchedule.dueDate(task)
-            if (due > today && due <= until) upcoming += ReviewLine(due, who + task.title)
+            if (due > today && due <= until) {
+                upcoming += ReviewLine(
+                    due, who + task.title,
+                    taskId = task.id, taskExists = true, personId = task.personId
+                )
+            }
         }
     }
     // 只在个人页展示用药记录，不推断实际服药情况。
@@ -154,6 +216,9 @@ fun buildReview(
         if (personal) emptyList() else highlights.sortedByDescending { it.date },
         upcoming.sortedBy { it.date },
         if (annual) months.take(end.monthValue) else emptyList(),
-        personal, annual, end == today, personal && personId !in roster
+        personal, annual, end == today, personal && personId !in roster,
+        periodStartYear = start.year,
+        periodStartMonth = start.monthValue,
+        legacyIncomplete = legacyIncomplete
     )
 }
