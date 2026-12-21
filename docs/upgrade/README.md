@@ -1,8 +1,11 @@
 # 家人侠产品定位升级与首页改版 · 设计评审稿
 
 日期：2026-12-21  
-状态：调研与设计阶段（不改 Android 业务代码、不合并仓库、不删除现有功能）  
+状态：设计评审已确认；第一阶段（家庭首页改版）已实施，实施记录见 [IMPLEMENTATION.md](IMPLEMENTATION.md)  
 适用范围：家人侠 `2.7.0` / 守护家人侠 `1.2.0`
+
+> 已确认决策：守护整合选方案 C（本阶段不动守护）；长期单仓、暂不并仓；家庭首页用方案 A；底部导航三栏 + 守护按需出现（守护未接入前维持三栏）；演练凭据绑定守护模块版本方向。
+> 第一阶段仅修改家人侠首页，未修改守护家人侠、未并仓、未接入守护模块、未新增权限。
 
 > 本目录是一次产品定位升级的完整评审材料，供确认方向后再进入实施。
 > 交互原型（单文件、离线可开）：[`docs/design/upgrade-prototype.html`](../design/upgrade-prototype.html)
@@ -24,6 +27,7 @@
 | [02-guardian-integration.md](02-guardian-integration.md) | 2. 守护侠拆分原因与今天是否成立；3. A/B/C 方案对比与明确推荐；8. 守护模块整合技术架构、双仓库共享代码方案与迁移方案 |
 | [03-ia-and-screens.md](03-ia-and-screens.md) | 4. 新版完整信息架构；5. 家庭/家事/守护/我的四页设计；6. 两套家庭首页布局方案；设计规范与文案 |
 | [04-roadmap-risk-acceptance.md](04-roadmap-risk-acceptance.md) | 9. 分阶段开发计划、风险清单、验收标准；待确认决策 |
+| [IMPLEMENTATION.md](IMPLEMENTATION.md) | 第一阶段实施记录：关怀规则、改动文件、验证结果、截图索引 |
 | [../design/upgrade-prototype.html](../design/upgrade-prototype.html) | 7. 可直接打开的高保真 HTML 交互原型（家书/经典、浅色/深色、大字号、多场景、四页与守护向导） |
 
 ## 调研依据

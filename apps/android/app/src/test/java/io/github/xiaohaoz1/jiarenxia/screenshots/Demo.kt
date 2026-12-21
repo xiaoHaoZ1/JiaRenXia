@@ -16,6 +16,10 @@ import io.github.xiaohaoz1.jiarenxia.core.model.RelationshipType
 import io.github.xiaohaoz1.jiarenxia.core.model.RelativeAgeOrder
 import io.github.xiaohaoz1.jiarenxia.core.model.ReminderPreference
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyOverview
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareItem
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareKind
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareTone
 import io.github.xiaohaoz1.jiarenxia.domain.PersonOverview
 import io.github.xiaohaoz1.jiarenxia.ui.family.FamilyUiState
 import io.github.xiaohaoz1.jiarenxia.data.PersonDetail
@@ -166,6 +170,64 @@ fun familyState(publicSample: Boolean = false, aliveChinese: Boolean = false) = 
     ),
     today = today
 )
+
+/** 家庭首页「近期关怀」合成条目（与 Demo 人物 id 对齐，覆盖全部类型/动作）。 */
+fun careItems(publicSample: Boolean = false): List<HomeCareItem> {
+    val momName = if (publicSample) "Emma" else "王秀兰"
+    val wifeName = if (publicSample) "Lily" else "李雪"
+    return listOf(
+        HomeCareItem(
+            id = "birthday:mom", kind = HomeCareKind.BIRTHDAY, priority = 1,
+            personId = "mom", personLabel = "母亲",
+            title = "今天是母亲的生日。", emphasis = "今天",
+            emphasisTone = HomeCareTone.SEAL,
+            subtitle = "$momName · 10月2日 · 62 岁",
+            actionLabel = "打个电话", actionType = HomeCareActionType.DIAL,
+            actionTarget = "mom",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "mom"
+        ),
+        HomeCareItem(
+            id = "contact:dad", kind = HomeCareKind.CONTACT, priority = 2,
+            personId = "dad", personLabel = "父亲",
+            title = "父亲 18 天没联系了。", emphasis = "18 天",
+            emphasisTone = HomeCareTone.PRIMARY,
+            subtitle = "上次联系 9月14日 · 每两周",
+            actionLabel = "记一次", actionType = HomeCareActionType.LOG_CONTACT,
+            actionTarget = "dad",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "dad"
+        ),
+        HomeCareItem(
+            id = "med:dad", kind = HomeCareKind.MEDICATION, priority = 3,
+            personId = "dad", personLabel = "父亲",
+            title = "父亲今天 12:30 的药。", emphasis = "12:30",
+            emphasisTone = HomeCareTone.PRIMARY,
+            subtitle = "苯磺酸氨氯地平 1 片 · 饭后",
+            actionLabel = "查看", actionType = HomeCareActionType.OPEN_PERSON,
+            actionTarget = "dad",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "dad"
+        ),
+        HomeCareItem(
+            id = "task:pension", kind = HomeCareKind.TASK, priority = 4,
+            personId = null, personLabel = "全家",
+            title = "养老金资格认证，逾期 2 天。",
+            emphasis = "逾期 2 天", emphasisTone = HomeCareTone.SEAL,
+            subtitle = "全家 · 每年",
+            actionLabel = "去办", actionType = HomeCareActionType.OPEN_TASK,
+            actionTarget = "task-demo",
+            rowType = HomeCareActionType.OPEN_TASK, rowTarget = "task-demo"
+        ),
+        HomeCareItem(
+            id = "anniversary:wife", kind = HomeCareKind.ANNIVERSARY, priority = 5,
+            personId = "wife", personLabel = "妻子",
+            title = "结婚 4 周年，还有 6 天。", emphasis = "6 天",
+            emphasisTone = HomeCareTone.TERTIARY,
+            subtitle = "和$wifeName · 10月8日",
+            actionLabel = "看看", actionType = HomeCareActionType.OPEN_PERSON,
+            actionTarget = "wife",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "wife"
+        )
+    )
+}
 
 fun detailOf(id: String, publicSample: Boolean = false, aliveChinese: Boolean = false): PersonDetailUiState {
     val ov = demoOverview(publicSample, aliveChinese)

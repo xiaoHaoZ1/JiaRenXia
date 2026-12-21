@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.xiaohaoz1.jiarenxia.data.settings.ThemeMode
@@ -55,6 +57,7 @@ class FamilyHomeShotsTest {
         style: JrxStyle = JrxStyle.JIASHU,
         systemFontScale: Float = 1f,
         appFontScale: Float = 1f,
+        beforeCapture: () -> Unit = {},
         content: @Composable () -> Unit
     ) {
         val res = composeRule.activity.resources
@@ -85,6 +88,7 @@ class FamilyHomeShotsTest {
                     }
                 }
             }
+            beforeCapture()
             outDir.mkdirs()
             composeRule.onRoot().captureRoboImage(
                 File(outDir, "$name.png").absolutePath
@@ -122,6 +126,7 @@ class FamilyHomeShotsTest {
         style: JrxStyle = JrxStyle.JIASHU,
         systemFontScale: Float = 1f,
         appFontScale: Float = 1f,
+        beforeCapture: () -> Unit = {},
         after: () -> Unit = {}
     ) {
         capture(
@@ -129,7 +134,8 @@ class FamilyHomeShotsTest {
             dark = dark,
             style = style,
             systemFontScale = systemFontScale,
-            appFontScale = appFontScale
+            appFontScale = appFontScale,
+            beforeCapture = beforeCapture
         ) {
             FamilyContent(
                 st = st,
@@ -351,7 +357,7 @@ class FamilyHomeShotsTest {
     @Config(qualifiers = "w412dp-h2000dp-xxhdpi")
     fun familyHomeJiashuLight() {
         shotFamily("family_home_jiashu_light", Demo.familyState()) {
-            assertTexts("杨家", "共 18 位家人 · 健在 17 位", "至亲", "故去的家人")
+            assertTexts("杨家", "至亲", "故去的家人")
         }
     }
 
@@ -369,7 +375,151 @@ class FamilyHomeShotsTest {
         shotFamily(
             "family_home_classic", Demo.familyState(), style = JrxStyle.CLASSIC
         ) {
-            assertTexts("家庭", "核心家人", "故去的家人", "管理常用家人")
+            assertTexts("家庭", "至亲", "故去的家人", "管理常用家人")
+        }
+    }
+
+    // ---------- 10.5 近期关怀（样式 / 展开 / 深色 / 大字号 / 空 / 大家庭） ----------
+
+    @Test
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareJiashu() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_jiashu", st) {
+            assertTexts(
+                "近期关怀", "全部家事", "今天是母亲的生日",
+                "18 天没联系了", "12:30", "展开另外 2 项",
+                "家庭关系图", "共享与连接", "至亲"
+            )
+            assertNoTexts("今日惦记", "养老金资格认证", "结婚 4 周年")
+            // 顶部双入口各出现一次，底部不再有重复入口
+            check(
+                composeRule.onAllNodes(hasText("共享与连接"))
+                    .fetchSemanticsNodes().size == 1
+            ) { "共享与连接应只在顶部出现一次" }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2800dp-xxhdpi")
+    fun familyHomeCareExpanded() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        capture(
+            name = "family_home_care_expanded",
+            beforeCapture = {
+                composeRule.onNodeWithText("展开另外 2 项").performClick()
+                composeRule.waitForIdle()
+            }
+        ) {
+            FamilyContent(
+                st = st,
+                lunar = FamilyHomeFixtures.lunar,
+                onOpenPerson = {}, onAddFamily = {}, onSearch = {},
+                onOpenGraph = {}, onDial = {}
+            )
+        }
+        assertTexts("收起", "养老金资格认证", "结婚 4 周年，还有 6 天")
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareClassic() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_classic", st, style = JrxStyle.CLASSIC) {
+            assertTexts(
+                "近期关怀", "全部家事", "今天是母亲的生日",
+                "家庭关系图", "共享与连接", "至亲"
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareDark() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_jiashu_dark", st, dark = true) {
+            assertTexts("近期关怀", "全部家事", "今天是母亲的生日", "展开另外 2 项")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2600dp-xxhdpi")
+    fun familyHomeCareClassicDark() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily(
+            "family_home_care_classic_dark", st,
+            dark = true, style = JrxStyle.CLASSIC
+        ) {
+            assertTexts("近期关怀", "全部家事", "今天是母亲的生日")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h3600dp-xxhdpi")
+    fun familyHomeCareLargeFont() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily(
+            "family_home_care_large",
+            st,
+            systemFontScale = 1.6f,
+            appFontScale = 1.3f
+        ) {
+            assertTexts("近期关怀", "全部家事", "家庭关系图", "至亲")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareEmpty() {
+        val st = FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview())
+        shotFamily("family_home_care_empty", st) {
+            assertTexts("家庭关系图", "共享与连接", "至亲")
+            assertNoTexts("近期关怀", "全部家事")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2600dp-xxhdpi")
+    fun familyHomeCareLargeFamily() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.large55Overview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_large_family", st) {
+            assertTexts(
+                "共 55 位家人", "近期关怀", "今天是母亲的生日",
+                "全部家事", "查看全部至亲（", "故去的家人"
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2000dp-xxhdpi")
+    fun familyHomeCareLongNames() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.longNamesOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_long_names", st) {
+            assertTexts("欧阳家", "近期关怀", "今天是母亲的生日", "至亲")
         }
     }
 

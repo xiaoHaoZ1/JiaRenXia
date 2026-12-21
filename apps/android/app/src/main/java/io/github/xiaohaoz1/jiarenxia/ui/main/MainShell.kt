@@ -181,6 +181,15 @@ fun MainShell(
     onOpenAppSettings: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val selectTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     // 消费标签切换请求（详情页“查看全部”跳家事页）
     LaunchedEffect(tabRequests) {
         tabRequests?.collect { route ->
@@ -198,15 +207,7 @@ fun MainShell(
         bottomBar = {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.route
-            MainBottomBar(currentRoute) { route ->
-                navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            }
+            MainBottomBar(currentRoute) { route -> selectTab(route) }
         }
     ) { innerPadding ->
         NavHost(
@@ -221,7 +222,9 @@ fun MainShell(
                     onSearch = onSearch,
                     onOpenGraph = onOpenGraph,
                     onShareConnect = onShareConnect,
-                    onManageFavorites = onManageFavorites
+                    onManageFavorites = onManageFavorites,
+                    onOpenTask = { onOpenTaskEdit(it, null, null, null) },
+                    onOpenAffairs = { selectTab("reminder") }
                 )
             }
             composable("reminder") {

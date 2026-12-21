@@ -5,10 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,80 +27,78 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AccountTree
-import androidx.compose.material.icons.rounded.Cake
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Diversity1
+import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod
 import io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus
-import io.github.xiaohaoz1.jiarenxia.domain.AgeMath
+import io.github.xiaohaoz1.jiarenxia.core.model.Person
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyHomeModel
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyHomeModelData
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyOrdering
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyTitle
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareDigest
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareItem
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareTone
 import io.github.xiaohaoz1.jiarenxia.domain.PersonOverview
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.BirthdayMath
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarFormat
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.ChipTone
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.CountdownBadge
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DateTile
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.EmptyState
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxLink
+import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
+import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitleBlock
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PersonAvatar
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.SealLabel
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.SealMark
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.TitleChip
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.TopTextAction
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.jrxActionShape
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.ringColorOf
 import io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxColors
@@ -123,8 +118,8 @@ private fun daysUntil(
 }
 
 /**
- * 家庭页：标题页头（搜索/添加）+ 关系图入口 + 当天生日横幅或近期生日 +
- * 核心家人两列列表 + 其他家人分组 + 共享与连接入口。
+ * 家庭页：标题页头（搜索/添加）+ 顶部并排双入口（关系图 / 共享与连接）+
+ * 近期关怀（有内容才显示，默认 3 条、展开最多 6 条）+ 家人名单。
  */
 @Composable
 fun FamilyScreen(
@@ -136,11 +131,22 @@ fun FamilyScreen(
     onShareConnect: () -> Unit = {},
     /** 常用家人管理页入口。 */
     onManageFavorites: () -> Unit = {},
+    /** 近期关怀 · 事项：打开事项编辑页。 */
+    onOpenTask: (String) -> Unit = {},
+    /** 近期关怀 · 全部家事：切到家事 Tab。 */
+    onOpenAffairs: () -> Unit = {},
     viewModel: FamilyViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    LaunchedEffect(message) {
+        message?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.consumeMessage()
+        }
+    }
     // 拨号前「打给…之前」待确认（该人有要问的事时先弹框）
     var preCall by remember {
         mutableStateOf<io.github.xiaohaoz1.jiarenxia.ui.common
@@ -161,6 +167,10 @@ fun FamilyScreen(
         onSetFavorite = viewModel::setFavorite,
         onShowAllCore = viewModel::showAllCore,
         onManageFavorites = onManageFavorites,
+        onOpenTask = onOpenTask,
+        onOpenAffairs = onOpenAffairs,
+        onLogContact = viewModel::logContact,
+        onLogHomeVisit = viewModel::logHomeVisit,
         lunar = viewModel.lunar,
         onDial = { number ->
             try {
@@ -210,9 +220,8 @@ fun FamilyContent(
     onOpenGraph: () -> Unit,
     onDial: (String) -> Unit,
     /** 拨给家人（人、称谓/姓名、号码）：拨前记待提示，回来弹“联系上了吗”。 */
-    onPersonDial: (io.github.xiaohaoz1.jiarenxia.core.model.Person,
-        String, String) -> Unit = { _, _, n -> onDial(n) },
-    /** 「共享与连接」入口；放在必填参数之后，位置参数调用方不受影响。 */
+    onPersonDial: (Person, String, String) -> Unit = { _, _, n -> onDial(n) },
+    /** 「共享与连接」入口。 */
     onShareConnect: () -> Unit = {},
     /** 展开/折叠某个首页分组（分组键见 FamilyHomeModel）。 */
     onToggleGroup: (String, Boolean) -> Unit = { _, _ -> },
@@ -221,7 +230,15 @@ fun FamilyContent(
     /** 30 人以上家庭点击「查看全部至亲」。 */
     onShowAllCore: () -> Unit = {},
     /** 进入常用家人管理页。 */
-    onManageFavorites: () -> Unit = {}
+    onManageFavorites: () -> Unit = {},
+    /** 近期关怀 → 事项编辑。 */
+    onOpenTask: (String) -> Unit = {},
+    /** 近期关怀 → 全部家事。 */
+    onOpenAffairs: () -> Unit = {},
+    /** 近期关怀「记一次联系」保存。 */
+    onLogContact: (String, Long, ContactMethod, String?) -> Unit = { _, _, _, _ -> },
+    /** 近期关怀「回家看看 · 记一次」。 */
+    onLogHomeVisit: (String) -> Unit = {}
 ) {
     val ov = st.overview
     val jiashu = LocalJrxStyle.current == JrxStyle.JIASHU
@@ -233,6 +250,9 @@ fun FamilyContent(
             FamilyHomeModel.build(it, st.favoriteIds, st.groupExpandedOverrides, st.coreShowAll)
         }
     }
+    var careExpanded by rememberSaveable { mutableStateOf(false) }
+    // 记一次联系：pid → 显示称谓（统一联系记录编辑面板）
+    var contactLogTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     // 独立底色/内容色：脱离 MainShell 渲染（截图、预览）时也不失真
     Surface(
@@ -240,141 +260,126 @@ fun FamilyContent(
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        // 1. 页头（固定，不随列表滚动）
-        if (jiashu) {
-            // 「家书」：右上查找/添加（图标加文字）+「X家」与家字印 + 摘要 + 双线
-            PageHeader(
-                contentPadding = PaddingValues(
-                    start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TopTextAction(Icons.Rounded.Search, "查找", onSearch)
-                        TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
-                    }
-                    PageTitleBlock(
-                        title = FamilyTitle.of(ov?.self?.person?.name),
-                        summary = home?.let { jiashuFamilySummary(st, it) },
-                        titleTrailing = {
-                            SealMark("家", size = 30.dp,
-                                modifier = Modifier.offset(y = 3.dp))
-                        }
-                    )
-                }
-            }
-        } else {
-            // 「经典」：标题 + 搜索/添加，摘要小字
-            PageHeader {
-                Column {
-                    // 页面标题（PageTitle 自带 heading 语义，TalkBack 可按标题导航）
-                    io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle("家庭")
-                    if (home != null) {
-                        Text(
-                            familySummaryBase(home),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    // 两个可见文字入口，各半行宽；图标仅辅助，不单独表意
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onSearch,
-                            modifier = Modifier.weight(1f),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Icon(
-                                Icons.Rounded.Search, contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("查找家人", maxLines = 1, softWrap = false)
-                        }
-                        OutlinedButton(
-                            onClick = onAddFamily,
-                            modifier = Modifier.weight(1f),
-                            shape = MaterialTheme.shapes.medium
-                        ) {
-                            Icon(
-                                Icons.Rounded.PersonAdd, contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("添加家人", maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. 关系图入口（「经典」固定，不随列表滚动；「家书」在列表里做行式入口）
-        if (!jiashu && ov != null && ov.byId.size > 1) {
-            JrxCard(
-                onClick = onOpenGraph,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    GraphThumbnail()
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "家庭关系图",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            "按辈分看全家 · 可只看父系、母系",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag("family_home_list")
-        ) {
-            if (ov == null) return@LazyColumn
-
-            // 仅自己时：空状态
-            if (ov.byId.size == 1) {
-                item(key = "empty") {
-                    EmptyState(
-                        title = "从父母开始，记录你的家人",
-                        message = "家人侠会帮你记住他们的生日、电话和称呼",
-                        actionLabel = "添加家人",
-                        onAction = onAddFamily
-                    )
-                }
-                return@LazyColumn
-            }
-            val h = home ?: return@LazyColumn
-
+        Column(modifier = Modifier.fillMaxSize()) {
+            // 1. 页头（固定，不随列表滚动）
             if (jiashu) {
-                // 今日惦记：今天/最近的生日一句 + 联系超期最久一句；都没有则不显示
-                item(key = "today") {
-                    JiashuTodayBlock(
-                        st = st, ov = ov, lunar = lunar,
-                        onDial = { p, label, n -> onPersonDial(p, label, n) }
+                // 「家书」：右上查找/添加（图标加文字）+「X家」与家字印 + 摘要 + 双线
+                PageHeader(
+                    contentPadding = PaddingValues(
+                        start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp)
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TopTextAction(Icons.Rounded.Search, "查找", onSearch)
+                            TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
+                        }
+                        PageTitleBlock(
+                            title = FamilyTitle.of(ov?.self?.person?.name),
+                            summary = home?.let { jiashuFamilySummary(st, it) },
+                            titleTrailing = {
+                                SealMark("家", size = 30.dp,
+                                    modifier = Modifier.offset(y = 3.dp))
+                            }
+                        )
+                    }
+                }
+            } else {
+                // 「经典」：标题 + 摘要 + 右上文字动作（与家书共享同一信息架构）
+                PageHeader {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TopTextAction(Icons.Rounded.Search, "查找", onSearch)
+                            TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
+                        }
+                        PageTitle("家庭")
+                        if (home != null) {
+                            Text(
+                                familySummaryBase(home),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag("family_home_list")
+            ) {
+                if (ov == null) return@LazyColumn
+
+                // 仅自己时：空状态（不显示双入口与近期关怀）
+                if (ov.byId.size == 1) {
+                    item(key = "empty") {
+                        EmptyState(
+                            title = "从父母开始，记录你的家人",
+                            message = "家人侠会帮你记住他们的生日、电话和称呼",
+                            actionLabel = "添加家人",
+                            onAction = onAddFamily
+                        )
+                    }
+                    return@LazyColumn
+                }
+                val h = home ?: return@LazyColumn
+
+                // 2. 顶部并排双入口：家庭关系图 / 共享与连接（等宽等高、同层级）
+                item(key = "quick_links") {
+                    HomeQuickLinks(
+                        jiashu = jiashu,
+                        onOpenGraph = onOpenGraph,
+                        onShareConnect = onShareConnect
                     )
                 }
 
-                // 关系图入口行（上下发丝线）
-                item(key = "graph") { JiashuGraphRow(onOpenGraph) }
+                // 3. 近期关怀：有内容才显示（含分隔线），默认 3 条、展开最多 6 条
+                if (st.careItems.isNotEmpty()) {
+                    item(key = "care_section") {
+                        HomeCareSection(
+                            items = st.careItems,
+                            jiashu = jiashu,
+                            expanded = careExpanded,
+                            onToggleExpand = { careExpanded = !careExpanded },
+                            onOpenAffairs = onOpenAffairs,
+                            onRow = { item ->
+                                performCareAction(
+                                    item = item,
+                                    type = item.rowType,
+                                    target = item.rowTarget,
+                                    st = st,
+                                    onPersonDial = onPersonDial,
+                                    onOpenPerson = onOpenPerson,
+                                    onOpenTask = onOpenTask,
+                                    onLogHomeVisit = onLogHomeVisit,
+                                    setContactLogTarget = { contactLogTarget = it }
+                                )
+                            },
+                            onAction = { item ->
+                                performCareAction(
+                                    item = item,
+                                    type = item.actionType,
+                                    target = item.actionTarget,
+                                    st = st,
+                                    onPersonDial = onPersonDial,
+                                    onOpenPerson = onOpenPerson,
+                                    onOpenTask = onOpenTask,
+                                    onLogHomeVisit = onLogHomeVisit,
+                                    setContactLogTarget = { contactLogTarget = it }
+                                )
+                            }
+                        )
+                    }
+                }
 
-                // 常用家人：用户置顶后才显示；长按家人行也可取消
+                // 4. 常用家人（置顶后才显示）
                 if (h.favorites.isNotEmpty()) {
                     val favExpanded = h.isExpanded(FamilyHomeModel.KEY_FAVORITES)
                     item(key = "header:" + FamilyHomeModel.KEY_FAVORITES) {
@@ -388,26 +393,40 @@ fun FamilyContent(
                             },
                             actionLabel = "管理",
                             onAction = onManageFavorites,
-                            modifier = Modifier.padding(horizontal = 24.dp)
+                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp)
                         )
                     }
                     if (favExpanded) {
-                        items(h.favorites, key = { "person:" + it.person.id }) { o ->
-                            JiashuKinRow(
-                                o = o,
-                                contactDays = st.contactOverdue[o.person.id],
-                                pregnancy = st.pregnancyByPerson[o.person.id],
-                                today = st.today,
-                                lunar = lunar,
-                                onClick = { onOpenPerson(o.person.id) },
-                                pinned = true,
-                                onLongClick = { onSetFavorite(o.person.id, false) }
-                            )
+                        if (jiashu) {
+                            items(h.favorites, key = { "person:" + it.person.id }) { o ->
+                                JiashuKinRow(
+                                    o = o,
+                                    contactDays = st.contactOverdue[o.person.id],
+                                    pregnancy = st.pregnancyByPerson[o.person.id],
+                                    today = st.today,
+                                    lunar = lunar,
+                                    onClick = { onOpenPerson(o.person.id) },
+                                    pinned = true,
+                                    onLongClick = { onSetFavorite(o.person.id, false) }
+                                )
+                            }
+                        } else {
+                            item(key = "favorites_card") {
+                                ClassicMemberGridCard(
+                                    members = h.favorites,
+                                    ov = ov,
+                                    st = st,
+                                    lunar = lunar,
+                                    pinned = true,
+                                    onOpenPerson = onOpenPerson,
+                                    onSetFavorite = onSetFavorite
+                                )
+                            }
                         }
                     }
                 }
 
-                // 至亲（排序沿用 FamilyOrdering，单列行、不放头像）
+                // 5. 至亲（核心家人）
                 if (h.core.isNotEmpty()) {
                     val coreExpanded = h.isExpanded(FamilyHomeModel.KEY_CORE)
                     item(key = "header:" + FamilyHomeModel.KEY_CORE) {
@@ -415,229 +434,33 @@ fun FamilyContent(
                             title = "至亲",
                             countLabel = "${h.coreTotal} 位",
                             expanded = coreExpanded,
-                            onToggle = {
-                                onToggleGroup(FamilyHomeModel.KEY_CORE, !coreExpanded)
-                            },
-                            modifier = Modifier.padding(horizontal = 24.dp)
+                            onToggle = { onToggleGroup(FamilyHomeModel.KEY_CORE, !coreExpanded) },
+                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp)
                         )
                     }
                     if (coreExpanded) {
-                        items(h.visibleCore, key = { "person:" + it.person.id }) { o ->
-                            JiashuKinRow(
-                                o = o,
-                                contactDays = st.contactOverdue[o.person.id],
-                                pregnancy = st.pregnancyByPerson[o.person.id],
-                                today = st.today,
-                                lunar = lunar,
-                                onClick = { onOpenPerson(o.person.id) },
-                                onLongClick = { onSetFavorite(o.person.id, true) }
-                            )
-                        }
-                        if (h.canShowAllCore) {
-                            item(key = "core:showAll") {
-                                ShowAllCoreRow(
-                                    jiashu = true,
-                                    total = h.coreTotal,
-                                    onClick = onShowAllCore
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 其他家人分组（沿用 FamilyGrouping，全部支持折叠）
-                h.otherGroups.forEach { group ->
-                    val expanded = h.isExpanded(group.key)
-                    item(key = "header:" + group.key) {
-                        GroupHeader(
-                            title = group.title,
-                            countLabel = "${group.members.size} 位",
-                            expanded = expanded,
-                            onToggle = { onToggleGroup(group.key, !expanded) },
-                            modifier = Modifier.padding(horizontal = 24.dp)
-                        )
-                    }
-                    if (expanded) {
-                        items(group.members, key = { "person:" + it.person.id }) { o ->
-                            JiashuKinRow(
-                                o = o,
-                                contactDays = st.contactOverdue[o.person.id],
-                                pregnancy = st.pregnancyByPerson[o.person.id],
-                                today = st.today,
-                                lunar = lunar,
-                                onClick = { onOpenPerson(o.person.id) },
-                                onLongClick = { onSetFavorite(o.person.id, true) }
-                            )
-                        }
-                    }
-                }
-
-                // 没有置顶时也保留可发现的常用家人管理入口（不靠长按）
-                if (h.favorites.isEmpty() && h.livingNonSelfCount > 0) {
-                    item(key = "manage_entry") {
-                        ManageFavoritesEntry(jiashu = true, onClick = onManageFavorites)
-                    }
-                }
-
-                // 故去的家人：默认收起，统一放在底部；展开后仍按关系分组
-                if (h.deceasedTotal > 0) {
-                    val decExpanded = h.isExpanded(FamilyHomeModel.KEY_DECEASED)
-                    item(key = "header:" + FamilyHomeModel.KEY_DECEASED) {
-                        GroupHeader(
-                            title = "故去的家人",
-                            countLabel = "${h.deceasedTotal} 位",
-                            expanded = decExpanded,
-                            onToggle = {
-                                onToggleGroup(
-                                    FamilyHomeModel.KEY_DECEASED, !decExpanded)
-                            },
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                            deceased = true
-                        )
-                    }
-                    if (decExpanded) {
-                        h.deceasedGroups.forEach { group ->
-                            val groupExpanded = h.isExpanded(group.key)
-                            item(key = "header:" + group.key) {
-                                GroupHeader(
-                                    title = group.title,
-                                    countLabel = "${group.members.size} 位",
-                                    expanded = groupExpanded,
-                                    onToggle = {
-                                        onToggleGroup(group.key, !groupExpanded)
-                                    },
-                                    modifier = Modifier.padding(horizontal = 24.dp),
-                                    deceased = true
-                                )
-                            }
-                            if (groupExpanded) {
-                                items(
-                                    group.members,
-                                    key = { "person:" + it.person.id }
-                                ) { o ->
-                                    JiashuKinRow(
-                                        o = o,
-                                        contactDays = st.contactOverdue[o.person.id],
-                                        pregnancy = st.pregnancyByPerson[o.person.id],
-                                        today = st.today,
-                                        lunar = lunar,
-                                        onClick = { onOpenPerson(o.person.id) },
-                                        showDeceasedStatus = false
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 共享与连接：行式入口
-                item(key = "share") { JiashuShareRow(onShareConnect) }
-            } else {
-                // 今天有人过生日：横幅（当天没人过生日时，下面显示近期生日卡）
-                val todayPeople = (listOf(ov.self) + ov.core + ov.others)
-                    .filter { daysUntil(it, st.today, 0, lunar) == 0 }
-                todayPeople.firstOrNull()?.let { first ->
-                    item(key = "today_banner") {
-                        TodayBirthdayBanner(
-                            o = first,
-                            others = todayPeople.size - 1,
-                            age = AgeMath.ageAt(first.birthdays, st.today, lunar),
-                            number = st.defaultNumbers[first.person.id],
-                            onDial = { n ->
-                                onPersonDial(first.person, promptLabel(first), n)
-                            }
-                        )
-                    }
-                }
-
-                // 近期生日（1..7 天，最多 3 人，最快在前；今天的人已在横幅里）
-                val upcoming = ov.byId.values
-                    .mapNotNull { o ->
-                        daysUntil(o, st.today, 7, lunar)?.let { o to it } }
-                    .filter { it.second > 0 }
-                    .sortedBy { it.second }
-                    .take(3)
-                if (upcoming.isNotEmpty()) {
-                    item(key = "upcoming_birthdays") {
-                        JrxCard(
-                            modifier = Modifier.padding(
-                                horizontal = 16.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = "近期生日",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            upcoming.forEachIndexed { i, (o, days) ->
-                                BirthdayRow(
-                                    o = o, days = days,
-                                    number = st.defaultNumbers[o.person.id],
+                        if (jiashu) {
+                            items(h.visibleCore, key = { "person:" + it.person.id }) { o ->
+                                JiashuKinRow(
+                                    o = o,
+                                    contactDays = st.contactOverdue[o.person.id],
+                                    pregnancy = st.pregnancyByPerson[o.person.id],
                                     today = st.today,
                                     lunar = lunar,
                                     onClick = { onOpenPerson(o.person.id) },
-                                    onDial = { n ->
-                                        onPersonDial(o.person, promptLabel(o), n)
-                                    }
+                                    onLongClick = { onSetFavorite(o.person.id, true) }
                                 )
-                                if (i != upcoming.lastIndex) {
-                                    HorizontalDivider(
-                                        Modifier.padding(vertical = 8.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant
+                            }
+                            if (h.canShowAllCore) {
+                                item(key = "core:showAll") {
+                                    ShowAllCoreRow(
+                                        jiashu = true,
+                                        total = h.coreTotal,
+                                        onClick = onShowAllCore
                                     )
                                 }
                             }
-                        }
-                    }
-                }
-
-                // 常用家人（经典：沿用核心两列紧凑格，保留生日/孕周/联系状态）
-                if (h.favorites.isNotEmpty()) {
-                    val favExpanded = h.isExpanded(FamilyHomeModel.KEY_FAVORITES)
-                    item(key = "header:" + FamilyHomeModel.KEY_FAVORITES) {
-                        GroupHeader(
-                            title = "常用家人",
-                            countLabel = "${h.favorites.size} 位",
-                            expanded = favExpanded,
-                            onToggle = {
-                                onToggleGroup(
-                                    FamilyHomeModel.KEY_FAVORITES, !favExpanded)
-                            },
-                            actionLabel = "管理",
-                            onAction = onManageFavorites,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-                    if (favExpanded) {
-                        item(key = "favorites_card") {
-                            ClassicMemberGridCard(
-                                members = h.favorites,
-                                ov = ov,
-                                st = st,
-                                lunar = lunar,
-                                pinned = true,
-                                onOpenPerson = onOpenPerson,
-                                onSetFavorite = onSetFavorite
-                            )
-                        }
-                    }
-                }
-
-                // 核心家人（两列紧凑行）
-                if (h.core.isNotEmpty()) {
-                    val coreExpanded = h.isExpanded(FamilyHomeModel.KEY_CORE)
-                    item(key = "header:" + FamilyHomeModel.KEY_CORE) {
-                        GroupHeader(
-                            title = "核心家人",
-                            countLabel = "${h.coreTotal} 位",
-                            expanded = coreExpanded,
-                            onToggle = {
-                                onToggleGroup(FamilyHomeModel.KEY_CORE, !coreExpanded)
-                            },
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-                    if (coreExpanded) {
-                        if (h.visibleCore.isNotEmpty()) {
+                        } else {
                             item(key = "core_card") {
                                 ClassicCoreCard(
                                     members = h.visibleCore,
@@ -648,20 +471,20 @@ fun FamilyContent(
                                     onSetFavorite = onSetFavorite
                                 )
                             }
-                        }
-                        if (h.canShowAllCore) {
-                            item(key = "core:showAll") {
-                                ShowAllCoreRow(
-                                    jiashu = false,
-                                    total = h.coreTotal,
-                                    onClick = onShowAllCore
-                                )
+                            if (h.canShowAllCore) {
+                                item(key = "core:showAll") {
+                                    ShowAllCoreRow(
+                                        jiashu = false,
+                                        total = h.coreTotal,
+                                        onClick = onShowAllCore
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                // 其他家人分组
+                // 6. 其他家人分组（沿用 FamilyGrouping，全部支持折叠）
                 h.otherGroups.forEach { group ->
                     val expanded = h.isExpanded(group.key)
                     item(key = "header:" + group.key) {
@@ -670,28 +493,43 @@ fun FamilyContent(
                             countLabel = "${group.members.size} 位",
                             expanded = expanded,
                             onToggle = { onToggleGroup(group.key, !expanded) },
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp)
                         )
                     }
                     if (expanded) {
-                        items(group.members, key = { "person:" + it.person.id }) { o ->
-                            MemberRow(
-                                o = o,
-                                onClick = { onOpenPerson(o.person.id) },
-                                onLongClick = { onSetFavorite(o.person.id, true) },
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+                        if (jiashu) {
+                            items(group.members, key = { "person:" + it.person.id }) { o ->
+                                JiashuKinRow(
+                                    o = o,
+                                    contactDays = st.contactOverdue[o.person.id],
+                                    pregnancy = st.pregnancyByPerson[o.person.id],
+                                    today = st.today,
+                                    lunar = lunar,
+                                    onClick = { onOpenPerson(o.person.id) },
+                                    onLongClick = { onSetFavorite(o.person.id, true) }
+                                )
+                            }
+                        } else {
+                            items(group.members, key = { "person:" + it.person.id }) { o ->
+                                MemberRow(
+                                    o = o,
+                                    onClick = { onOpenPerson(o.person.id) },
+                                    onLongClick = { onSetFavorite(o.person.id, true) },
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
                         }
                     }
                 }
 
+                // 没有置顶时也保留可发现的常用家人管理入口（不靠长按）
                 if (h.favorites.isEmpty() && h.livingNonSelfCount > 0) {
                     item(key = "manage_entry") {
-                        ManageFavoritesEntry(jiashu = false, onClick = onManageFavorites)
+                        ManageFavoritesEntry(jiashu = jiashu, onClick = onManageFavorites)
                     }
                 }
 
-                // 故去的家人：默认收起，统一放在底部
+                // 7. 故去的家人（默认收起，统一放在底部）
                 if (h.deceasedTotal > 0) {
                     val decExpanded = h.isExpanded(FamilyHomeModel.KEY_DECEASED)
                     item(key = "header:" + FamilyHomeModel.KEY_DECEASED) {
@@ -700,10 +538,9 @@ fun FamilyContent(
                             countLabel = "${h.deceasedTotal} 位",
                             expanded = decExpanded,
                             onToggle = {
-                                onToggleGroup(
-                                    FamilyHomeModel.KEY_DECEASED, !decExpanded)
+                                onToggleGroup(FamilyHomeModel.KEY_DECEASED, !decExpanded)
                             },
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp),
                             deceased = true
                         )
                     }
@@ -715,50 +552,437 @@ fun FamilyContent(
                                     title = group.title,
                                     countLabel = "${group.members.size} 位",
                                     expanded = groupExpanded,
-                                    onToggle = {
-                                        onToggleGroup(group.key, !groupExpanded)
-                                    },
-                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    onToggle = { onToggleGroup(group.key, !groupExpanded) },
+                                    modifier = Modifier.padding(
+                                        horizontal = if (jiashu) 24.dp else 16.dp),
                                     deceased = true
                                 )
                             }
                             if (groupExpanded) {
-                                items(
-                                    group.members,
-                                    key = { "person:" + it.person.id }
-                                ) { o ->
-                                    MemberRow(
-                                        o = o,
-                                        onClick = { onOpenPerson(o.person.id) },
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    )
+                                if (jiashu) {
+                                    items(
+                                        group.members,
+                                        key = { "deceased:" + it.person.id }
+                                    ) { o ->
+                                        JiashuKinRow(
+                                            o = o,
+                                            contactDays = st.contactOverdue[o.person.id],
+                                            pregnancy = st.pregnancyByPerson[o.person.id],
+                                            today = st.today,
+                                            lunar = lunar,
+                                            onClick = { onOpenPerson(o.person.id) },
+                                            showDeceasedStatus = false
+                                        )
+                                    }
+                                } else {
+                                    items(
+                                        group.members,
+                                        key = { "deceased:" + it.person.id }
+                                    ) { o ->
+                                        MemberRow(
+                                            o = o,
+                                            onClick = { onOpenPerson(o.person.id) },
+                                            modifier = Modifier.padding(horizontal = 16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                // 共享与连接：和家人交换资料的入口都在这里
-                item(key = "share") {
-                    io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard(
-                        Modifier.fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        io.github.xiaohaoz1.jiarenxia.ui.mine.SettingsNavRow(
-                            icon = Icons.Rounded.Diversity1,
-                            title = "共享与连接",
-                            subtitle = "分享家庭档案 · 接收家人分享 · 碰一碰",
-                            onClick = onShareConnect
-                        )
-                    }
+                // 底部留白
+                item(key = "bottom_space") {
+                    Spacer(Modifier.navigationBarsPadding().height(24.dp))
                 }
-            }
-            // 底部留白
-            item(key = "bottom_space") {
-                Spacer(Modifier.navigationBarsPadding().height(24.dp))
             }
         }
     }
+
+    // 记一次联系面板：与人物详情、家事页共用同一套联系记录编辑组件
+    contactLogTarget?.let { (pid, label) ->
+        io.github.xiaohaoz1.jiarenxia.ui.contact.ContactLogEditorDialog(
+            personLabel = label,
+            onSave = { at, method, note ->
+                onLogContact(pid, at, method, note)
+                contactLogTarget = null
+            },
+            onDismiss = { contactLogTarget = null }
+        )
+    }
+}
+
+/** 近期关怀动作分派（只读现有回调，不在这里写业务规则）。 */
+private fun performCareAction(
+    item: HomeCareItem,
+    type: HomeCareActionType,
+    target: String?,
+    st: FamilyUiState,
+    onPersonDial: (Person, String, String) -> Unit,
+    onOpenPerson: (String) -> Unit,
+    onOpenTask: (String) -> Unit,
+    onLogHomeVisit: (String) -> Unit,
+    setContactLogTarget: (Pair<String, String>) -> Unit
+) {
+    when (type) {
+        HomeCareActionType.DIAL -> {
+            val pid = target ?: item.personId ?: return
+            val person = st.overview?.byId?.get(pid)?.person ?: return
+            val number = st.defaultNumbers[pid] ?: return
+            onPersonDial(person, item.personLabel.ifBlank { person.name }, number)
+        }
+        HomeCareActionType.LOG_CONTACT -> {
+            val pid = target ?: item.personId ?: return
+            setContactLogTarget(pid to item.personLabel.ifBlank { "家人" })
+        }
+        HomeCareActionType.OPEN_PERSON -> {
+            val pid = target ?: item.personId ?: return
+            onOpenPerson(pid)
+        }
+        HomeCareActionType.OPEN_TASK -> {
+            target?.let(onOpenTask)
+        }
+        HomeCareActionType.LOG_HOME_VISIT -> {
+            target?.let(onLogHomeVisit)
+        }
+        HomeCareActionType.NONE -> Unit
+    }
+}
+
+/** 顶部并排双入口：家庭关系图 / 共享与连接（等宽等高、线性图标 + 文字、无副标题）。 */
+@Composable
+private fun HomeQuickLinks(
+    jiashu: Boolean,
+    onOpenGraph: () -> Unit,
+    onShareConnect: () -> Unit
+) {
+    if (jiashu) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                JiashuQuickCell(
+                    label = "家庭关系图",
+                    icon = Icons.Outlined.AccountTree,
+                    onClick = onOpenGraph,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+                Box(
+                    Modifier.width(1.dp).fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+                JiashuQuickCell(
+                    label = "共享与连接",
+                    icon = Icons.Outlined.Hub,
+                    onClick = onShareConnect,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                )
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ClassicQuickTile(
+                label = "家庭关系图",
+                icon = Icons.Outlined.AccountTree,
+                onClick = onOpenGraph,
+                modifier = Modifier.weight(1f)
+            )
+            ClassicQuickTile(
+                label = "共享与连接",
+                icon = Icons.Outlined.Hub,
+                onClick = onShareConnect,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun JiashuQuickCell(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .semantics(mergeDescendants = true) {}
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun ClassicQuickTile(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/** 近期关怀区块：标题 + 全部家事入口 + 最多 3/6 条 + 展开/收起。 */
+@Composable
+private fun HomeCareSection(
+    items: List<HomeCareItem>,
+    jiashu: Boolean,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onOpenAffairs: () -> Unit,
+    onRow: (HomeCareItem) -> Unit,
+    onAction: (HomeCareItem) -> Unit
+) {
+    val horizontal = if (jiashu) 24.dp else 16.dp
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(start = horizontal, end = horizontal - 4.dp, top = 14.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(
+                "近期关怀",
+                style = if (jiashu) MaterialTheme.typography.titleLarge
+                else MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() }
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = onOpenAffairs,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.heightIn(min = 36.dp)
+            ) {
+                Text(
+                    "全部家事 ›",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        val visible = if (expanded) items.take(HomeCareDigest.MAX_VISIBLE)
+        else items.take(HomeCareDigest.DEFAULT_VISIBLE)
+        if (jiashu) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                CareItemsColumn(
+                    visible = visible,
+                    itemsSize = items.size,
+                    expanded = expanded,
+                    jiashu = true,
+                    onToggleExpand = onToggleExpand,
+                    onRow = onRow,
+                    onAction = onAction
+                )
+            }
+        } else {
+            JrxCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                CareItemsColumn(
+                    visible = visible,
+                    itemsSize = items.size,
+                    expanded = expanded,
+                    jiashu = false,
+                    onToggleExpand = onToggleExpand,
+                    onRow = onRow,
+                    onAction = onAction
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CareItemsColumn(
+    visible: List<HomeCareItem>,
+    itemsSize: Int,
+    expanded: Boolean,
+    jiashu: Boolean,
+    onToggleExpand: () -> Unit,
+    onRow: (HomeCareItem) -> Unit,
+    onAction: (HomeCareItem) -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        visible.forEachIndexed { index, item ->
+            if (index > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            HomeCareRow(
+                item = item,
+                jiashu = jiashu,
+                lead = index == 0,
+                onRow = { onRow(item) },
+                onAction = { onAction(item) }
+            )
+        }
+        if (itemsSize > HomeCareDigest.DEFAULT_VISIBLE) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clickable(role = Role.Button, onClick = onToggleExpand),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    if (expanded) "收起"
+                    else "展开另外 ${itemsSize - HomeCareDigest.DEFAULT_VISIBLE} 项",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCareRow(
+    item: HomeCareItem,
+    jiashu: Boolean,
+    lead: Boolean,
+    onRow: () -> Unit,
+    onAction: () -> Unit
+) {
+    val rowClickable = item.rowType != HomeCareActionType.NONE
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        val titleStyle = if (jiashu) {
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = if (lead) 17.sp else 15.5.sp,
+                lineHeight = if (lead) 25.sp else 22.sp,
+                fontWeight = if (lead) FontWeight.Bold else FontWeight.Medium
+            )
+        } else {
+            MaterialTheme.typography.bodyMedium.copy(
+                fontSize = if (lead) 15.5.sp else 14.5.sp,
+                lineHeight = if (lead) 23.sp else 21.sp,
+                fontWeight = if (lead) FontWeight.SemiBold else FontWeight.Medium
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f)
+                .then(
+                    if (rowClickable) {
+                        Modifier.clickable(role = Role.Button, onClick = onRow)
+                    } else Modifier
+                )
+                .padding(vertical = 8.dp)
+        ) {
+            Text(
+                text = careTitleText(item),
+                style = titleStyle,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            item.subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
+                Text(
+                    sub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        }
+        if (!item.actionLabel.isNullOrBlank() &&
+            item.actionType != HomeCareActionType.NONE
+        ) {
+            TextButton(
+                onClick = onAction,
+                contentPadding = PaddingValues(start = 8.dp, end = 0.dp),
+                modifier = Modifier.heightIn(min = 44.dp)
+            ) {
+                Text(
+                    item.actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    textDecoration = if (jiashu) TextDecoration.Underline
+                    else TextDecoration.None,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/** 主句富文本：强调片段粗体 + 语义色（数字/时间/逾期天数），其余保持正文色。 */
+@Composable
+private fun careTitleText(item: HomeCareItem): AnnotatedString {
+    val color = when (item.emphasisTone) {
+        HomeCareTone.SEAL -> LocalJrxColors.current.seal
+        HomeCareTone.PRIMARY -> MaterialTheme.colorScheme.primary
+        HomeCareTone.TERTIARY -> MaterialTheme.colorScheme.tertiary
+        HomeCareTone.NONE -> Color.Unspecified
+    }
+    val emphasis = item.emphasis
+    return remember(item.title, emphasis, color) {
+        buildAnnotatedString {
+            val index = if (emphasis != null) item.title.indexOf(emphasis) else -1
+            if (emphasis != null && index >= 0) {
+                append(item.title.substring(0, index))
+                withStyle(
+                    SpanStyle(
+                        color = color,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 1.08.em
+                    )
+                ) { append(emphasis) }
+                append(item.title.substring(index + emphasis.length))
+            } else {
+                append(item.title)
+            }
+        }
     }
 }
 
@@ -800,7 +1024,7 @@ private fun GroupHeader(
     else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier.fillMaxWidth()
-            .padding(top = 10.dp, bottom = 2.dp)
+            .padding(top = 12.dp, bottom = 2.dp)
             .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -871,9 +1095,14 @@ private fun GroupHeader(
 
 /** 大家庭至亲预览后的「查看全部至亲（N）」行。 */
 @Composable
-private fun ShowAllCoreRow(jiashu: Boolean, total: Int, onClick: () -> Unit) {
+private fun ShowAllCoreRow(
+    jiashu: Boolean,
+    total: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val horizontal = if (jiashu) 24.dp else 16.dp
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .semantics(mergeDescendants = true) {}
@@ -898,7 +1127,6 @@ private fun ShowAllCoreRow(jiashu: Boolean, total: Int, onClick: () -> Unit) {
         }
         if (jiashu) {
             HorizontalDivider(
-                Modifier.padding(horizontal = horizontal),
                 color = MaterialTheme.colorScheme.outlineVariant
             )
         }
@@ -967,7 +1195,7 @@ private fun ClassicGridCard(
     rows: List<List<PersonOverview>>,
     ov: io.github.xiaohaoz1.jiarenxia.domain.FamilyOverview,
     st: FamilyUiState,
-    lunar: io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar,
+    lunar: LunarCalendar,
     pinned: Boolean,
     onOpenPerson: (String) -> Unit,
     onSetFavorite: (String, Boolean) -> Unit
@@ -1013,7 +1241,7 @@ private fun ClassicCoreCard(
     members: List<PersonOverview>,
     ov: io.github.xiaohaoz1.jiarenxia.domain.FamilyOverview,
     st: FamilyUiState,
-    lunar: io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar,
+    lunar: LunarCalendar,
     onOpenPerson: (String) -> Unit,
     onSetFavorite: (String, Boolean) -> Unit
 ) {
@@ -1029,7 +1257,7 @@ private fun ClassicMemberGridCard(
     members: List<PersonOverview>,
     ov: io.github.xiaohaoz1.jiarenxia.domain.FamilyOverview,
     st: FamilyUiState,
-    lunar: io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar,
+    lunar: LunarCalendar,
     pinned: Boolean,
     onOpenPerson: (String) -> Unit,
     onSetFavorite: (String, Boolean) -> Unit
@@ -1060,170 +1288,13 @@ private fun FavoriteToggleMenu(
     }
 }
 
-/** “联系上了吗”提示用的称呼：称谓优先，本人与无称谓回退姓名。 */
-private fun promptLabel(o: PersonOverview): String =
-    if (o.person.isSelf) o.person.name
-    else o.displayTitle.ifEmpty { o.person.name }
-
-/** 关系图入口的缩略示意：一个父节点、一条横线、三个子节点。 */
-@Composable
-private fun GraphThumbnail() {
-    val shape = RoundedCornerShape(9.dp)
-    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val nodeColor = MaterialTheme.colorScheme.primary
-    Box(
-        Modifier.size(width = 54.dp, height = 44.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val stroke = 1.5.dp.toPx()
-            val top = Offset(w / 2, h * 0.28f)
-            val bus = h * 0.52f
-            val kids = listOf(w * 0.22f, w * 0.5f, w * 0.78f)
-            drawLine(lineColor, top, Offset(w / 2, bus), stroke)
-            drawLine(lineColor, Offset(kids.first(), bus), Offset(kids.last(), bus), stroke)
-            kids.forEach { x ->
-                drawLine(lineColor, Offset(x, bus), Offset(x, h * 0.74f), stroke)
-                drawCircle(nodeColor, 3.dp.toPx(), Offset(x, h * 0.8f))
-            }
-            drawCircle(nodeColor, 4.dp.toPx(), top)
-        }
-    }
-}
-
-/**
- * 今天有人过生日的横幅：蛋糕图标 + “今天是{称谓}的生日”/“{姓名} · {年龄} 岁” + 打电话。
- * 多人同一天时只显示第一个，文案后加“等 N 人”；自己的生日不显示拨号按钮。
- */
-@Composable
-private fun TodayBirthdayBanner(
-    o: PersonOverview,
-    others: Int,
-    age: Int?,
-    number: String?,
-    onDial: (String) -> Unit
-) {
-    val jrx = LocalJrxColors.current
-    val jiashu = LocalJrxStyle.current == JrxStyle.JIASHU
-    // 经典沿用改版前的 14dp 圆角（shapes.medium 刚好也是 14，但为了语义稳定写死回退值）
-    val shape = MaterialTheme.shapes.medium
-    val isSelf = o.person.isSelf
-    val title = (if (isSelf) "今天是你的生日" else "今天是" + o.displayTitle + "的生日") +
-        (if (others > 0) " 等 $others 人" else "")
-    val sub = o.person.name + (age?.let { " · $it 岁" } ?: "")
-    // 生日是喜事：强调浅底 + 强调蛋糕；“打个电话”是操作，仍用主按钮。
-    // 经典底是主色容器、字色 onPrimaryContainer；家书底是朱砂浅底、字色随版面。
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(shape)
-            .background(jrx.sealContainer, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Rounded.Cake, contentDescription = null,
-            tint = jrx.seal,
-            modifier = Modifier.size(28.dp)
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (jiashu) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                sub,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (jiashu) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
-        if (number != null && !isSelf) {
-            Spacer(Modifier.width(10.dp))
-            Button(
-                onClick = { onDial(number) },
-                shape = jrxActionShape(RoundedCornerShape(999.dp)),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("打个电话", style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
-}
-
-/** 近期生日行：日历块 + 称谓·姓名 + 倒计时徽章 + 拨号。 */
-@Composable
-private fun BirthdayRow(
-    o: PersonOverview,
-    days: Int,
-    number: String?,
-    today: LocalDate,
-    lunar: LunarCalendar,
-    onClick: () -> Unit,
-    onDial: (String) -> Unit
-) {
-    // 双生日取最近一次的公历发生日；农历生日在行内补原文
-    val due = o.birthdays.mapNotNull {
-        BirthdayMath.nextOccurrence(it, today, lunar)?.let { nx -> it to nx }
-    }.minByOrNull { it.second }!!
-    val next = due.second
-    val lunarText = LunarFormat.lunarShort(due.first)
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
-            .clickable(onClick = onClick).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        DateTile(next.monthValue, next.dayOfMonth, highlight = days == 0)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (o.person.isSelf) o.person.name
-                else o.displayTitle + " · " + o.person.name,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            lunarText?.let {
-                Text(
-                    it, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        CountdownBadge(days)
-        if (number != null) {
-            IconButton(onClick = { onDial(number) }) {
-                Icon(
-                    Icons.Rounded.Call,
-                    contentDescription = "给" + o.person.name + "打电话",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    }
-}
-
 /**
  * 核心家人紧凑行（两列之一）：32dp 头像 + 姓名/称谓 + 一条状态小字，
  * 内容块在半格内水平居中；行高由较宽一侧决定时纵向也居中。
  * 状态优先级：已故 > 今天生日 > 30 天内生日 > 孕周 > 联系逾期 > 生日日期；无生日则不显示。
  * 经典主题里 primary 与 seal 同色（生日红），孕周状态改用 tertiary 与生日区分。
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CoreMemberCell(
     o: PersonOverview,
@@ -1261,23 +1332,23 @@ private fun CoreMemberCell(
                 }
         else null
         when {
-        deceased -> "已故" to jrx.deceased
-        days == 0 -> "今天" to jrx.seal
-        days != null -> (days.toString() + " 天后") to jrx.seal
-        // 孕周状态（在世且有进行中孕期；已故分支已先行返回；
-        // 经典主题 primary=seal 生日红，孕周用 tertiary 区分）
-        pregnancy != null ->
-            io.github.xiaohaoz1.jiarenxia.domain.pregnancy.PregnancyMath
-                .familyShortText(pregnancy.dueDate, today) to
-                MaterialTheme.colorScheme.tertiary
-        contactDays != null -> (contactDays.toString() + " 天未联系") to jrx.warning
-        babyAge != null -> babyAge to MaterialTheme.colorScheme.onSurfaceVariant
-        nextBirthday != null -> nextBirthday.let { (b, d) ->
-            (LunarFormat.lunarShort(b)
-                ?: (d.monthValue.toString() + "月" + d.dayOfMonth + "日")) to
-                MaterialTheme.colorScheme.onSurfaceVariant
-        }
-        else -> null
+            deceased -> "已故" to jrx.deceased
+            days == 0 -> "今天" to jrx.seal
+            days != null -> (days.toString() + " 天后") to jrx.seal
+            // 孕周状态（在世且有进行中孕期；已故分支已先行返回；
+            // 经典主题 primary=seal 生日红，孕周用 tertiary 区分）
+            pregnancy != null ->
+                io.github.xiaohaoz1.jiarenxia.domain.pregnancy.PregnancyMath
+                    .familyShortText(pregnancy.dueDate, today) to
+                    MaterialTheme.colorScheme.tertiary
+            contactDays != null -> (contactDays.toString() + " 天未联系") to jrx.warning
+            babyAge != null -> babyAge to MaterialTheme.colorScheme.onSurfaceVariant
+            nextBirthday != null -> nextBirthday.let { (b, d) ->
+                (LunarFormat.lunarShort(b)
+                    ?: (d.monthValue.toString() + "月" + d.dayOfMonth + "日")) to
+                    MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            else -> null
         }
     }
     Box(modifier.heightIn(min = 56.dp).fillMaxHeight()) {
@@ -1337,7 +1408,7 @@ private fun CoreMemberCell(
 }
 
 /** 其他家人行：头像 + 姓名 + 灰色称谓 + 箭头；只记称呼的标注“待补充”。 */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun MemberRow(
     o: PersonOverview,
@@ -1405,189 +1476,11 @@ private fun MemberRow(
 }
 
 /**
- * 「家书」今日惦记（2.22）：朱砂小标签 + 主句（今天/最近的生日）+ 次行 + 副句（联系超期）。
- * 主句、副句都没有时整块不显示（连下方发丝线一起）。
- */
-@Composable
-private fun JiashuTodayBlock(
-    st: FamilyUiState,
-    ov: io.github.xiaohaoz1.jiarenxia.domain.FamilyOverview,
-    lunar: LunarCalendar,
-    onDial: (io.github.xiaohaoz1.jiarenxia.core.model.Person, String, String) -> Unit
-) {
-    val jrx = LocalJrxColors.current
-    // 主句：今天有人过生日优先，否则取 7 天内最近的一个生日
-    val todayPeople = (listOf(ov.self) + ov.core + ov.others)
-        .filter { daysUntil(it, st.today, 0, lunar) == 0 }
-    val todayFirst = todayPeople.firstOrNull()
-    val upcoming = if (todayFirst == null) {
-        ov.byId.values
-            .mapNotNull { o -> daysUntil(o, st.today, 7, lunar)?.let { o to it } }
-            .filter { it.second > 0 }
-            .minByOrNull { it.second }
-    } else null
-    // 副句：联系超期最久的一位
-    val overdue = st.contactOverdue.maxByOrNull { it.value }
-        ?.let { (id, days) ->
-            ov.byId[id]?.let { o -> Triple(o, days, st.defaultNumbers[id]) }
-        }
-    if (todayFirst == null && upcoming == null && overdue == null) return
-
-    Column(
-        Modifier.fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 14.dp)
-    ) {
-        SealLabel("今日惦记")
-        if (todayFirst != null) {
-            // 「今天是{称谓}的生日」（多人加「等 N 人」；自己写“你的生日”）
-            val label = if (todayFirst.person.isSelf) "你"
-            else todayFirst.displayTitle.ifEmpty { todayFirst.person.name }
-            Text(
-                "今天是" + label + "的生日" +
-                    if (todayPeople.size > 1) "（等 ${todayPeople.size - 1} 人）" else "",
-                fontSize = 22.sp,
-                lineHeight = 33.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 2.dp)
-            ) {
-                Text(
-                    todayFirst.person.name +
-                        (AgeMath.ageAt(todayFirst.birthdays, st.today, lunar)
-                            ?.let { " · $it 岁" } ?: ""),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                val number = st.defaultNumbers[todayFirst.person.id]
-                if (number != null && !todayFirst.person.isSelf) {
-                    JrxLink("打个电话") {
-                        onDial(todayFirst.person, promptLabel(todayFirst), number)
-                    }
-                }
-            }
-        } else if (upcoming != null) {
-            // 「{称谓}的生日，还有 {d} 天。」（d 朱砂放大）
-            val (o, days) = upcoming
-            val label = if (o.person.isSelf) "你"
-            else o.displayTitle.ifEmpty { o.person.name }
-            Text(
-                buildAnnotatedString {
-                    append(label + "的生日，还有 ")
-                    withStyle(
-                        SpanStyle(
-                            color = jrx.seal,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    ) { append(days.toString()) }
-                    append(" 天。")
-                },
-                fontSize = 22.sp,
-                lineHeight = 33.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-            val due = o.birthdays.mapNotNull { b ->
-                BirthdayMath.nextOccurrence(b, st.today, lunar)?.let { b to it }
-            }.minByOrNull { it.second }
-            Text(
-                o.person.name +
-                    (due?.let { (b, d) ->
-                        " · " + (LunarFormat.lunarShort(b)
-                            ?: "${d.monthValue}月${d.dayOfMonth}日")
-                    } ?: "") +
-                    (AgeMath.ageAt(o.birthdays, st.today, lunar)
-                        ?.let { " · $it 岁" } ?: ""),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
-        if (overdue != null) {
-            val (o, n, number) = overdue
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 12.dp)
-            ) {
-                Text(
-                    (o.displayTitle.ifEmpty { "" }) + o.person.name +
-                        "，${n} 天没联系了。",
-                    fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (number != null) {
-                    JrxLink("打个电话") {
-                        onDial(o.person, promptLabel(o), number)
-                    }
-                }
-            }
-        }
-    }
-    HorizontalDivider(
-        Modifier.padding(horizontal = 24.dp),
-        color = MaterialTheme.colorScheme.outlineVariant
-    )
-}
-
-/** 「家书」关系图入口行：墨青线性图标 + 名称/说明 + 箭头，上下发丝线。 */
-@Composable
-private fun JiashuGraphRow(onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(
-            Modifier.padding(horizontal = 24.dp),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-        Row(
-            Modifier.fillMaxWidth()
-                .semantics(mergeDescendants = true) {}
-                .clickable(onClick = onClick)
-                .padding(horizontal = 24.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Rounded.AccountTree, contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "家庭关系图",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    "按辈分看全家 · 可只看父系、母系",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 1.dp)
-                )
-            }
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-        HorizontalDivider(
-            Modifier.padding(horizontal = 24.dp),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-    }
-}
-
-/**
  * 「家书」家人行：姓名 17sp/500 + 称谓细框 + 右侧状态，行间发丝线、不放头像。
  * 状态优先级：已故 → 今天 → N 天后 → 孕周 → N 天未联系 → 生日日期；
  * 生日相关朱砂粗体，未联系墨青粗体，孕周主色，已故整行淡色。
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun JiashuKinRow(
     o: PersonOverview,
@@ -1624,23 +1517,23 @@ private fun JiashuKinRow(
                 }
         else null
         when {
-        deceased -> if (showDeceasedStatus) "已故" to jrx.deceased else null
-        days == 0 -> "今天" to jrx.seal
-        days != null -> (days.toString() + " 天后") to jrx.seal
-        // 孕周状态（在世且有进行中孕期；已故分支已先行返回）
-        pregnancy != null ->
-            io.github.xiaohaoz1.jiarenxia.domain.pregnancy.PregnancyMath
-                .familyShortText(pregnancy.dueDate, today) to
+            deceased -> if (showDeceasedStatus) "已故" to jrx.deceased else null
+            days == 0 -> "今天" to jrx.seal
+            days != null -> (days.toString() + " 天后") to jrx.seal
+            // 孕周状态（在世且有进行中孕期；已故分支已先行返回）
+            pregnancy != null ->
+                io.github.xiaohaoz1.jiarenxia.domain.pregnancy.PregnancyMath
+                    .familyShortText(pregnancy.dueDate, today) to
+                    MaterialTheme.colorScheme.primary
+            contactDays != null -> (contactDays.toString() + " 天未联系") to
                 MaterialTheme.colorScheme.primary
-        contactDays != null -> (contactDays.toString() + " 天未联系") to
-            MaterialTheme.colorScheme.primary
-        babyAge != null -> babyAge to MaterialTheme.colorScheme.onSurfaceVariant
-        nextBirthday != null -> nextBirthday.let { (b, d) ->
-            (LunarFormat.lunarShort(b)
-                ?: (d.monthValue.toString() + "月" + d.dayOfMonth + "日")) to
-                MaterialTheme.colorScheme.onSurfaceVariant
-        }
-        else -> null
+            babyAge != null -> babyAge to MaterialTheme.colorScheme.onSurfaceVariant
+            nextBirthday != null -> nextBirthday.let { (b, d) ->
+                (LunarFormat.lunarShort(b)
+                    ?: (d.monthValue.toString() + "月" + d.dayOfMonth + "日")) to
+                    MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            else -> null
         }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
@@ -1678,9 +1571,9 @@ private fun JiashuKinRow(
                     Text(
                         status.first,
                         fontSize = 13.sp,
-                        fontWeight = if (days != null || contactDays != null &&
-                            !deceased
-                        ) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (days != null || (contactDays != null && !deceased)) {
+                            FontWeight.Bold
+                        } else FontWeight.Normal,
                         color = status.second,
                         maxLines = 1,
                         softWrap = false
@@ -1697,48 +1590,5 @@ private fun JiashuKinRow(
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-/** 「家书」共享与连接行（列表末尾）。 */
-@Composable
-private fun JiashuShareRow(onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth()
-                .semantics(mergeDescendants = true) {}
-                .clickable(onClick = onClick)
-                .padding(horizontal = 24.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Rounded.Diversity1, contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "共享与连接",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    "分享家庭档案 · 接收家人分享 · 碰一碰",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 1.dp)
-                )
-            }
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        HorizontalDivider(
-            Modifier.padding(horizontal = 24.dp),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
     }
 }

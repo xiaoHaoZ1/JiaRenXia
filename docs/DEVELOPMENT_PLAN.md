@@ -693,6 +693,19 @@
 - 不加开关：填了自己的完整出生日期就显示。只有焦点卡、近期没有事项时，卡片下方显示“近期没有家事安排”占位。
 - 不做：整千天/一万天提醒与家事页里程碑。
 
+### 2.24 家庭首页改版 · 近期关怀（2026-12-21，第一阶段）
+
+设计来源：`docs/upgrade/`（评审稿与原型）、`docs/upgrade/IMPLEMENTATION.md`（实施记录）。已完成产品决策：守护方案 C（暂不实施）、首页方案 A、三栏 + 守护按需出现（守护未接入前维持三栏）。
+
+- 首页结构：页头（查找/添加）→ 顶部并排双入口「家庭关系图 / 共享与连接」（等宽等高、线性图标+文字、无副标题；家书发丝线分栏 / 经典双描边按钮）→ 近期关怀（有内容才显示，默认 3 条、展开最多 6 条，标题右侧「全部家事 ›」）→ 常用家人 / 至亲 / 其他家人折叠 / 管理入口 / 故去的家人。删除列表底部重复的共享入口；经典原今日生日横幅与近期生日卡合并到近期关怀；经典页头改为右上「查找 / 添加」文字动作，分组标题「核心家人」统一为「至亲」。
+- 领域层：新增 `domain/HomeCareDigest`（纯逻辑，不依赖 Android），输入 `HomeCareSource`，输出最多 6 条 `HomeCareItem`。优先级：异常守护（本阶段不接入，不展示）→ 0–3 天内生日/纪念日 → 联系计划到期/主动关怀 → 今日下一个按时吃药时刻 → 逾期或 7 天内事项 → 4–7 天内生日/纪念日 → 回家看看到期。
+- 数据口径：复用 `BirthdayMath`/`AgeMath`/`LunarFormat`、`ContactSchedule`/`suggestCare`、`MedOnTime`/`MedSchedule`、`TaskSchedule`、`HomeVisitSchedule`；排除已故、已办、归档、不提醒、逐人暂缓；用药只在总开关+按时吃开启且按人开关生效时展示当前之后最近一班，不写已服/未服；不展示模拟守护数据或占位。
+- 去重与密度：同 id 去重；每人最多 2 条且关系类最多 1 条；事项最多 2 条、回家看看最多 1 条；最多 6 条。
+- 刷新：`FamilyViewModel` 共用 `coreDataFlow`（单订阅关系图/默认号码/联系计划与记录），避免重复查询和称谓重复推导；`today` 与当前分钟来自注入的 `ContactStatsClock`（跨天/改时间时区/回前台信号触发重算）。联系「记一次」复用 `ContactLogEditorDialog`，`logContact`；回家「记一次」走 `HomeVisitRepository.logHomeVisit`；事项动作进现有事项编辑页；保存后由 Room 流自动刷新条目。
+- 导航：`MainShell` 向家庭页传 `onOpenTask` 与 `onOpenAffairs`（切换到家事 Tab）；底部仍三栏。
+- 不做：守护模块接入与守护 Tab、跨 App 桥接、数据库 schema 变更、权限/联网变更、非首页重构。
+- 验证：新增 `HomeCareDigestTest`（13 例）；扩展 `FamilyHomeInteractionTest` 与 `FamilyHomeShotsTest`（多场景/样式/深色/大字号/空/大家庭/长姓名/展开）；全量验证 `:app:testDebugUnitTest :core:kinship:test :core:model:test :app:lintDebug :app:assembleDebug :app:assembleRelease` 通过（1713 tests，0 failures，lint 0 error）。截图与改版前后对比见 `docs/upgrade/screenshots/`。
+
 ## 3. 开发阶段
 
 每个阶段完成并验证后单独提交（提交说明使用中文）。

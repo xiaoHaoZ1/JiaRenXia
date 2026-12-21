@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyHomeModel
 import io.github.xiaohaoz1.jiarenxia.domain.PersonSearch
 import io.github.xiaohaoz1.jiarenxia.testutil.FamilyHomeFixtures
+import io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle
 import io.github.xiaohaoz1.jiarenxia.ui.search.SearchContent
 import io.github.xiaohaoz1.jiarenxia.ui.theme.JiaRenXiaTheme
 import org.junit.Assert.assertEquals
@@ -41,20 +42,29 @@ class FamilyHomeInteractionTest {
 
     private fun setFamily(
         initial: FamilyUiState,
+        style: JrxStyle = JrxStyle.JIASHU,
+        onOpenPerson: (String) -> Unit = {},
+        onDial: (String) -> Unit = {},
+        onShareConnect: () -> Unit = {},
+        onOpenTask: (String) -> Unit = {},
+        onOpenAffairs: () -> Unit = {},
+        onLogContact: (String, Long, io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod, String?) -> Unit = { _, _, _, _ -> },
+        onLogHomeVisit: (String) -> Unit = {},
         onManage: () -> Unit = {}
     ): MutableState<FamilyUiState> {
         val state = mutableStateOf(initial)
         composeRule.setContent {
-            JiaRenXiaTheme {
+            JiaRenXiaTheme(style = style) {
                 Surface {
                     FamilyContent(
                         st = state.value,
                         lunar = FamilyHomeFixtures.lunar,
-                        onOpenPerson = {},
+                        onOpenPerson = onOpenPerson,
                         onAddFamily = {},
                         onSearch = {},
                         onOpenGraph = {},
-                        onDial = {},
+                        onDial = onDial,
+                        onShareConnect = onShareConnect,
                         onToggleGroup = { key, expanded ->
                             state.value = state.value.copy(
                                 groupExpandedOverrides =
@@ -72,7 +82,11 @@ class FamilyHomeInteractionTest {
                         onShowAllCore = {
                             state.value = state.value.copy(coreShowAll = true)
                         },
-                        onManageFavorites = onManage
+                        onManageFavorites = onManage,
+                        onOpenTask = onOpenTask,
+                        onOpenAffairs = onOpenAffairs,
+                        onLogContact = onLogContact,
+                        onLogHomeVisit = onLogHomeVisit
                     )
                 }
             }
@@ -267,8 +281,164 @@ class FamilyHomeInteractionTest {
             )
         )
         waitIdle()
-        composeRule.onNodeWithTag("family_home_list").performScrollToKey("share")
+        composeRule.onNodeWithTag("family_home_list")
+            .performScrollToKey("header:" + FamilyHomeModel.KEY_DECEASED)
         waitIdle()
-        composeRule.onNodeWithText("共享与连接").assertIsDisplayed()
+        composeRule.onNodeWithText("故去的家人").assertIsDisplayed()
+    }
+
+    @Test
+    fun 顶部双入口等宽等高同层级且共享与连接只出现一次() {
+        var graphClicks = 0
+        var shareClicks = 0
+        val st = FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview())
+        val state = mutableStateOf(st)
+        composeRule.setContent {
+            JiaRenXiaTheme {
+                Surface {
+                    FamilyContent(
+                        st = state.value,
+                        lunar = FamilyHomeFixtures.lunar,
+                        onOpenPerson = {},
+                        onAddFamily = {},
+                        onSearch = {},
+                        onOpenGraph = { graphClicks++ },
+                        onDial = {},
+                        onShareConnect = { shareClicks++ }
+                    )
+                }
+            }
+        }
+        waitIdle()
+        val graph = composeRule.onNodeWithText("家庭关系图").getBoundsInRoot()
+        val share = composeRule.onNodeWithText("共享与连接").getBoundsInRoot()
+        assertEquals(graph.top.value, share.top.value, 1f)
+        assertEquals(graph.bottom.value, share.bottom.value, 1f)
+        assertEquals(
+            (graph.right - graph.left).value,
+            (share.right - share.left).value, 1.5f
+        )
+        assertTrue((graph.bottom - graph.top).value >= 47f)
+        composeRule.onAllNodesWithText("共享与连接").assertCountEquals(1)
+        // 没有副标题
+        assertTrue(composeRule.onAllNodesWithText("分享家庭档案", substring = true)
+            .fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithText("家庭关系图").performClick()
+        composeRule.onNodeWithText("共享与连接").performClick()
+        assertEquals(1, graphClicks)
+        assertEquals(1, shareClicks)
+    }
+
+    @Test
+    fun 经典风格双入口同样并排等宽等高() {
+        val st = FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview())
+        setFamily(st, style = JrxStyle.CLASSIC)
+        waitIdle()
+        val graph = composeRule.onNodeWithText("家庭关系图").getBoundsInRoot()
+        val share = composeRule.onNodeWithText("共享与连接").getBoundsInRoot()
+        assertEquals(graph.top.value, share.top.value, 1f)
+        assertEquals(graph.bottom.value, share.bottom.value, 1f)
+        assertEquals(
+            (graph.right - graph.left).value,
+            (share.right - share.left).value, 1.5f
+        )
+    }
+
+    @Test
+    fun 近期关怀默认三条展开五条并触发各族动作() {
+        var openedPerson: String? = null
+        var dialed: String? = null
+        var openedTask: String? = null
+        var openedAffairs = 0
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        setFamily(
+            st,
+            onOpenPerson = { openedPerson = it },
+            onDial = { dialed = it },
+            onOpenTask = { openedTask = it },
+            onOpenAffairs = { openedAffairs++ }
+        )
+        waitIdle()
+        composeRule.onNodeWithText("近期关怀").assertIsDisplayed()
+        composeRule.onNodeWithText("今天是母亲的生日。").assertIsDisplayed()
+        composeRule.onNodeWithText("父亲 18 天没联系了。").assertIsDisplayed()
+        composeRule.onNodeWithText("父亲今天 12:30 的药。").assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("养老金资格认证", substring = true)
+            .fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("结婚 4 周年", substring = true)
+            .fetchSemanticsNodes().isEmpty())
+
+        composeRule.onNodeWithText("打个电话").performClick()
+        assertEquals("13912345678", dialed)
+        composeRule.onNodeWithText("查看").performClick()
+        assertEquals("p1", openedPerson)
+        composeRule.onNodeWithText("全部家事 ›").performClick()
+        assertEquals(1, openedAffairs)
+
+        composeRule.onNodeWithText("展开另外 2 项").performClick()
+        waitIdle()
+        composeRule.onNodeWithText("养老金资格认证，逾期 2 天。").assertIsDisplayed()
+        composeRule.onNodeWithText("结婚 4 周年，还有 6 天。").assertIsDisplayed()
+        composeRule.onNodeWithText("收起").assertIsDisplayed()
+        composeRule.onNodeWithText("去办").performClick()
+        assertEquals("t1", openedTask)
+    }
+
+    @Test
+    fun 近日关怀为空时整块隐藏不占位() {
+        setFamily(FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview()))
+        waitIdle()
+        assertTrue(composeRule.onAllNodesWithText("近期关怀").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("全部家事", substring = true)
+            .fetchSemanticsNodes().isEmpty())
+        composeRule.onNodeWithText("家庭关系图").assertIsDisplayed()
+        composeRule.onNodeWithText("至亲").assertIsDisplayed()
+    }
+
+    @Test
+    fun 记一次联系打开统一面板并在保存时回调() {
+        var loggedPerson: String? = null
+        val contact = FamilyHomeFixtures.careItems().first { it.actionType == io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType.LOG_CONTACT }
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = listOf(contact)
+        )
+        setFamily(st, onLogContact = { pid, _, _, _ -> loggedPerson = pid })
+        waitIdle()
+        composeRule.onNodeWithText("记一次").performClick()
+        waitIdle()
+        composeRule.onNodeWithText("记一次联系").assertIsDisplayed()
+        composeRule.onNodeWithText("保存").performClick()
+        waitIdle()
+        assertEquals("p1", loggedPerson)
+    }
+
+    @Test
+    fun 回家看看条目动作直接回调计划id() {
+        var loggedHome: String? = null
+        val home = io.github.xiaohaoz1.jiarenxia.domain.HomeCareItem(
+            id = "home:h1",
+            kind = io.github.xiaohaoz1.jiarenxia.domain.HomeCareKind.HOME_VISIT,
+            priority = 6,
+            personId = "p2",
+            personLabel = "母亲",
+            title = "该回家看看母亲了。",
+            subtitle = "上次回去 9月1日",
+            actionLabel = "记一次",
+            actionType = io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType.LOG_HOME_VISIT,
+            actionTarget = "h1",
+            rowType = io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType.NONE
+        )
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = listOf(home)
+        )
+        setFamily(st, onLogHomeVisit = { loggedHome = it })
+        waitIdle()
+        composeRule.onNodeWithText("记一次").performClick()
+        assertEquals("h1", loggedHome)
     }
 }

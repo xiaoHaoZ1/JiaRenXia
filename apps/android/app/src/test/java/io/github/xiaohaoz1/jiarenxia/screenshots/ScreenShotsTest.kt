@@ -266,10 +266,10 @@ class ScreenShotsTest {
     ) {
         FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {}, {})
     }.also {
-        assertTexts("核心家人", "家庭关系图", "故去的家人", "管理常用家人")
-        // 标题下文字入口（不再是图标按钮）：查找家人、添加家人均可点击
-        composeRule.onNodeWithText("查找家人").assertHasClickAction()
-        composeRule.onNodeWithText("添加家人").assertHasClickAction()
+        assertTexts("至亲", "家庭关系图", "共享与连接", "故去的家人", "管理常用家人")
+        // 右上文字入口（与家书一致的信息架构）：查找、添加均可点击
+        composeRule.onNodeWithText("查找").assertHasClickAction()
+        composeRule.onNodeWithText("添加").assertHasClickAction()
         // 核心家人两列各自左对齐：同列每格内容的左缘一致（居中排列时参差不齐）
         listOf(
             listOf("杨建国", "李桂英", "李雪", "杨小雨", "李国强"),
@@ -284,33 +284,37 @@ class ScreenShotsTest {
         }
     }
 
-    /** 「家书」家庭页：「杨家」标题+家字印、今日惦记、至亲行式名单。 */
+    /** 「家书」家庭页：「杨家」标题+家字印、近期关怀、至亲行式名单。 */
     @Test
-    @Config(qualifiers = "w412dp-h1800dp-xxhdpi")
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
     fun familyJiashu() = shot("family_home_js") {
         FamilyContent(
             Demo.familyState().copy(
                 contactOverdue = mapOf("fil" to 23),
-                generationCount = 4
+                generationCount = 4,
+                careItems = Demo.careItems()
             ),
             Demo.lunar, {}, {}, {}, {}, {}
         )
     }.also {
-        assertTexts("杨家", "共 18 位家人 · 健在 17 位 · 4代同堂", "今日惦记",
-            "今天是母亲的生日", "打个电话", "23 天没联系了", "至亲",
+        assertTexts("杨家", "共 18 位家人 · 健在 17 位 · 4代同堂", "近期关怀",
+            "今天是母亲的生日", "打个电话", "18 天没联系了", "全部家事", "至亲",
             "家庭关系图", "共享与连接", "故去的家人", "管理常用家人")
         composeRule.onNodeWithText("查找").assertHasClickAction()
         composeRule.onNodeWithText("添加").assertHasClickAction()
-        // 家书页不再有经典版文案
-        assertNoTexts("核心家人", "查找家人")
+        // 家书页不再有经典版文案与旧「今日惦记」区块
+        assertNoTexts("核心家人", "查找家人", "今日惦记")
     }
 
     @Test
-    @Config(qualifiers = "w412dp-h1800dp-xxhdpi")
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
     fun familyBirthdayToday() = shot("family_birthday_today") {
-        FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {}, {})
+        FamilyContent(
+            Demo.familyState().copy(careItems = Demo.careItems()),
+            Demo.lunar, {}, {}, {}, {}, {}
+        )
     }.also {
-        assertTexts("今天是", "打个电话")
+        assertTexts("近期关怀", "今天是母亲的生日", "打个电话")
     }
 
     @Test

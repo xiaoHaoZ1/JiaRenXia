@@ -11,6 +11,10 @@ import io.github.xiaohaoz1.jiarenxia.core.model.Relationship
 import io.github.xiaohaoz1.jiarenxia.core.model.RelationshipType
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyOrdering
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyOverview
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareItem
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareKind
+import io.github.xiaohaoz1.jiarenxia.domain.HomeCareTone
 import io.github.xiaohaoz1.jiarenxia.domain.PersonOverview
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.TableLunarCalendar
 import io.github.xiaohaoz1.jiarenxia.ui.family.FamilyUiState
@@ -178,7 +182,8 @@ internal object FamilyHomeFixtures {
         expandedOverrides: Map<String, Boolean> = emptyMap(),
         coreShowAll: Boolean = false,
         contactOverdue: Map<String, Int> = emptyMap(),
-        generationCount: Int = if (overview.byId.size <= 7) 3 else 4
+        generationCount: Int = if (overview.byId.size <= 7) 3 else 4,
+        careItems: List<HomeCareItem> = emptyList()
     ): FamilyUiState = FamilyUiState(
         overview = overview,
         defaultNumbers = mapOf("me" to "13800138000", "p2" to "13912345678"),
@@ -187,7 +192,65 @@ internal object FamilyHomeFixtures {
         generationCount = generationCount,
         favoriteIds = favoriteIds,
         groupExpandedOverrides = expandedOverrides,
-        coreShowAll = coreShowAll
+        coreShowAll = coreShowAll,
+        careItems = careItems
+    )
+
+    /**
+     * 家庭首页「近期关怀」合成条目（5 人小家庭 id：p1 父亲、p2 母亲、p3 妻子）：
+     * 覆盖生日、联系、用药、事项、纪念日 5 类；默认展示前 3 条，展开另 2 条。
+     */
+    fun careItems(): List<HomeCareItem> = listOf(
+        HomeCareItem(
+            id = "birthday:p2", kind = HomeCareKind.BIRTHDAY, priority = 1,
+            personId = "p2", personLabel = "母亲",
+            title = "今天是母亲的生日。", emphasis = "今天",
+            emphasisTone = HomeCareTone.SEAL,
+            subtitle = "周秀兰 · 10月2日 · 62 岁",
+            actionLabel = "打个电话", actionType = HomeCareActionType.DIAL,
+            actionTarget = "p2",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "p2"
+        ),
+        HomeCareItem(
+            id = "contact:p1", kind = HomeCareKind.CONTACT, priority = 2,
+            personId = "p1", personLabel = "父亲",
+            title = "父亲 18 天没联系了。", emphasis = "18 天",
+            emphasisTone = HomeCareTone.PRIMARY,
+            subtitle = "上次联系 9月14日 · 每两周",
+            actionLabel = "记一次", actionType = HomeCareActionType.LOG_CONTACT,
+            actionTarget = "p1",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "p1"
+        ),
+        HomeCareItem(
+            id = "med:p1", kind = HomeCareKind.MEDICATION, priority = 3,
+            personId = "p1", personLabel = "父亲",
+            title = "父亲今天 12:30 的药。", emphasis = "12:30",
+            emphasisTone = HomeCareTone.PRIMARY,
+            subtitle = "苯磺酸氨氯地平 1 片 · 饭后",
+            actionLabel = "查看", actionType = HomeCareActionType.OPEN_PERSON,
+            actionTarget = "p1",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "p1"
+        ),
+        HomeCareItem(
+            id = "task:t1", kind = HomeCareKind.TASK, priority = 4,
+            personId = null, personLabel = "全家",
+            title = "养老金资格认证，逾期 2 天。", emphasis = "逾期 2 天",
+            emphasisTone = HomeCareTone.SEAL,
+            subtitle = "全家 · 每年",
+            actionLabel = "去办", actionType = HomeCareActionType.OPEN_TASK,
+            actionTarget = "t1",
+            rowType = HomeCareActionType.OPEN_TASK, rowTarget = "t1"
+        ),
+        HomeCareItem(
+            id = "anniversary:p3", kind = HomeCareKind.ANNIVERSARY, priority = 5,
+            personId = "p3", personLabel = "妻子",
+            title = "结婚 4 周年，还有 6 天。", emphasis = "6 天",
+            emphasisTone = HomeCareTone.TERTIARY,
+            subtitle = "和苏晴 · 10月8日",
+            actionLabel = "看看", actionType = HomeCareActionType.OPEN_PERSON,
+            actionTarget = "p3",
+            rowType = HomeCareActionType.OPEN_PERSON, rowTarget = "p3"
+        )
     )
 
     // ---------- 合成大树 ----------
