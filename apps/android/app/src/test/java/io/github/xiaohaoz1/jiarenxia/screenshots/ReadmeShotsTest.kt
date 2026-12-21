@@ -302,9 +302,7 @@ class ReadmeShotsTest {
     private fun AffairsDemo(publicSample: Boolean = true, aliveChinese: Boolean = false) {
         Column {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(
-                    reminderDemoState(publicSample, aliveChinese)
-                ),
+                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                 onExport = {}
             )
             ReminderDemo(publicSample, aliveChinese)

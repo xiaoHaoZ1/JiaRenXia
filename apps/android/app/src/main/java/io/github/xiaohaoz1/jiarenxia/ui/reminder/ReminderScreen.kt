@@ -106,14 +106,11 @@ import io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch
 import io.github.xiaohaoz1.jiarenxia.ui.calendar.CalendarContent
 import io.github.xiaohaoz1.jiarenxia.ui.calendar.CalendarUiState
 import io.github.xiaohaoz1.jiarenxia.ui.calendar.CalendarViewModel
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.ChipTone
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.CountdownBadge
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.EmptyState
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxLink
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.SectionHeader
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.TitleChip
 import io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxColors
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
@@ -121,33 +118,11 @@ import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 
-/**
- * 提醒段副标题：“未来 30 天有 N 个生日、M 件事”（事项含逾期）。
- * 放在文件级以便 ReminderContent 截图测试与页头共用同一文案。
- */
-internal fun reminderSubtitle(st: ReminderUiState): String {
-    val bd = st.today.size + st.upcoming.size
-    val an = st.dateRows.size + st.dateRowsToday.size
-    val tb = st.tombToday.size + st.tombNext30.size
-    val tk = st.tasksToday.size + st.tasksNext30.size + st.tasksLater.size
-    val parts = mutableListOf<String>()
-    if (bd > 0) parts += bd.toString() + " 个生日"
-    if (an > 0) parts += an.toString() + " 个纪念日"
-    if (tb > 0) parts += tb.toString() + " 个上坟日"
-    if (tk > 0) parts += tk.toString() + " 件事"
-    if (st.contactDue.isNotEmpty()) {
-        parts += st.contactDue.size.toString() + " 位该联系了"
-    }
-    if (st.homeDue.isNotEmpty()) {
-        parts += st.homeDue.size.toString() + " 个家该回去看看了"
-    }
-    return if (parts.isEmpty()) "未来 30 天没有生日和事项"
-    else "未来 30 天有 " + parts.joinToString("、")
-}
+/** 标题只标出今天的日期，事项数量随各组显示。 */
+internal fun reminderSubtitle(date: LocalDate): String = monthDay(date) + "  " + weekdayLabel(date)
 
 /**
- * 家事页（原提醒页）：渐变页头 + 横幅 + 今天生日卡 + 未来 30 天时间线
- * + 家庭事项（今天要办 / 未来 30 天 / 以后 / 已办）+ “新建事项” FAB。
+ * 家事页：按待办、今日关怀和未来安排分组，支持切换月历。
  * 2026-10-20 起（A6）人情/保障彻底移除，本页只显示提醒内容；
  * 原关联保单的缴费事项保留为普通家庭事项，照常管理与提醒。
  */
@@ -322,7 +297,7 @@ fun ReminderScreen(
         Column(Modifier.fillMaxSize().padding(padding)) {
             val jiashu = LocalJrxStyle.current == JrxStyle.JIASHU
             AffairsHeader(
-                subtitle = reminderSubtitle(st),
+                subtitle = reminderSubtitle(LocalDate.now()),
                 onExport = { exportRangeOpen = true },
                 onReminderSettings = onReminderSettings,
                 onContactStats = onContactStats,
@@ -574,23 +549,9 @@ fun ReminderContent(
                 WarningBanner(Icons.Rounded.NotificationsOff, "生日提醒已关闭，点右上角「提醒」可开启")
             }
         }
-        if (care != null && !st.loading && st.contactDue.none { it.personId == care.id }) {
-            item(key = "care-" + care.id) {
-                io.github.xiaohaoz1.jiarenxia.ui.review.CareCard(
-                    suggestion = care,
-                    onDial = st.defaultNumbers[care.id]?.let { number ->
-                        { onPersonDial(care.id, care.name, number) }
-                    },
-                    onLog = { contactLogFor = care.id },
-                    onRecent = { onRecent(care.id) },
-                    onSkip = { onSkipPerson(care.id) },
-                    onDeferDays = { days -> onDeferPerson(care.id, days) },
-                    onStopForPerson = { onStopPerson(care.id) }
-                )
-            }
-        }
+        val showCare = care != null && !st.loading && st.contactDue.none { it.personId == care.id }
         // 全部时间线内容为空时只显示一套空态，避免再叠加事项空态。
-        val emptyTimeline = !st.loading && st.today.isEmpty() && st.upcoming.isEmpty() &&
+        val emptyTimeline = !showCare && !st.loading && st.today.isEmpty() && st.upcoming.isEmpty() &&
             st.dateRowsToday.isEmpty() && st.dateRows.isEmpty() && st.contactDue.isEmpty() &&
             st.homeDue.isEmpty() &&
             st.tombToday.isEmpty() && st.tombNext30.isEmpty() &&
@@ -606,149 +567,70 @@ fun ReminderContent(
                 )
             }
         }
-        // ---------- 合并时间线：今天（逾期→生日→今天事项）+ 未来 30 天 ----------
-        val overdueTasks = st.tasksToday.filter { it.daysUntil < 0 }
-        val dueTodayTasks = st.tasksToday.filter { it.daysUntil == 0 }
-        if (jiashu) {
-            // 「家书」：两段去卡片，行间发丝线（2.22 第③批）
-            val todayCount = overdueTasks.size + st.contactDue.size +
-                st.homeDue.size +
-                st.today.size + st.dateRowsToday.size + st.tombToday.size +
-                dueTodayTasks.size
-            if (todayCount > 0) {
-                item {
-                    SectionHeader(
-                        "今天", countLabel = "$todayCount 件",
-                        modifier = Modifier.padding(horizontal = 24.dp))
-                }
-                item {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                        overdueTasks.forEach { row ->
-                            JiashuTaskLine(row, onOpenTask, onMarkDone)
-                            HairLine()
-                        }
-                        // 联系提醒：该联系的放“今天”（记一次打开方式+备注面板）
-                        st.contactDue.forEach { row ->
-                            ContactLine(
-                                row, jiashu = true,
-                                number = st.defaultNumbers[row.personId],
-                                onOpenPerson = onOpenPerson, onDial = onPersonDial,
-                                onLogContact = { contactLogFor = row.personId }
-                            )
-                            HairLine()
-                        }
-                        // 回家看看：到期的家放在联系提醒之后
-                        st.homeDue.forEach { row ->
-                            JiashuHomeVisitLine(row, onOpenHomeSettings) {
-                                onHomeVisitLogged(row.planId)
-                            }
-                            HairLine()
-                        }
-                        st.today.forEach { row ->
-                            JiashuTodayBirthdayLine(
-                                row = row,
-                                number = st.defaultNumbers[row.person.id],
-                                onOpenPerson = onOpenPerson,
-                                onDial = { n ->
-                                    onPersonDial(
-                                        row.person.id,
-                                        row.title?.takeUnless { it.isBlank() }
-                                            ?: row.person.name,
-                                        n)
-                                },
-                                onBless = if (row.person.isSelf) null
-                                else ({ onBless(row) })
-                            )
-                            HairLine()
-                        }
-                        st.dateRowsToday.forEach { row ->
-                            JiashuDateLine(row, onOpenPerson)
-                            HairLine()
-                        }
-                        // 上坟日：纪念日之后、今天事项之前（做七点开人物、节日进设置）
-                        st.tombToday.forEach { ev ->
-                            JiashuTombLine(ev, onOpenTombSettings, onOpenPerson)
-                            HairLine()
-                        }
-                        dueTodayTasks.forEach { row ->
-                            JiashuTaskLine(row, onOpenTask, onMarkDone)
-                            HairLine()
-                        }
+        // 先处理有期限的事项，再看今天的家人动态。两套风格共用分组和顺序。
+        val tasks = st.tasksToday.sortedBy { it.daysUntil }
+        if (tasks.isNotEmpty()) {
+            item(key = "urgent-tasks") {
+                TodaySection("需要处理", tasks.size, jiashu) {
+                    tasks.forEachIndexed { i, row ->
+                        if (i > 0) HairLine()
+                        if (jiashu) JiashuTaskLine(row, onOpenTask, onMarkDone)
+                        else TaskLine(row, onOpenTask, onMarkDone)
                     }
                 }
             }
-        } else {
-            if (overdueTasks.isNotEmpty() || st.today.isNotEmpty() ||
-                dueTodayTasks.isNotEmpty() || st.contactDue.isNotEmpty() ||
-                st.homeDue.isNotEmpty() ||
-                st.dateRowsToday.isNotEmpty() || st.tombToday.isNotEmpty()
-            ) {
-                item {
-                    Text(
-                        "今天", style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    )
-                }
-                item {
-                    JrxCard(Modifier.fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        var index = 0
-                        fun divider(): Boolean = index++ > 0
-                        overdueTasks.forEach { row ->
-                            CardRow(divider(), 0.dp) {
-                                TaskLine(row, onOpenTask, onMarkDone) }
+        }
+        val count = st.today.size + st.dateRowsToday.size + st.tombToday.size +
+            st.contactDue.size + st.homeDue.size
+        if (count > 0 || showCare) {
+            item(key = "today-family") {
+                TodaySection("今天值得惦记", count, jiashu, showCare) {
+                    var index = 0
+                    st.today.forEach { row ->
+                        if (index++ > 0) HairLine()
+                        val number = st.defaultNumbers[row.person.id]
+                        val dial: (String) -> Unit = { n ->
+                            onPersonDial(row.person.id, row.title?.takeIf { it.isNotBlank() } ?: row.person.name, n)
                         }
-                        // 联系提醒：该联系的放“今天”（记一次打开方式+备注面板）
-                        st.contactDue.forEach { row ->
-                            CardRow(divider(), 0.dp) {
-                                ContactLine(
-                                    row, jiashu = false,
-                                    number = st.defaultNumbers[row.personId],
-                                    onOpenPerson = onOpenPerson, onDial = onPersonDial,
-                                    onLogContact = { contactLogFor = row.personId }
-                                )
-                            }
-                        }
-                        // 回家看看：到期的家放在联系提醒之后
-                        st.homeDue.forEach { row ->
-                            CardRow(divider(), 0.dp) {
-                                HomeVisitLine(row, onOpenHomeSettings) {
-                                    onHomeVisitLogged(row.planId)
-                                }
-                            }
-                        }
-                        st.today.forEach { row ->
-                            CardRow(divider(), 0.dp) {
-                                TodayBirthdayLine(
-                                    row = row,
-                                    number = st.defaultNumbers[row.person.id],
-                                    onOpenPerson = onOpenPerson,
-                                    onDial = { n ->
-                                        onPersonDial(
-                                            row.person.id,
-                                            row.title?.takeUnless { it.isBlank() }
-                                                ?: row.person.name,
-                                            n)
-                                    },
-                                    onBless = if (row.person.isSelf) null
-                                    else ({ onBless(row) })
-                                )
-                            }
-                        }
-                        st.dateRowsToday.forEach { row ->
-                            CardRow(divider(), 0.dp) {
-                                DateLine(row, onOpenPerson) }
-                        }
-                        st.tombToday.forEach { ev ->
-                            CardRow(divider(), 0.dp) {
-                                TombLine(ev, onOpenTombSettings, onOpenPerson) }
-                        }
-                        dueTodayTasks.forEach { row ->
-                            CardRow(divider(), 0.dp) {
-                                TaskLine(row, onOpenTask, onMarkDone) }
-                        }
+                        val bless: (() -> Unit)? = if (row.person.isSelf) null else ({ onBless(row) })
+                        if (jiashu) JiashuTodayBirthdayLine(row, number, onOpenPerson, dial, bless)
+                        else TodayBirthdayLine(row, number, onOpenPerson, dial, bless)
+                    }
+                    st.dateRowsToday.forEach { row ->
+                        if (index++ > 0) HairLine()
+                        if (jiashu) JiashuDateLine(row, onOpenPerson) else DateLine(row, onOpenPerson)
+                    }
+                    st.tombToday.forEach { ev ->
+                        if (index++ > 0) HairLine()
+                        if (jiashu) JiashuTombLine(ev, onOpenTombSettings, onOpenPerson)
+                        else TombLine(ev, onOpenTombSettings, onOpenPerson)
+                    }
+                    st.contactDue.forEach { row ->
+                        if (index++ > 0) HairLine()
+                        ContactLine(row, jiashu, st.defaultNumbers[row.personId],
+                            onOpenPerson, onPersonDial, onLogContact = { contactLogFor = row.personId })
+                    }
+                    st.homeDue.forEach { row ->
+                        if (index++ > 0) HairLine()
+                        if (jiashu) JiashuHomeVisitLine(row, onOpenHomeSettings) { onHomeVisitLogged(row.planId) }
+                        else HomeVisitLine(row, onOpenHomeSettings) { onHomeVisitLogged(row.planId) }
                     }
                 }
+            }
+        }
+        if (showCare && care != null) {
+            item(key = "care-" + care.id) {
+                io.github.xiaohaoz1.jiarenxia.ui.review.CareCard(
+                    suggestion = care,
+                    onDial = st.defaultNumbers[care.id]?.let { number ->
+                        { onPersonDial(care.id, care.name, number) }
+                    },
+                    onLog = { contactLogFor = care.id },
+                    onRecent = { onRecent(care.id) },
+                    onSkip = { onSkipPerson(care.id) },
+                    onDeferDays = { days -> onDeferPerson(care.id, days) },
+                    onStopForPerson = { onStopPerson(care.id) }
+                )
             }
         }
         // 未来 30 天：生日 + 纪念日 + 上坟日 + 事项按日期合并排序，同一天事项最后
@@ -761,7 +643,7 @@ fun ReminderContent(
             if (jiashu) {
                 item {
                     SectionHeader(
-                        "未来 30 天", countLabel = "${next30.size} 件",
+                        "接下来", countLabel = "${next30.size} 件",
                         modifier = Modifier.padding(horizontal = 24.dp))
                 }
                 item {
@@ -794,7 +676,7 @@ fun ReminderContent(
             } else {
                 item {
                     Text(
-                        "未来 30 天（" + next30.size + "）",
+                        "接下来（" + next30.size + "）",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
@@ -842,7 +724,7 @@ fun ReminderContent(
             if (st.tasksLater.isNotEmpty()) {
                 item {
                     SectionToggleHeader(
-                        "以后的事项（" + st.tasksLater.size + "）",
+                        "更远的安排（" + st.tasksLater.size + "）",
                         expanded = "later" in expandedSections
                     ) { expandedSections = expandedSections.toggleKey("later") }
                 }
@@ -857,7 +739,7 @@ fun ReminderContent(
             if (st.tasksDone.isNotEmpty()) {
                 item {
                     SectionToggleHeader(
-                        "已办（" + st.tasksDone.size + "）",
+                        "已办事项（" + st.tasksDone.size + "）",
                         expanded = "done" in expandedSections
                     ) { expandedSections = expandedSections.toggleKey("done") }
                 }
@@ -898,6 +780,23 @@ fun ReminderContent(
         )
     }
 
+}
+
+/** 今日分组仅在有内容时显示，标题和数量在两种主题下保持一致。 */
+@Composable
+private fun TodaySection(title: String, count: Int, jiashu: Boolean, extra: Boolean = false, rows: @Composable () -> Unit) {
+    val total = count + if (extra) 1 else 0
+    if (jiashu) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+            SectionHeader(title, countLabel = "$total 件")
+            rows()
+            if (count > 0) HairLine()
+        }
+    } else {
+        Text("$title（$total）", style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        if (count > 0) JrxCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) { rows() }
+    }
 }
 
 /** 顶部横幅：图标 + 文案 + 可选操作；tint 缺省警示色，引导条传 seal。 */
@@ -962,7 +861,7 @@ private fun DatedRow(date: LocalDate, showDate: Boolean, content: @Composable ()
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Column(
             Modifier.widthIn(min = 46.dp).padding(top = 10.dp),
-            horizontalAlignment = Alignment.End
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (showDate) {
                 Text(
@@ -970,21 +869,16 @@ private fun DatedRow(date: LocalDate, showDate: Boolean, content: @Composable ()
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(
-                    weekdayLabel(date),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
-        Box(Modifier.width(8.dp).fillMaxHeight()) {
+        Box(Modifier.width(16.dp).fillMaxHeight()) {
             Box(
                 Modifier.align(Alignment.TopCenter).width(1.dp).fillMaxHeight()
                     .background(MaterialTheme.colorScheme.outlineVariant)
             )
             Box(
-                Modifier.align(Alignment.TopCenter).padding(top = 14.dp).size(8.dp)
-                    .clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                Modifier.align(Alignment.TopCenter).padding(top = 16.dp).size(5.dp)
+                    .clip(CircleShape).background(MaterialTheme.colorScheme.outline)
             )
         }
         Box(Modifier.weight(1f)) { content() }
@@ -1037,7 +931,7 @@ private fun AffairLine(
     }
 }
 
-/** 「今天」的生日行：“今天是…的生日” + 日期；有电话时带拨号，非本人带“发祝福”。 */
+/** 「今天」的生日行：称呼 + 姓名和农历；有电话时带拨号，非本人带“发祝福”。 */
 @Composable
 private fun TodayBirthdayLine(
     row: BirthdayRow,
@@ -1049,16 +943,14 @@ private fun TodayBirthdayLine(
     AffairLine(
         icon = Icons.Rounded.Cake,
         iconTint = MaterialTheme.colorScheme.primary,
-        title = (if (row.title == null) "今天是你的生日"
-        else "今天是" + row.title + row.person.name + "的生日") +
+        title = (if (row.person.isSelf) "你的生日" else (row.title?.ifBlank { null } ?: row.person.name) + "的生日") +
             // 阳历与农历生日落在同一天时说明
             if (row.merged) "（阳历和农历同一天）" else "",
-        // 农历生日亮原文（“农历八月十五”）+ 当天公历日期
-        subtitle = listOfNotNull(row.lunarText, monthDay(row.nextSolar))
+        // 今日日期已在页头显示。
+        subtitle = listOfNotNull(row.person.name.takeIf { !row.person.isSelf && !row.title.isNullOrBlank() }, row.lunarText)
             .joinToString(" · "),
         onClick = { onOpenPerson(row.person.id) },
         trailing = {
-            CountdownBadge(row.daysUntil)
             if (onBless != null) {
                 IconButton(onClick = onBless) {
                     Icon(Icons.Rounded.Sms, contentDescription = "发祝福")
@@ -1086,7 +978,7 @@ private fun UpcomingBirthdayLine(row: BirthdayRow, onOpenPerson: (String) -> Uni
             if (!row.reminderEnabled) "提醒已关闭" else null
         ).joinToString(" · "),
         onClick = { onOpenPerson(row.person.id) },
-        trailing = { CountdownBadge(row.daysUntil) }
+        trailing = { OverdueBadge(row.daysUntil) }
     )
 }
 
@@ -1125,7 +1017,7 @@ private fun TaskLine(
         trailing = {
             if (!done) {
                 OverdueBadge(row.daysUntil)
-                IconButton(onClick = { onMarkDone(row) }) {
+                if (row.daysUntil <= 0) IconButton(onClick = { onMarkDone(row) }) {
                     Icon(
                         Icons.Rounded.CheckCircle,
                         contentDescription = "标记已办",
@@ -1173,7 +1065,6 @@ private fun ContactLine(
             title = title,
             subtitle = subtitle,
             onClick = openPerson,
-            subtitleColor = MaterialTheme.colorScheme.error,
             trailing = actions
         )
     }
@@ -1193,7 +1084,6 @@ private fun HomeVisitLine(
         subtitle = if (row.daysSinceLast == null) "还没有回家记录"
         else "已 " + row.daysSinceLast + " 天没回家",
         onClick = onOpenHomeSettings,
-        subtitleColor = MaterialTheme.colorScheme.error,
         trailing = { TextButton(onClick = onHomeVisitLogged) { Text("回家了") } }
     )
 }
@@ -1276,11 +1166,12 @@ private fun SectionToggleHeader(text: String, expanded: Boolean, onToggle: () ->
     }
 }
 
-/** 倒计时徽标：逾期红色“已逾期 N 天”，其余沿用生日倒计时样式。 */
+/** 倒计时徽标：逾期红色“已逾期 N 天”，其余使用次要文字颜色。 */
 @Composable
 private fun OverdueBadge(daysUntil: Int) {
     if (daysUntil >= 0) {
-        CountdownBadge(daysUntil)
+        Text(if (daysUntil == 0) "今天" else "$daysUntil 天后", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     Surface(
@@ -1443,7 +1334,7 @@ private fun JiashuLine(
 }
 
 /**
- * 「家书」未来 30 天日期行：左 42dp 大号「日」+ M月 + 周X，竖线分隔。
+ * 「家书」未来 30 天日期行：左侧月日短日期，竖线分隔。
  * 同一天只首行显示日期（[showDate]），竖线照常。
  */
 @Composable
@@ -1454,24 +1345,13 @@ private fun JiashuCalItem(
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Column(
-            Modifier.width(42.dp).padding(top = 11.dp),
+            Modifier.widthIn(min = 46.dp).padding(top = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (showDate) {
                 Text(
-                    date.dayOfMonth.toString(),
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 28.sp
-                )
-                Text(
-                    date.monthValue.toString() + "月",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    weekdayLabel(date),
-                    fontSize = 11.sp,
+                    "%02d/%02d".format(date.monthValue, date.dayOfMonth),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1484,7 +1364,7 @@ private fun JiashuCalItem(
     }
 }
 
-/** 「家书」事项行：逾期=实心朱砂印、今天到期=朱砂空心印、以后=淡字倒计时；带“标记已办”。 */
+/** 「家书」事项行：逾期=实心朱砂印、今天与以后为淡字；仅到期事项带“标记已办”。 */
 @Composable
 private fun JiashuTaskLine(
     row: TaskRow,
@@ -1501,14 +1381,14 @@ private fun JiashuTaskLine(
         if (!done) {
             when {
                 row.daysUntil < 0 -> SealStamp("逾期 " + (-row.daysUntil) + " 天")
-                row.daysUntil == 0 -> TitleChip("今天", tone = ChipTone.CORE)
+                row.daysUntil == 0 -> Text("今天", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> Text(
                     row.daysUntil.toString() + " 天后",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = { onMarkDone(row) }) {
+            if (row.daysUntil <= 0) IconButton(onClick = { onMarkDone(row) }) {
                 Icon(
                     Icons.Rounded.CheckCircle,
                     contentDescription = "标记已办",
@@ -1536,7 +1416,7 @@ private fun JiashuHomeVisitLine(
     }
 }
 
-/** 「家书」今日生日行：“今天是…的生日” + 日期；尾部朱砂「今天」+ 发祝福 + 拨号。 */
+/** 「家书」今日生日行：称呼 + 姓名和农历；尾部发祝福 + 拨号。 */
 @Composable
 private fun JiashuTodayBirthdayLine(
     row: BirthdayRow,
@@ -1546,19 +1426,12 @@ private fun JiashuTodayBirthdayLine(
     onBless: (() -> Unit)? = null
 ) {
     JiashuLine(
-        title = (if (row.title == null) "今天是你的生日"
-        else "今天是" + row.title + row.person.name + "的生日") +
+        title = (if (row.person.isSelf) "你的生日" else (row.title?.ifBlank { null } ?: row.person.name) + "的生日") +
             if (row.merged) "（阳历和农历同一天）" else "",
-        subtitle = listOfNotNull(row.lunarText, monthDay(row.nextSolar))
+        subtitle = listOfNotNull(row.person.name.takeIf { !row.person.isSelf && !row.title.isNullOrBlank() }, row.lunarText)
             .joinToString(" · "),
         onClick = { onOpenPerson(row.person.id) }
     ) {
-        Text(
-            "今天",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = LocalJrxColors.current.seal
-        )
         if (onBless != null) {
             IconButton(onClick = onBless) {
                 Icon(
@@ -1580,7 +1453,7 @@ private fun JiashuTodayBirthdayLine(
     }
 }
 
-/** 「家书」未来生日行：“{称谓}过生日” + 姓名/农历/提醒状态；尾部朱砂倒计时。 */
+/** 「家书」未来生日行：“{称谓}过生日” + 姓名/农历/提醒状态；尾部淡色倒计时。 */
 @Composable
 private fun JiashuUpcomingBirthdayLine(
     row: BirthdayRow,
@@ -1599,8 +1472,7 @@ private fun JiashuUpcomingBirthdayLine(
         Text(
             row.daysUntil.toString() + " 天后",
             fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = LocalJrxColors.current.seal
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

@@ -1607,7 +1607,7 @@ class ScreenShotsTest {
         style = io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle.CLASSIC,
         content = reminderSampleContent()
     ).also {
-        assertTexts("今天", "王秀兰", "未来 30 天（3）", "已逾期 2 天", "380 元")
+        assertTexts("今天", "王秀兰", "接下来（3）", "已逾期 2 天", "380 元")
         // 今天生日行（他人+有号码）：发祝福与拨号两个图标
         assertDescs("发祝福", "拨打", "标记已办")
     }
@@ -1621,33 +1621,41 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = "未来 30 天有 2 个生日、3 件事",
+                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                 onExport = {}
             )
+            io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
         }
     }.also {
-        assertTexts("家事", "未来 30 天（3）", "王秀兰", "10/05", "提醒")
+        assertTexts("家事", "接下来（3）", "王秀兰", "10/05", "提醒")
         assertNoTexts("人情", "保障")
         assertDescs("更多")
     }
 
-    /** 家事页整屏·家书：去卡片行式时间线 + 大号日左列 + 朱砂印 + 右上「新建」。 */
+    /** 家事页整屏·家书：分组时间线 + 简短日期列 + 朱砂印 + 右上「新建」。 */
     @Test
     fun affairsJiashu() = shot("affairs_timeline_js") {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = "未来 30 天有 2 个生日、3 件事",
+                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                 onExport = {},
                 onNewTask = {}
             )
+            io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
         }
     }.also {
         assertTexts("家事", "今天", "逾期 2 天", "记一次", "该联系奶奶李桂英了",
-            "未来 30 天", "3 天后", "18 天后", "9 天后", "新建", "提醒")
+            "需要处理", "今天值得惦记", "接下来", "3 天后", "18 天后", "9 天后", "新建", "提醒")
         assertNoTexts("已逾期", "人情", "保障")
+        val sections = listOf("需要处理", "今天值得惦记", "接下来").map {
+            composeRule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top
+        }
+        check(sections.zipWithNext().all { (first, second) -> first < second })
+        check(composeRule.onAllNodes(androidx.compose.ui.test.hasContentDescription("标记已办"))
+            .fetchSemanticsNodes().size == 2)
         assertDescs("更多", "发祝福", "拨打")
     }
 
@@ -1657,9 +1665,10 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = "未来 30 天有 2 个生日、3 件事",
+                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                 onExport = {}
             )
+            io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
         }
     }
@@ -1670,9 +1679,10 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = "未来 30 天有 2 个生日、3 件事",
+                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                 onExport = {}
             )
+            io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
         }
     }
@@ -1695,7 +1705,7 @@ class ScreenShotsTest {
             notifEnabled = true,
             onOpenPerson = {}, onDial = {}, onNotifSettings = {}
         )
-    }.also { assertTexts("今天", "爸爸妈妈的结婚纪念日") }
+    }.also { assertTexts("今天值得惦记", "爸爸妈妈的结婚纪念日") }
 
     // ---------- T05：家事页头 / 三段菜单 / 导出范围 ----------
 
@@ -1724,7 +1734,7 @@ class ScreenShotsTest {
         setShotContent {
             Column {
                 io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                    subtitle = "未来 30 天有 2 个生日、3 件事",
+                    subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                     onExport = {}
                 )
             }
@@ -1739,7 +1749,7 @@ class ScreenShotsTest {
     fun affairsTop() = shot("affairs_top") {
         Column {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = "未来 30 天有 2 个生日、3 件事",
+                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                 onExport = {}
             )
         }
@@ -2022,7 +2032,8 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = "未来 30 天有 2 个生日、3 件事", onExport = {})
+                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today), onExport = {})
+            io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
         }
     }.also { assertTexts("家事", "我的", "提醒"); assertNoTexts("守护") }
@@ -2357,7 +2368,7 @@ class ScreenShotsTest {
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
                 subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder
-                    .reminderSubtitle(st),
+                    .reminderSubtitle(Demo.today),
                 onExport = {}
             )
             Box(Modifier.weight(1f)) {
@@ -2476,7 +2487,7 @@ class ScreenShotsTest {
         content = reminderHomeVisitContent()
     ).also {
         assertTexts("该回家看看爸爸妈妈了", "已 95 天没回家", "回家了",
-            "1 个家该回去看看了")
+            "今天值得惦记（1）")
     }
 
     /** 家事页“今天”有一条回家看看·家书。 */
@@ -2498,7 +2509,7 @@ class ScreenShotsTest {
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
                 subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder
-                    .reminderSubtitle(st),
+                    .reminderSubtitle(Demo.today),
                 onExport = {}
             )
             Box(Modifier.weight(1f)) {
