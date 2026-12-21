@@ -1,0 +1,2217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家人侠 · 产品定位升级与首页改版 · 交互原型</title>
+<style>
+/* ============ 评审板 ============ */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #e8e3d9;
+  color: #1f2a29;
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; }
+.board-top {
+  padding: 22px 30px 10px;
+  text-align: center;
+}
+.board-top h1 { margin: 0; font-size: 24px; letter-spacing: 1px; font-weight: 700; }
+.board-top p { margin: 8px 0 0; font-size: 13px; color: #6b6357; line-height: 1.7; }
+.board-top .badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1px solid #c9705f; color: #b23e2d; border-radius: 3px; font-size: 12px; vertical-align: 3px; }
+.board {
+  display: flex; align-items: flex-start; justify-content: center;
+  gap: 30px; padding: 14px 26px 40px;
+}
+.phone-wrap { flex: none; display: flex; flex-direction: column; align-items: center; }
+.phone-hint { margin-top: 12px; font-size: 12px; color: #776f63; line-height: 1.7; text-align: center; max-width: 375px; }
+.panel {
+  width: 360px; flex: none;
+  background: #f8f4ec; border: 1px solid #d9cfbe; border-radius: 8px;
+  padding: 16px 16px 14px; position: sticky; top: 14px;
+}
+.panel h2 { margin: 0 0 2px; font-size: 15px; letter-spacing: 1px; }
+.panel .sub { font-size: 11.5px; color: #776f63; line-height: 1.6; margin-bottom: 10px; }
+.ctrl-group { border-top: 1px solid #e0d7c7; padding: 10px 0 4px; }
+.ctrl-group:first-of-type { border-top: none; padding-top: 4px; }
+.ctrl-label { font-size: 11px; color: #b23e2d; font-weight: 700; letter-spacing: 2px; margin-bottom: 6px; }
+.seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg {
+  border: 1px solid #d9cfbe; background: #fbf8f2; color: #474d49;
+  min-height: 30px; padding: 4px 10px; border-radius: 3px;
+  font-size: 12px; line-height: 1.2;
+}
+.seg:hover { border-color: #8e8578; }
+.seg.on { background: #1f2a29; color: #f3ede2; border-color: #1f2a29; font-weight: 700; }
+.seg.warn.on { background: #b23e2d; border-color: #b23e2d; }
+.panel textarea { display: none; }
+.panel .note-card {
+  margin-top: 12px; padding: 10px 12px; background: #fbf8f2;
+  border: 1px solid #d9cfbe; border-radius: 4px; font-size: 12px; line-height: 1.75; color: #474d49;
+}
+.panel .note-card b { color: #1f2a29; }
+.panel .note-card ul { margin: 4px 0 0; padding-left: 17px; }
+.panel .note-card li { margin: 2px 0; }
+.panel .demo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.panel .demo-actions button { font-size: 11.5px; padding: 5px 9px; border: 1px solid #c9705f; background: transparent; color: #b23e2d; border-radius: 3px; }
+.panel .demo-actions button:hover { background: #f5e1da; }
+
+/* ============ 手机外框 ============ */
+.phone {
+  --fs: 1; --fs-title: 1;
+  --bg: #F3EDE2; --card: #F8F4EC; --card2: #EEE7DA; --ink: #1F2A29; --sub: #6B6357; --faint: #8E8578;
+  --rule: #D9CFBE; --rule-soft: #E0D7C7; --seal: #B23E2D; --seal-line: #C9705F; --seal-bg: #F5E1DA;
+  --primary: #0C4247; --on-primary: #F8F4EC; --primary-bg: #DCE7E4; --tertiary: #8C6A10;
+  --success: #2F6B4F; --warning: #A86A00; --error: #B3261E; --error-bg: #F6DAD5; --on-error-bg: #7A1E14;
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px;
+  width: 375px; height: 812px; flex: none;
+  border-radius: 34px; overflow: hidden; position: relative;
+  background: var(--bg); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 18px 44px rgba(40,30,20,.20);
+  display: flex; flex-direction: column;
+  font-size: calc(15px * var(--fs));
+  line-height: 1.45;
+}
+.phone.night {
+  --bg: #191C1B; --card: #1E2120; --card2: #232726; --ink: #ECE4D6; --sub: #A39B8D; --faint: #6F6A61;
+  --rule: #343937; --rule-soft: #2E3331; --seal: #E07B63; --seal-line: #B9614F; --seal-bg: #3A2420;
+  --primary: #8CC4BF; --on-primary: #0B2A2D; --primary-bg: #1F3A3C; --tertiary: #D8B04A;
+  --success: #86C9A0; --warning: #FFB95C; --error: #F2B8B5; --error-bg: #4A1F1A; --on-error-bg: #F6DAD5;
+}
+.phone.style-classic {
+  --bg: #FBF8F5; --card: #FFFFFF; --card2: #F7F2EE; --ink: #1F1A17; --sub: #7A6E68; --faint: #A69A94;
+  --rule: #EFE7E1; --rule-soft: #EFE7E1; --seal: #B4473C; --seal-line: #B4473C; --seal-bg: #FBEAE7;
+  --primary: #B4473C; --on-primary: #FFFFFF; --primary-bg: #FBEAE7; --tertiary: #57755B;
+  --success: #2F6B4F; --warning: #B26A00; --error: #BA1A1A; --error-bg: #FBEAE7; --on-error-bg: #7E2A22;
+  --r-sm: 10px; --r-md: 14px; --r-lg: 14px; --r-xl: 20px;
+}
+.phone.style-classic.night {
+  --bg: #17120F; --card: #221A16; --card2: #281F1B; --ink: #F1DFD9; --sub: #BCAAA3; --faint: #8C7B74;
+  --rule: #342A25; --rule-soft: #342A25; --seal: #FFB4A7; --seal-line: #FFB4A7; --seal-bg: #3A2420;
+  --primary: #FFB4A7; --on-primary: #690F09; --primary-bg: #3A2420; --tertiary: #BDD3B9;
+  --success: #86C9A0; --warning: #FFB95C; --error: #FFB4AB; --error-bg: #3A2420; --on-error-bg: #FFDAD6;
+}
+
+.statusbar {
+  height: 30px; flex: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; font-size: 12px; font-weight: 700; color: var(--ink); opacity: .9;
+  letter-spacing: .3px; position: relative; z-index: 5;
+}
+.statusbar .r { display: flex; align-items: center; gap: 5px; }
+.statusbar .sig { display: flex; align-items: flex-end; gap: 2px; height: 10px; }
+.statusbar .sig i { display: block; width: 3px; background: currentColor; border-radius: 1px; }
+.statusbar .sig i:nth-child(1) { height: 4px; } .statusbar .sig i:nth-child(2) { height: 6px; }
+.statusbar .sig i:nth-child(3) { height: 8px; } .statusbar .sig i:nth-child(4) { height: 10px; }
+.statusbar .bat { width: 19px; height: 9px; border: 1.2px solid currentColor; border-radius: 2px; position: relative; }
+.statusbar .bat::after { content: ""; position: absolute; left: 1.5px; top: 1.5px; width: 12px; height: 3.5px; background: currentColor; border-radius: 1px; }
+.statusbar .bat::before { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 3px; background: currentColor; border-radius: 0 1px 1px 0; }
+
+.app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.app-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.app-scroll::-webkit-scrollbar { display: none; }
+.bottom-space { height: 26px; }
+
+/* 通用图标 */
+.ic { width: 20px; height: 20px; flex: none; display: inline-block; vertical-align: middle; }
+.ic.sm { width: 18px; height: 18px; }
+.ic.xs { width: 15px; height: 15px; }
+.tx > .n, .tx > .d, .cell-tx > .cell-name, .cell-tx > .cell-status { display: block; }
+
+/* ============ 家书：页头 ============ */
+.head { padding: 0 24px 10px; flex: none; background: var(--bg); }
+.top-actions { display: flex; justify-content: flex-end; align-items: center; gap: 2px; min-height: 38px; }
+.top-action {
+  display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent;
+  color: var(--primary); font-size: calc(14px * var(--fs)); font-weight: 700;
+  padding: 7px 6px; min-height: 38px; letter-spacing: .5px;
+}
+.top-action .ic { width: 18px; height: 18px; }
+.top-action.icon-only { padding: 7px 8px; color: var(--sub); }
+.title-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.page-title { margin: 0; font-size: calc(34px * var(--fs-title)); font-weight: 700; letter-spacing: 1px; line-height: 1.18; }
+.seal {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--seal); color: var(--on-primary); font-weight: 700; border-radius: 3px;
+  transform: rotate(-5deg);
+}
+.style-classic .seal { color: #FFFFFF; }
+.seal.title-seal { width: 30px; height: 30px; font-size: 17px; margin-top: 6px; }
+.summary { margin: 5px 0 0; font-size: calc(14px * var(--fs)); color: var(--sub); letter-spacing: .5px; }
+.double-rule { margin-top: 12px; height: 5px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); opacity: .7; }
+.style-classic .head { padding: 4px 16px 10px; }
+.style-classic .top-actions { justify-content: flex-end; min-height: 36px; }
+.style-classic .top-action { color: var(--primary); font-size: calc(13px * var(--fs)); }
+.style-classic .page-title { font-size: calc(22px * var(--fs-title)); font-weight: 600; letter-spacing: 0; }
+.style-classic .seal.title-seal { display: none; }
+.style-classic .summary { font-size: calc(12px * var(--fs)); margin-top: 2px; color: var(--sub); }
+.style-classic .double-rule { display: none; }
+
+/* 二级页返回 */
+.sub-head { padding: 4px 16px 8px; flex: none; background: var(--bg); }
+.sub-bar { display: flex; align-items: center; gap: 4px; min-height: 42px; }
+.back-btn { border: 0; background: transparent; color: var(--ink); width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; margin-left: -6px; }
+.sub-title { font-size: calc(26px * var(--fs-title)); font-weight: 700; margin: 2px 0 0; letter-spacing: .5px; }
+.style-classic .sub-title { font-size: calc(20px * var(--fs-title)); font-weight: 600; }
+
+/* ============ 双入口 ============ */
+.quick-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); flex: none; }
+.quick-cell {
+  flex: 1; min-height: 48px; border: 0; background: transparent; color: var(--ink);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: calc(15px * var(--fs)); font-weight: 500; letter-spacing: .3px; padding: 8px 6px;
+}
+.quick-cell:active { background: var(--card2); }
+.quick-cell .ic { width: 20px; height: 20px; color: var(--primary); stroke-width: 1.45; }
+.quick-vrule { width: 1px; background: var(--rule); flex: none; }
+.quick-grid { display: flex; gap: 10px; padding: 0 16px 10px; flex: none; }
+.quick-tile {
+  flex: 1; min-height: 48px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--card);
+  color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: calc(14px * var(--fs)); font-weight: 500; padding: 8px 6px;
+}
+.quick-tile .ic { width: 18px; height: 18px; color: var(--primary); }
+.quick-tile:active { background: var(--card2); }
+
+/* ============ 区块标题 ============ */
+.section-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  padding: 14px 24px 4px;
+}
+.section-title { margin: 0; font-size: calc(20px * var(--fs)); font-weight: 700; letter-spacing: .5px; }
+.section-count { font-size: calc(12px * var(--fs)); color: var(--faint); margin-left: 8px; font-weight: 400; }
+.text-link {
+  border: 0; background: transparent; color: var(--primary); font-weight: 700;
+  font-size: calc(13px * var(--fs)); padding: 6px 0 6px 8px; min-height: 34px; white-space: nowrap;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px;
+}
+.style-classic .section-head { padding: 12px 16px 4px; }
+.style-classic .section-title { font-size: calc(16px * var(--fs)); font-weight: 600; letter-spacing: 0; }
+.style-classic .text-link { text-decoration: none; font-size: calc(12.5px * var(--fs)); }
+
+/* ============ 近期关怀（家书清单） ============ */
+.care-wrap { padding: 0 24px 4px; }
+.care-item { padding: 10px 0; border-bottom: 1px solid var(--rule-soft); position: relative; }
+.care-item:last-child { border-bottom: 0; }
+.care-mainline { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.care-title {
+  font-size: calc(16px * var(--fs)); font-weight: 500; line-height: 1.45; color: var(--ink);
+  flex: 1; min-width: 0; word-break: break-word;
+}
+.care-item.lead .care-title { font-size: calc(18px * var(--fs)); font-weight: 700; }
+.care-item.urgent .care-title { color: var(--error); font-weight: 700; }
+.care-sub { margin-top: 2px; font-size: calc(12.5px * var(--fs)); color: var(--sub); line-height: 1.45; }
+.care-action {
+  flex: none; border: 0; background: transparent; color: var(--primary);
+  font-weight: 700; font-size: calc(13px * var(--fs)); padding: 2px 0 6px 8px; white-space: nowrap;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px;
+}
+.num-hot { color: var(--seal); font-weight: 700; font-size: 1.18em; padding: 0 1px; }
+.num-warn { color: var(--primary); font-weight: 700; font-size: 1.08em; }
+.num-error { color: var(--error); font-weight: 700; font-size: 1.08em; }
+.care-more {
+  width: 100%; border: 0; background: transparent; color: var(--primary); text-align: left;
+  font-size: calc(12.5px * var(--fs)); font-weight: 700; padding: 8px 0 6px; min-height: 36px;
+}
+.care-empty { display: none; }
+
+/* 经典卡片 */
+.style-classic .care-wrap { padding: 0 16px; }
+.style-classic .card {
+  background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-md);
+  padding: 2px 14px; margin-bottom: 8px;
+}
+.style-classic .care-item { padding: 10px 0; }
+.style-classic .care-title { font-size: calc(15px * var(--fs)); }
+.style-classic .care-item.lead .care-title { font-size: calc(16px * var(--fs)); }
+.style-classic .care-action { text-decoration: none; font-size: calc(12.5px * var(--fs)); }
+.style-classic .care-sub { font-size: calc(12px * var(--fs)); }
+.style-classic .care-more { padding: 8px 2px; }
+
+/* 方案 B：今日聚焦 */
+.focus-wrap { padding: 10px 24px 6px; }
+.focus-label { color: var(--seal); font-size: 12px; font-weight: 700; letter-spacing: 3px; }
+.focus-title { margin: 6px 0 0; font-size: calc(22px * var(--fs)); line-height: 1.5; font-weight: 700; letter-spacing: .3px; }
+.focus-sub { margin: 2px 0 0; font-size: calc(13px * var(--fs)); color: var(--sub); }
+.focus-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.focus-actions .text-link { padding-left: 0; }
+.focus-extra { margin-top: 10px; border-top: 1px solid var(--rule-soft); padding-top: 4px; }
+.focus-line {
+  width: 100%; border: 0; background: transparent; text-align: left; color: var(--ink);
+  display: flex; align-items: baseline; gap: 8px; padding: 9px 0; min-height: 42px;
+  font-size: calc(14px * var(--fs)); line-height: 1.45; border-bottom: 1px solid var(--rule-soft);
+}
+.focus-line:last-child { border-bottom: 0; }
+.focus-line .dot { color: var(--seal); flex: none; font-weight: 700; }
+.focus-line .go { margin-left: auto; color: var(--primary); font-weight: 700; font-size: calc(12.5px * var(--fs)); white-space: nowrap; }
+.focus-more { border: 0; background: transparent; color: var(--primary); font-size: calc(12.5px * var(--fs)); font-weight: 700; padding: 8px 0 2px; min-height: 36px; }
+.style-classic .focus-wrap { padding: 0 16px; }
+.style-classic .focus-wrap .card { padding: 14px 14px 8px; margin-bottom: 8px; }
+
+/* ============ 家人名单 ============ */
+.kin-head {
+  display: flex; align-items: baseline; gap: 10px; padding: 14px 24px 2px; min-height: 46px;
+  width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left;
+}
+.kin-head .kin-title { font-size: calc(20px * var(--fs)); font-weight: 700; letter-spacing: .5px; }
+.kin-head .kin-count { font-size: calc(12px * var(--fs)); color: var(--faint); }
+.kin-head .chev { margin-left: auto; color: var(--sub); transition: transform .15s; }
+.kin-head .chev.open { transform: rotate(90deg); }
+.kin-head .manage { margin-left: auto; color: var(--primary); font-size: calc(12.5px * var(--fs)); font-weight: 700; }
+.kin-list { padding: 0 24px; }
+.kin-row {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 9px 0;
+  border-bottom: 1px solid var(--rule-soft); width: 100%; border-left: 0; border-right: 0; border-top: 0;
+  background: transparent; color: var(--ink); text-align: left;
+}
+.kin-row:active { background: var(--card2); }
+.kin-name { font-size: calc(17px * var(--fs)); font-weight: 500; letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56%; }
+.kin-row.gone .kin-name { color: var(--faint); }
+.tag {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border: 1px solid var(--seal-line); color: var(--seal); border-radius: 2px;
+  font-size: calc(12px * var(--fs)); font-weight: 500; padding: 0 5px; line-height: calc(19px * var(--fs)); white-space: nowrap;
+}
+.tag.muted { color: var(--sub); border-color: var(--rule); }
+.kin-status { margin-left: auto; font-size: calc(13px * var(--fs)); color: var(--sub); white-space: nowrap; padding-left: 6px; }
+.kin-status.hot { color: var(--seal); font-weight: 700; }
+.kin-status.warn { color: var(--primary); font-weight: 700; }
+.kin-row.gone .kin-status { color: var(--faint); }
+.manage-entry { padding: 12px 24px 2px; }
+.manage-entry button {
+  width: 100%; border: 0; background: transparent; color: var(--primary); text-align: left;
+  display: flex; align-items: center; gap: 8px; font-size: calc(13px * var(--fs)); font-weight: 700; padding: 8px 0;
+}
+.empty-state { padding: 48px 26px 20px; text-align: center; }
+.empty-state h3 { margin: 0 0 8px; font-size: calc(20px * var(--fs)); font-weight: 700; }
+.empty-state p { margin: 0 0 20px; color: var(--sub); font-size: calc(14px * var(--fs)); line-height: 1.7; }
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 48px; padding: 10px 20px; border: 0; border-radius: var(--r-sm);
+  background: var(--primary); color: var(--on-primary); font-weight: 700;
+  font-size: calc(15px * var(--fs)); letter-spacing: .5px; line-height: 1.3;
+}
+.btn-primary.block { width: 100%; }
+.btn-primary:disabled { opacity: .38; cursor: not-allowed; }
+.style-classic .btn-primary { border-radius: var(--r-md); }
+.btn-text {
+  border: 0; background: transparent; color: var(--primary); font-weight: 700;
+  font-size: calc(13px * var(--fs)); padding: 8px 4px; min-height: 36px;
+}
+.btn-danger-text { border: 0; background: transparent; color: var(--error); font-weight: 700; font-size: calc(14px * var(--fs)); padding: 10px 4px; min-height: 44px; }
+
+/* 经典名单 */
+.style-classic .kin-head { padding: 12px 16px 2px; min-height: 40px; }
+.style-classic .kin-head .kin-title { font-size: calc(16px * var(--fs)); font-weight: 600; letter-spacing: 0; }
+.style-classic .kin-list { padding: 0 16px; }
+.style-classic .classic-grid {
+  display: grid; grid-template-columns: 1fr 1fr; background: var(--card);
+  border: 1px solid var(--rule); border-radius: var(--r-md); overflow: hidden; margin-bottom: 8px;
+}
+.style-classic .classic-cell {
+  display: flex; align-items: center; gap: 9px; padding: 10px 10px; min-height: 64px;
+  border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule);
+  background: transparent; border-left: 0; border-top: 0; color: var(--ink); text-align: left;
+}
+.style-classic .classic-cell:nth-child(2n) { border-right: 0; }
+.style-classic .classic-cell:active { background: var(--card2); }
+.style-classic .avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--card2); color: var(--sub); font-size: 14px; font-weight: 700;
+  border: 2px solid var(--seal-line);
+}
+.style-classic .avatar.mat { border-color: var(--tertiary); }
+.style-classic .avatar.muted { border-color: var(--faint); color: var(--faint); }
+.style-classic .cell-tx { min-width: 0; flex: 1; }
+.style-classic .cell-name { font-size: calc(14px * var(--fs)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.style-classic .cell-name span { font-weight: 400; color: var(--sub); font-size: .88em; margin-left: 4px; }
+.style-classic .cell-status { font-size: calc(11.5px * var(--fs)); color: var(--sub); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.style-classic .cell-status.hot { color: var(--seal); font-weight: 700; }
+.style-classic .cell-status.warn { color: var(--primary); font-weight: 700; }
+.style-classic .member-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-md); margin-bottom: 8px; padding: 0 12px; }
+.style-classic .member-line { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--rule-soft); background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; color: var(--ink); text-align: left; }
+.style-classic .member-line:last-child { border-bottom: 0; }
+.style-classic .member-line .kin-name { font-size: calc(15px * var(--fs)); }
+.style-classic .avatar.sm { width: 30px; height: 30px; font-size: 12px; }
+.style-classic .tag { border: 0; color: var(--sub); padding: 0; line-height: 1.4; font-size: calc(12px * var(--fs)); }
+.style-classic .tag.muted { color: var(--sub); }
+.style-classic .kin-status { font-size: calc(12px * var(--fs)); }
+
+/* ============ 底部导航 ============ */
+.bottom-nav { flex: none; border-top: 1px solid var(--rule); background: var(--bg); }
+.nav-jiashu { display: flex; align-items: stretch; }
+.nav-jiashu .tab {
+  flex: 1; border: 0; background: transparent; color: var(--faint);
+  padding: 10px 0 7px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: calc(16px * var(--fs)); letter-spacing: 2px; gap: 3px;
+}
+.nav-jiashu .tab.on { color: var(--ink); font-weight: 700; }
+.nav-dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; display: block; margin-top: 2px; }
+.nav-jiashu .tab.on .nav-dot { background: var(--seal); }
+.nav-classic { display: flex; align-items: stretch; padding: 4px 6px 6px; }
+.nav-classic .tab {
+  flex: 1; border: 0; background: transparent; color: var(--sub);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 54px; padding: 4px 0; font-size: calc(11px * var(--fs)); position: relative;
+}
+.nav-classic .tab .ic { width: 22px; height: 22px; stroke-width: 1.6; }
+.nav-classic .tab .pill { width: 58px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 13px; }
+.nav-classic .tab.on { color: var(--primary); font-weight: 600; }
+.nav-classic .tab.on .pill { background: var(--primary-bg); }
+
+/* ============ 家事 ============ */
+.sub-tabs { display: flex; gap: 20px; padding: 8px 24px 6px; border-bottom: 1px solid var(--rule); flex: none; }
+.sub-tab { border: 0; background: transparent; color: var(--faint); font-size: calc(15px * var(--fs)); font-weight: 500; padding: 6px 0 7px; position: relative; }
+.sub-tab.on { color: var(--ink); font-weight: 700; }
+.sub-tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--seal); }
+.style-classic .sub-tabs { padding: 6px 16px 4px; gap: 12px; }
+.style-classic .sub-tab { font-size: calc(13px * var(--fs)); border: 1px solid transparent; padding: 5px 10px; border-radius: 8px; }
+.style-classic .sub-tab.on { background: var(--primary-bg); color: var(--primary); }
+.style-classic .sub-tab.on::after { display: none; }
+.aff-section { padding: 4px 24px 0; }
+.aff-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 0 4px; }
+.aff-head h3 { margin: 0; font-size: calc(18px * var(--fs)); font-weight: 700; }
+.aff-head .cnt { font-size: calc(12px * var(--fs)); color: var(--faint); }
+.aff-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); }
+.aff-row .tx { flex: 1; min-width: 0; }
+.aff-row .n { font-size: calc(15.5px * var(--fs)); font-weight: 500; line-height: 1.45; }
+.aff-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 2px; line-height: 1.5; }
+.aff-row .end { flex: none; display: flex; align-items: center; gap: 6px; padding-top: 1px; }
+.badge-seal { display: inline-flex; align-items: center; justify-content: center; background: var(--seal); color: var(--on-primary); border-radius: 2px; padding: 1px 6px; font-size: calc(11.5px * var(--fs)); font-weight: 500; white-space: nowrap; }
+.badge-outline { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--seal-line); color: var(--seal); border-radius: 2px; padding: 0 6px; font-size: calc(11.5px * var(--fs)); font-weight: 500; white-space: nowrap; line-height: 1.65; }
+.badge-gold { color: var(--tertiary); font-weight: 700; font-size: calc(12px * var(--fs)); white-space: nowrap; }
+.check-btn { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; color: var(--sub); padding: 0; }
+.check-btn.done { color: var(--primary); }
+.check-btn .ic { width: 22px; height: 22px; }
+.aff-cal-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); }
+.aff-cal-day { width: 46px; flex: none; text-align: center; }
+.aff-cal-day b { display: block; font-size: calc(24px * var(--fs)); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.aff-cal-day span { display: block; font-size: calc(10.5px * var(--fs)); color: var(--sub); line-height: 1.35; white-space: nowrap; }
+.aff-cal-row .tx { flex: 1; min-width: 0; border-left: 1px solid var(--rule); padding-left: 12px; }
+.aff-cal-row .n { font-size: calc(15px * var(--fs)); font-weight: 500; }
+.aff-cal-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 2px; }
+.aff-cal-row .r { font-size: calc(12.5px * var(--fs)); color: var(--sub); white-space: nowrap; }
+.aff-cal-row .r.hot { color: var(--seal); font-weight: 700; }
+.aff-cal-row .r.gold { color: var(--tertiary); font-weight: 700; }
+.style-classic .aff-section { padding: 4px 16px 0; }
+.style-classic .aff-head h3 { font-size: calc(16px * var(--fs)); font-weight: 600; }
+.style-classic .aff-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-md); padding: 0 12px; margin-bottom: 8px; }
+.style-classic .aff-row:last-child, .style-classic .aff-cal-row:last-child { border-bottom: 0; }
+.style-classic .care-suggestion { margin: 8px 0 4px; }
+.aff-note { margin: 8px 0 0; padding: 8px 10px; border: 1px dashed var(--rule); border-radius: var(--r-sm); font-size: calc(12px * var(--fs)); color: var(--sub); line-height: 1.6; }
+
+/* 日历 */
+.cal-wrap { padding: 8px 24px 0; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 8px; }
+.cal-head b { font-size: calc(17px * var(--fs)); }
+.cal-head button { border: 0; background: transparent; color: var(--primary); font-size: 20px; width: 36px; height: 36px; }
+.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: var(--sub); padding-bottom: 4px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; }
+.cal-day {
+  border: 0; background: transparent; color: var(--ink); min-height: 42px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+  font-size: calc(13px * var(--fs)); padding: 2px 0;
+}
+.cal-day.out { color: var(--faint); opacity: .45; }
+.cal-day.today { background: var(--seal); color: var(--on-primary); font-weight: 700; }
+.cal-day.sel { border: 1.5px solid var(--seal); font-weight: 700; }
+.cal-day.today.sel { border-color: var(--seal); }
+.cal-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--seal); margin-top: 2px; }
+.cal-day.today .cal-dot { background: var(--on-primary); }
+.cal-dot.gold { background: var(--tertiary); }
+.cal-detail { margin-top: 10px; border-top: 1px solid var(--rule); padding-top: 4px; }
+.style-classic .cal-wrap { padding: 8px 16px 0; }
+
+/* ============ 守护 ============ */
+.guardian-body { padding: 2px 24px 0; }
+.style-classic .guardian-body { padding: 2px 16px 0; }
+.g-intro-title { margin: 8px 0 0; font-size: calc(22px * var(--fs)); font-weight: 700; line-height: 1.45; letter-spacing: .2px; }
+.g-intro-sub { margin: 6px 0 0; font-size: calc(13px * var(--fs)); color: var(--sub); line-height: 1.7; }
+.g-steps { margin: 14px 0 12px; padding: 0; list-style: none; }
+.g-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--rule-soft); font-size: calc(14px * var(--fs)); line-height: 1.6; }
+.g-steps li:last-child { border-bottom: 0; }
+.g-step-num { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--seal-line); color: var(--seal); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.g-note { font-size: calc(12.5px * var(--fs)); color: var(--sub); line-height: 1.65; margin: 8px 0 14px; }
+.g-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.g-actions .btn-text { align-self: flex-start; padding-left: 0; text-decoration: underline; text-underline-offset: 3px; }
+.g-standalone { margin-top: 18px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.g-standalone .st-title { font-size: calc(15px * var(--fs)); font-weight: 700; }
+.g-standalone .st-desc { margin-top: 4px; font-size: calc(12.5px * var(--fs)); color: var(--sub); line-height: 1.65; }
+.g-standalone .text-link { padding-left: 0; margin-top: 2px; }
+.panel-box { background: var(--card); border: 1px solid var(--rule); border-radius: var(--r-md); padding: 12px 14px; margin: 10px 0; }
+.panel-box.plain { background: transparent; }
+.progress-meta { font-size: calc(12.5px * var(--fs)); color: var(--sub); margin-top: 4px; line-height: 1.6; }
+.progress-track { height: 4px; border-radius: 2px; background: var(--rule); margin: 8px 0 4px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--primary); border-radius: 2px; }
+.progress-fill.seal { background: var(--seal); }
+.step-title { margin: 4px 0 2px; font-size: calc(18px * var(--fs)); font-weight: 700; }
+.step-desc { margin: 4px 0 8px; font-size: calc(12.5px * var(--fs)); color: var(--sub); line-height: 1.65; }
+.perm-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--rule-soft); background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; text-align: left; color: var(--ink); }
+.perm-row:last-child { border-bottom: 0; }
+.perm-row .tx { flex: 1; min-width: 0; }
+.perm-row .n { font-size: calc(14.5px * var(--fs)); font-weight: 500; }
+.perm-row .d { font-size: calc(11.5px * var(--fs)); color: var(--sub); margin-top: 1px; line-height: 1.45; }
+.perm-state { flex: none; font-size: calc(12px * var(--fs)); font-weight: 700; color: var(--seal); white-space: nowrap; }
+.perm-state.on { color: var(--success); }
+.contact-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--rule-soft); }
+.contact-row:last-child { border-bottom: 0; }
+.contact-order { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--seal-bg); color: var(--seal); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.contact-row .tx { flex: 1; min-width: 0; }
+.contact-row .n { font-size: calc(14.5px * var(--fs)); font-weight: 500; }
+.contact-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 1px; }
+.mini-btn { border: 1px solid var(--rule); background: transparent; color: var(--sub); width: 30px; height: 30px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 14px; }
+.mini-btn:disabled { opacity: .3; }
+.radio-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+.radio-pill { border: 1px solid var(--rule); background: transparent; color: var(--sub); border-radius: 3px; padding: 6px 10px; font-size: calc(12.5px * var(--fs)); min-height: 34px; }
+.radio-pill.on { border-color: var(--primary); color: var(--primary); font-weight: 700; background: var(--primary-bg); }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+.chip { border: 1px solid var(--rule); background: transparent; color: var(--sub); border-radius: 3px; padding: 5px 9px; font-size: calc(12.5px * var(--fs)); }
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
+.style-classic .chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.g-status-label { display: flex; align-items: center; gap: 6px; color: var(--success); font-size: calc(13px * var(--fs)); font-weight: 700; }
+.g-status-label .ic { width: 16px; height: 16px; }
+.g-headline { margin: 6px 0 0; font-size: calc(17px * var(--fs)); font-weight: 700; line-height: 1.55; }
+.g-activity { margin: 6px 0 0; font-size: calc(12.5px * var(--fs)); color: var(--sub); line-height: 1.6; }
+.g-divider { height: 1px; background: var(--rule-soft); margin: 10px 0 0; }
+.kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule-soft); font-size: calc(13.5px * var(--fs)); }
+.kv-row:last-child { border-bottom: 0; }
+.kv-row .k { color: var(--sub); }
+.kv-row .v { color: var(--ink); text-align: right; font-weight: 500; }
+.kv-row .v.hot { color: var(--seal); font-weight: 700; }
+.settings-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0; border-bottom: 1px solid var(--rule-soft); background: transparent; border-left: 0; border-right: 0; border-top: 0; color: var(--ink); text-align: left; }
+.settings-row:last-child { border-bottom: 0; }
+.settings-row .tx { flex: 1; min-width: 0; }
+.settings-row .n { font-size: calc(15px * var(--fs)); font-weight: 500; }
+.settings-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 2px; line-height: 1.5; }
+.settings-row .chev { color: var(--sub); width: 18px; height: 18px; }
+.settings-row .value { font-size: calc(12px * var(--fs)); color: var(--sub); text-align: right; max-width: 46%; }
+.error-box { background: var(--error-bg); color: var(--on-error-bg); border-radius: var(--r-md); padding: 12px 14px; margin: 10px 0; }
+.error-box .et { font-weight: 700; font-size: calc(16px * var(--fs)); display: flex; align-items: center; gap: 6px; }
+.error-box .ed { margin-top: 6px; font-size: calc(12.5px * var(--fs)); line-height: 1.65; }
+.log-line { padding: 7px 0; border-bottom: 1px solid var(--rule-soft); font-size: calc(12px * var(--fs)); color: var(--sub); line-height: 1.55; word-break: break-all; }
+.log-line b { color: var(--ink); font-weight: 500; }
+.demo-aux { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--rule); font-size: calc(11.5px * var(--fs)); color: var(--faint); line-height: 1.6; }
+.demo-aux button { margin-top: 4px; border: 1px dashed var(--seal-line); background: transparent; color: var(--seal); padding: 4px 8px; border-radius: 3px; font-size: 11.5px; }
+
+/* ============ 我的 ============ */
+.me-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); background: transparent; border-left: 0; border-right: 0; border-top: 0; width: 100%; text-align: left; color: var(--ink); }
+.me-avatar { width: 54px; height: 54px; border-radius: var(--r-sm); background: var(--card2); color: var(--sub); display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 600; border: 2px solid var(--seal-line); flex: none; }
+.style-classic .me-avatar { border-radius: 50%; border-color: var(--primary); }
+.me-row .tx { flex: 1; min-width: 0; }
+.me-row .n { font-size: calc(19px * var(--fs)); font-weight: 700; }
+.me-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 2px; }
+.me-row .chev { color: var(--sub); }
+.backup-block { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.backup-block .n { font-size: calc(16px * var(--fs)); font-weight: 500; }
+.backup-block .d { font-size: calc(12.5px * var(--fs)); color: var(--sub); line-height: 1.65; margin-top: 4px; }
+.backup-block .acts { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.backup-block .note { font-size: calc(12px * var(--fs)); color: var(--faint); }
+.mine-nav { padding: 0 24px; }
+.style-classic .mine-nav { padding: 0 16px; }
+.nav-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); background: transparent; border-left: 0; border-right: 0; border-top: 0; text-align: left; color: var(--ink); }
+.nav-row .ic { color: var(--primary); width: 20px; height: 20px; }
+.nav-row .tx { flex: 1; min-width: 0; }
+.nav-row .n { font-size: calc(15.5px * var(--fs)); font-weight: 500; }
+.nav-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 2px; line-height: 1.45; }
+.nav-row .chev { color: var(--faint); width: 18px; height: 18px; }
+.foot-seal { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 20px 0 8px; font-size: calc(12.5px * var(--fs)); color: var(--sub); letter-spacing: .5px; }
+.seal.small { width: 22px; height: 22px; font-size: 12px; border-radius: 3px; }
+.style-classic .foot-seal .seal { display: none; }
+
+/* ============ 二级页通用 ============ */
+.sub-scroll { padding: 0 24px 24px; }
+.style-classic .sub-scroll { padding: 0 16px 24px; }
+.sub-lead { margin: 8px 0 12px; font-size: calc(13px * var(--fs)); color: var(--sub); line-height: 1.7; }
+.person-name { margin: 4px 0 0; font-size: calc(36px * var(--fs-title)); font-weight: 700; letter-spacing: 1px; }
+.person-sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: calc(14px * var(--fs)); color: var(--sub); }
+.actions3 { display: flex; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 14px 0 4px; }
+.actions3 button { flex: 1; border: 0; background: transparent; color: var(--primary); font-weight: 700; font-size: calc(13.5px * var(--fs)); min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 2px; }
+.actions3 button + button { border-left: 1px solid var(--rule); }
+.detail-section { padding: 12px 0 2px; border-bottom: 1px solid var(--rule-soft); }
+.detail-section:last-child { border-bottom: 0; }
+.detail-section h3 { margin: 0 0 4px; font-size: calc(18px * var(--fs)); font-weight: 700; }
+.detail-line { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; font-size: calc(14px * var(--fs)); line-height: 1.6; color: var(--ink); }
+.detail-line .k { color: var(--sub); width: 52px; flex: none; font-size: calc(12px * var(--fs)); }
+.detail-line .v { flex: 1; }
+.detail-line .v.hot { color: var(--seal); font-weight: 700; }
+.graph-box { border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--card); padding: 10px; margin: 10px 0; overflow: hidden; }
+.graph-box svg { width: 100%; height: auto; display: block; }
+.branch-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.branch-chip { border: 1px solid var(--rule); background: transparent; color: var(--sub); padding: 5px 10px; border-radius: 3px; font-size: calc(12px * var(--fs)); }
+.branch-chip.on { border-color: var(--seal); color: var(--seal); font-weight: 700; background: var(--seal-bg); }
+.link-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--rule-soft); background: transparent; border-left: 0; border-right: 0; border-top: 0; text-align: left; color: var(--ink); }
+.link-row .ic { color: var(--primary); width: 20px; height: 20px; }
+.link-row .tx { flex: 1; min-width: 0; }
+.link-row .n { font-size: calc(15px * var(--fs)); font-weight: 500; }
+.link-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 2px; line-height: 1.5; }
+.link-row .chev { width: 18px; height: 18px; color: var(--sub); }
+.switch { width: 42px; height: 24px; border-radius: 12px; border: 0; background: var(--rule); position: relative; flex: none; padding: 0; }
+.switch::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: var(--card); top: 3px; left: 3px; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch.on { background: var(--primary); }
+.switch.on::after { left: 21px; background: var(--on-primary); }
+
+/* ============ 弹框 / toast / 全屏确认页 ============ */
+.phone-overlay { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.phone-overlay > * { pointer-events: auto; }
+.modal-scrim { position: absolute; inset: 0; background: rgba(20,18,15,.46); display: flex; align-items: center; justify-content: center; padding: 22px; z-index: 31; }
+.modal-card { width: 100%; background: var(--bg); color: var(--ink); border-radius: var(--r-md); padding: 16px 16px 12px; box-shadow: 0 10px 36px rgba(0,0,0,.26); max-height: 82%; overflow-y: auto; scrollbar-width: none; }
+.modal-card::-webkit-scrollbar { display: none; }
+.modal-card h3 { margin: 0 0 8px; font-size: calc(19px * var(--fs)); font-weight: 700; }
+.modal-card p { margin: 0 0 8px; font-size: calc(13px * var(--fs)); color: var(--sub); line-height: 1.7; }
+.modal-card .modal-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.modal-card .modal-actions .btn-primary { min-height: 40px; padding: 8px 16px; font-size: calc(14px * var(--fs)); }
+.modal-card .modal-actions .btn-text { min-height: 40px; padding: 8px 10px; }
+.pick-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); background: transparent; border-left: 0; border-right: 0; border-top: 0; text-align: left; color: var(--ink); }
+.pick-row .tx { flex: 1; }
+.pick-row .n { font-size: calc(14.5px * var(--fs)); font-weight: 500; }
+.pick-row .d { font-size: calc(12px * var(--fs)); color: var(--sub); margin-top: 1px; }
+.pick-row .pick-add { color: var(--primary); font-weight: 700; font-size: calc(12px * var(--fs)); }
+.toast {
+  position: absolute; left: 18px; right: 18px; bottom: 78px; z-index: 40;
+  background: rgba(31,42,41,.94); color: #f8f4ec; border-radius: 6px;
+  padding: 10px 14px; font-size: 12.5px; line-height: 1.5; text-align: center;
+  opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.confirm-page {
+  position: absolute; inset: 0; z-index: 50;
+  background: #F7F3EB; color: #1F2A29;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center;
+  padding: 44px 24px 34px; text-align: center;
+}
+.confirm-page .cp-brand { font-size: 13px; color: #6B6357; letter-spacing: 2px; font-weight: 700; }
+.confirm-page .cp-title { margin: 16px 0 0; font-size: 40px; font-weight: 700; letter-spacing: 3px; color: #1F2A29; }
+.confirm-page .cp-sub { margin: 10px 0 0; font-size: 15px; color: #6B6357; line-height: 1.7; }
+.confirm-page .cp-count { margin: 28px 0 8px; font-size: 48px; font-weight: 700; color: #B23E2D; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+.confirm-page .cp-count-label { font-size: 13px; color: #6B6357; }
+.confirm-page .cp-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
+.confirm-page .cp-ok {
+  height: 68px; border: 0; border-radius: 8px; background: #0C4247; color: #F8F4EC;
+  font-size: 24px; font-weight: 700; letter-spacing: 4px;
+}
+.confirm-page .cp-alert {
+  height: 56px; border: 1.5px solid #B3261E; border-radius: 8px; background: #FFF9F7; color: #B3261E;
+  font-size: 18px; font-weight: 700; letter-spacing: 2px;
+}
+.confirm-page .cp-foot { margin-top: 18px; font-size: 11.5px; color: #8E8578; line-height: 1.6; }
+
+/* ============ 响应式 ============ */
+@media (max-width: 980px) {
+  .board { flex-direction: column; align-items: center; padding: 12px 12px 30px; }
+  .panel { position: static; width: 375px; max-width: calc(100vw - 24px); }
+  .phone { max-width: calc(100vw - 16px); transform-origin: top center; }
+}
+@media (max-width: 420px) {
+  .phone { width: 375px; height: 812px; transform: scale(calc((100vw - 16px) / 375)); margin-bottom: calc((812px * ((100vw - 16px) / 375)) - 812px); }
+  .phone-hint { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="board-top">
+  <h1>家人侠 · 产品定位升级与首页改版<span class="badge">交互原型 V1</span></h1>
+  <p>家书 / 经典 · 浅色 / 深色 · 大字号 · 家庭 / 家事 / 守护 / 我的 · 方案 A/B · 四栏 / 三栏按需<br>
+  所有数据为中文合成家庭示例；拨号、短信、守护流程均为原型演示，不会触发真实操作。</p>
+</div>
+
+<main class="board">
+  <div class="phone-wrap">
+    <div class="phone" id="phone">
+      <div class="statusbar"><span>9:41</span><span class="r"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="bat"></span></span></div>
+      <div class="app" id="app"></div>
+      <div class="phone-overlay" id="overlay"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+    <div class="phone-hint">直接在手机框内点击：底部标签、双入口、近期关怀条目与右侧动作、折叠分组、守护按钮、返回等。右侧面板可切换风格、深浅色、字号与场景。</div>
+  </div>
+
+  <aside class="panel">
+    <h2>评审控制台</h2>
+    <div class="sub">用于快速检查两套首页方案、两套视觉语言、深浅色与大字号适配；不是产品界面。</div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">当前页面</div>
+      <div class="seg-row" id="ctrl-page"></div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">家庭首页方案</div>
+      <div class="seg-row" id="ctrl-layout"></div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">视觉风格 / 明暗 / 字号</div>
+      <div class="seg-row" id="ctrl-style" style="margin-bottom:6px"></div>
+      <div class="seg-row" id="ctrl-dark" style="margin-bottom:6px"></div>
+      <div class="seg-row" id="ctrl-fs"></div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">导航形态</div>
+      <div class="seg-row" id="ctrl-tabs"></div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">数据场景</div>
+      <div class="seg-row" id="ctrl-scenario"></div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">原型辅助（非产品功能）</div>
+      <div class="demo-actions">
+        <button data-act="previewConfirm">预览响铃确认页</button>
+        <button data-act="toggleGuardianAnomaly">切换守护异常</button>
+        <button data-act="toggleCareExpand">展开/收起关怀</button>
+        <button data-act="resetDemo">重置演示</button>
+      </div>
+    </div>
+    <div class="note-card" id="panelNotes"></div>
+  </aside>
+</main>
+
+<script>
+/* ================= 图标 ================= */
+const ICONS = {
+  tree: '<circle cx="12" cy="5" r="2.2"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/><path d="M12 7.2v4.3M5.5 16.3v-2.2h13v2.2"/>',
+  share: '<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 L21 21"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chev: '<path d="M9 5l7 7-7 7"/>',
+  phone: '<path d="M6.5 3.5h2.2l1.6 4-2 1.3a10.5 10.5 0 0 0 4.9 4.9l1.3-2 4 1.6v2.2a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/>',
+  bell: '<path d="M18 15v-4a6 6 0 1 0-12 0v4l-1.5 2.5h15L18 15Z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  more: '<circle cx="12" cy="5.5" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="12" cy="18.5" r=".9"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  shield: '<path d="M12 3l7 3v5.5c0 4.4-2.8 7.7-7 9.5-4.2-1.8-7-5.1-7-9.5V6l7-3Z"/><path d="M9 12l2 2 4-4"/>',
+  check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
+  checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>',
+  pill: '<rect x="3.5" y="8.5" width="17" height="7" rx="3.5"/><path d="M12 8.5v7"/>',
+  cake: '<path d="M4.5 20.5h15M5.5 20.5v-7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v7M12 11.5V7M9.5 7h5M12 4v1.2"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8 3.5v3M16 3.5v3"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3-5.5 7-5.5s7 2.2 7 5.5"/>',
+  lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  calendarDays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/>',
+  pen: '<path d="M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.7 18.5l-4.2 1Z"/><path d="M13.8 7l3.2 3.2"/>',
+  edit: '<path d="M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.7 18.5l-4.2 1Z"/>',
+  relation: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M18 8.5v6M15 11.5h6"/>',
+  storage: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z"/><path d="M4 9h16M4 15h16"/>',
+  text: '<path d="M5 5h14M12 5v14M8 19h8"/>',
+  grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 4.2 1.8c-.9.7-1.7 1.2-1.7 2.4"/><circle cx="12" cy="17" r=".6"/>',
+  heart: '<path d="M12 20s-7-4.3-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.7 12 20 12 20Z"/>',
+  home: '<path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5V14h-5v6.5H5a1 1 0 0 1-1-1V11Z"/>',
+  bellRing: '<path d="M18 15v-4a6 6 0 1 0-12 0v4l-1.5 2.5h15L18 15Z"/><path d="M10 20a2 2 0 0 0 4 0M4 5l1.5 1.5M20 5l-1.5 1.5"/>'
+};
+function icon(name, cls) {
+  return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
+}
+
+/* ================= 合成家庭数据 ================= */
+const BASE_PEOPLE = [
+  { id: 'me', name: '杨明', title: '我', age: 36, self: true, phone: '138 0013 8000', birthday: '8月12日', group: 'self' },
+  { id: 'mother', name: '马春玉', title: '母亲', age: 61, birthday: '12月24日', phone: '138 0013 1002', group: 'favorite', statusType: 'hot', statusText: '3 天后生日', side: 'mat' },
+  { id: 'father', name: '杨林成', title: '父亲', age: 63, birthday: '5月20日', phone: '138 0013 1001', group: 'favorite', statusText: '5月20日', side: 'pat' },
+  { id: 'wife', name: '李雪', title: '妻子', age: 34, birthday: '8月20日', phone: '139 0013 2001', group: 'favorite', statusText: '8月20日', side: 'spouse' },
+  { id: 'grandpa_p', name: '杨树桓', title: '爷爷', age: 85, birthday: '2月11日', group: 'core', statusText: '2月11日', side: 'pat' },
+  { id: 'grandpa_m', name: '马尚丰', title: '姥爷', age: 82, birthday: '9月17日', phone: '138 0013 1005', group: 'core', statusType: 'warn', statusText: '23 天未联系', side: 'mat' },
+  { id: 'grandma_m', name: '周永菊', title: '姥姥', age: 80, birthday: '1月8日', group: 'core', statusText: '1月8日', side: 'mat' },
+  { id: 'father_in_law', name: '李建国', title: '岳父', age: 62, birthday: '4月16日', group: 'core', statusText: '4月16日', side: 'spouse' },
+  { id: 'mother_in_law', name: '张秀兰', title: '岳母', age: 60, birthday: '9月2日', group: 'core', statusText: '9月2日', side: 'spouse' },
+  { id: 'daughter', name: '杨小满', title: '女儿', age: 7, birthday: '6月1日', group: 'core', statusText: '6月1日', side: 'pat' },
+  { id: 'son', name: '杨小川', title: '儿子', age: 3, birthday: '3月18日', group: 'core', statusText: '3月18日', side: 'pat' },
+  { id: 'brother', name: '杨亮', title: '哥哥', age: 39, birthday: '7月7日', phone: '137 0013 3002', group: 'siblings', statusText: '7月7日', side: 'pat' },
+  { id: 'sister', name: '杨静', title: '妹妹', age: 31, birthday: '10月15日', group: 'siblings', statusText: '10月15日', side: 'pat' },
+  { id: 'uncle', name: '杨林海', title: '叔叔', age: 58, birthday: '4月3日', group: 'paternal', statusText: '4月3日', side: 'pat' },
+  { id: 'aunt', name: '杨林芳', title: '姑姑', age: 55, birthday: '11月18日', group: 'paternal', statusText: '11月18日', side: 'pat' },
+  { id: 'uncle_m', name: '马建军', title: '舅舅', age: 58, birthday: '1月22日', group: 'maternal', statusText: '1月22日', side: 'mat' },
+  { id: 'grandma_p', name: '王桂芬', title: '奶奶', age: 88, deceased: true, group: 'deceased', statusType: 'gone', statusText: '已故', side: 'pat' }
+];
+const EXTRA_PEOPLE = [
+  ['cousin1','杨帆','堂哥',35,'3月9日','paternal'], ['cousin2','杨琳','堂姐',33,'6月18日','paternal'],
+  ['cousin3','马骁','表哥',37,'8月2日','maternal'], ['cousin4','马露','表姐',32,'12月6日','maternal'],
+  ['cousin5','马航','表弟',29,'2月27日','maternal'], ['cousin6','马悦','表妹',26,'7月12日','maternal'],
+  ['cousin7','李强','妻弟',30,'9月9日','spouse'], ['cousin8','李敏','妻妹',27,'4月25日','spouse'],
+  ['niece1','杨一诺','侄女',8,'5月3日','paternal'], ['nephew1','杨一鸣','外甥',6,'10月21日','paternal'],
+  ['uncle2','杨林山','堂叔',56,'1月14日','paternal'], ['aunt2','杨林梅','堂姑',53,'8月24日','paternal'],
+  ['uncle3','马建国','表叔',60,'11月2日','maternal'], ['aunt3','马建英','表姑',57,'3月30日','maternal'],
+  ['cousin9','杨蕾','堂妹',28,'6月27日','paternal'], ['cousin10','马宁','表弟',24,'12月11日','maternal'],
+  ['cousin11','李晨','妻侄',12,'2月6日','spouse'], ['cousin12','李欣','妻侄女',9,'9月19日','spouse'],
+  ['elder1','马德福','曾姥爷',96,'1月2日','maternal'], ['elder2','杨秀英','姑奶奶',79,'7月29日','paternal']
+];
+const GROUP_TITLES = {
+  favorite: '常用家人', core: '至亲', siblings: '兄弟姐妹', paternal: '父系亲属',
+  maternal: '母系亲属', spouse: '配偶亲属', deceased: '故去的家人', other: '其他家人'
+};
+
+/* ================= 状态 ================= */
+function defaultGuardian() {
+  return {
+    stage: 'off', // off | wizard | enabled
+    step: 1,
+    perms: { call: false, state: false, sms: false, calllog: false, notif: false },
+    contacts: [
+      { id: 'wife', name: '李雪', rel: '妻子', number: '139 0013 2001' },
+      { id: 'brother', name: '杨亮', rel: '哥哥', number: '137 0013 3002' }
+    ],
+    policy: 'stop',
+    threshold: 8,
+    confirmMinutes: 2,
+    quietEnabled: true,
+    quietStart: '23:00',
+    quietEnd: '07:00',
+    dailySms: true,
+    dailyTime: '09:00',
+    autoChecks: { battery: false, exact: false, fullscreen: true, unused: false, miui: true },
+    manualChecks: { autostart: false, battery_no_limit: false, recents: false, dial_always: false, lockscreen: false },
+    waitMinutes: 30,
+    drillRunning: false,
+    drillPassed: false,
+    enabled: false,
+    anomaly: false,
+    lastActivity: '今天 09:12（12 分钟前）',
+    nextCheck: '7 小时 48 分',
+    nextSms: '明天 09:00'
+  };
+}
+const DEFAULT_STATE = {
+  tab: 'family',
+  familyLayout: 'A',
+  style: 'jiashu',
+  dark: false,
+  fs: 1,
+  tabs: 'four', // four | adaptive
+  scenario: 'standard', // standard | new | large | guardianOn | careEmpty
+  sub: null,
+  guardianSub: null,
+  careExpanded: false,
+  openGroups: {},
+  contactLogged: false,
+  taskDone: { pension: false, medical: false },
+  affairsView: 'timeline',
+  selectedDay: 21,
+  guardian: defaultGuardian(),
+  modal: null,
+  confirmOverlay: false,
+  forceHideGuardianTab: false,
+  toast: null,
+  lastAction: '',
+  birthdayDone: false
+};
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let toastTimer = null;
+
+/* ================= 数据辅助 ================= */
+function isLarge() { return state.scenario === 'large'; }
+function people() {
+  if (state.scenario === 'new') return [BASE_PEOPLE[0]];
+  if (!isLarge()) return BASE_PEOPLE;
+  const extra = EXTRA_PEOPLE.map(([id, name, title, age, birthday, group]) => ({
+    id, name, title, age, birthday, group, statusText: birthday
+  }));
+  return BASE_PEOPLE.concat(extra);
+}
+function peopleById() {
+  const map = {};
+  people().forEach(p => map[p.id] = p);
+  return map;
+}
+function familyCount() {
+  if (state.scenario === 'new') return 1;
+  return people().length;
+}
+function groupPeople(group) {
+  return people().filter(p => p.group === group && !p.self);
+}
+function favorites() { return state.scenario === 'new' ? [] : groupPeople('favorite'); }
+function corePeople() { return groupPeople('core'); }
+function otherGroupKeys() {
+  return ['siblings', 'paternal', 'maternal', 'spouse'].filter(k => groupPeople(k).length > 0);
+}
+function isGroupOpen(key) {
+  if (state.openGroups[key] !== undefined) return state.openGroups[key];
+  if (key === 'deceased') return false;
+  if (isLarge()) return false;
+  return true;
+}
+function guardianTabVisible() {
+  if (state.forceHideGuardianTab) return false;
+  return state.tabs === 'four' || state.guardian.enabled || state.guardian.stage === 'wizard';
+}
+function activeGuardianCount() {
+  if (state.scenario === 'guardianOn' && state.guardian.stage === 'off') {
+    // scenario applied below
+  }
+  return state.guardian.contacts.length;
+}
+
+/* ================= 近期关怀数据 ================= */
+function getCareItems() {
+  if (state.scenario === 'new' || state.scenario === 'careEmpty') return [];
+  const items = [];
+  const byId = peopleById();
+  if (state.guardian.enabled && state.guardian.anomaly) {
+    items.push({
+      id: 'guardian', prio: 0, kind: 'guardian',
+      title: '守护需要修复', sub: '通知或后台保护已失效，守护可能无法响铃', actionLabel: '去处理', actionAct: 'tab', actionArg: 'guardian',
+      openAct: 'tab', openArg: 'guardian', urgent: true
+    });
+  }
+  if (byId.mother && !state.birthdayDone) {
+    items.push({
+      id: 'mother', prio: 1, kind: 'birthday', lead: true,
+      title: '妈妈的生日，还有 <span class="num-hot">3</span> 天。',
+      sub: '马春玉 · 12月24日 · 61 岁',
+      actionLabel: '打个电话', actionAct: 'dial', actionArg: 'mother',
+      openAct: 'openPerson', openArg: 'mother'
+    });
+  }
+  if (byId.grandpa_m && !state.contactLogged) {
+    items.push({
+      id: 'grandpa_m', prio: 2, kind: 'contact',
+      title: '姥爷 <span class="num-warn">23</span> 天没联系了。',
+      sub: '上次联系 11月28日 · 平时约 15 天联系一次',
+      actionLabel: '记一次', actionAct: 'logContact', actionArg: 'grandpa_m',
+      openAct: 'openPerson', openArg: 'grandpa_m'
+    });
+  } else if (byId.grandpa_m && state.contactLogged) {
+    items.push({
+      id: 'grandpa_logged', prio: 2, kind: 'contact',
+      title: '今天已记下和姥爷的联系。', sub: '下次到期会自动提醒；也可继续补记通话内容', actionLabel: '看近况', actionAct: 'openPerson', actionArg: 'grandpa_m', openAct: 'openPerson', openArg: 'grandpa_m'
+    });
+  }
+  if (byId.father) {
+    items.push({
+      id: 'med_father', prio: 3, kind: 'med',
+      title: '爸爸今天 <span class="num-warn">12:30</span> 的药。',
+      sub: '苯磺酸氨氯地平 1 片 · 饭后',
+      actionLabel: '查看', actionAct: 'openPerson', actionArg: 'father',
+      openAct: 'openPerson', openArg: 'father'
+    });
+  }
+  if (!state.taskDone.pension) {
+    items.push({
+      id: 'task_pension', prio: 4, kind: 'task',
+      title: '爸爸的养老金资格认证，<span class="num-error">逾期 2 天</span>。',
+      sub: '父亲 · 每年 · 第 1 期',
+      actionLabel: '去办', actionAct: 'taskDone', actionArg: 'pension',
+      openAct: 'taskDone', openArg: 'pension'
+    });
+  }
+  items.push({
+    id: 'anniversary', prio: 5, kind: 'anniversary',
+    title: '结婚 <span class="num-hot">7</span> 周年，还有 7 天。',
+    sub: '和李雪 · 12月28日',
+    actionLabel: '看看', actionAct: 'openPerson', actionArg: 'wife',
+    openAct: 'openPerson', openArg: 'wife'
+  });
+  return items.sort((a, b) => a.prio - b.prio);
+}
+function visibleCareItems(limit) {
+  const all = getCareItems();
+  const n = limit || 3;
+  return state.careExpanded ? all.slice(0, 6) : all.slice(0, n);
+}
+
+/* ================= 通用渲染片段 ================= */
+function renderHeaderFamily() {
+  const jiashu = state.style === 'jiashu';
+  const name = jiashu ? '杨家' : '家庭';
+  const summary = state.scenario === 'new' ? '我的家庭' : (isLarge() ? '36 位家人 · 4 代同堂' : '16 位家人 · 4 代同堂');
+  return `
+    <div class="head">
+      <div class="top-actions">
+        <button class="top-action" data-act="toast" data-arg="原型：打开查找家人">${icon('search','sm')}查找</button>
+        <button class="top-action" data-act="toast" data-arg="原型：添加家人">${icon('plus','sm')}添加</button>
+      </div>
+      <div class="title-row">
+        <h1 class="page-title">${name}</h1>
+        ${jiashu ? '<span class="seal title-seal">家</span>' : ''}
+      </div>
+      <p class="summary">${summary}</p>
+      ${jiashu ? '<div class="double-rule"></div>' : ''}
+    </div>`;
+}
+
+function renderQuickLinks() {
+  const jiashu = state.style === 'jiashu';
+  if (jiashu) {
+    return `
+      <div class="quick-row">
+        <button class="quick-cell" data-act="open" data-arg="graph">${icon('tree')}<span>家庭关系图</span></button>
+        <div class="quick-vrule"></div>
+        <button class="quick-cell" data-act="open" data-arg="share">${icon('share')}<span>共享与连接</span></button>
+      </div>`;
+  }
+  return `
+    <div class="quick-grid">
+      <button class="quick-tile" data-act="open" data-arg="graph">${icon('tree')}<span>家庭关系图</span></button>
+      <button class="quick-tile" data-act="open" data-arg="share">${icon('share')}<span>共享与连接</span></button>
+    </div>`;
+}
+
+function careActionButton(item) {
+  return `<button class="care-action" data-act="${item.actionAct}" data-arg="${item.actionArg}">${item.actionLabel}</button>`;
+}
+function careSubAction(item) {
+  return `<button class="care-action" data-act="${item.actionAct}" data-arg="${item.actionArg}">${item.actionLabel}</button>`;
+}
+
+function renderCareA() {
+  const all = getCareItems();
+  if (!all.length) return '';
+  const items = visibleCareItems(3);
+  const hiddenCount = Math.max(0, Math.min(6, all.length) - 3);
+  const jiashu = state.style === 'jiashu';
+  const rows = items.map((it, idx) => `
+    <div class="care-item ${it.lead ? 'lead' : ''} ${it.urgent ? 'urgent' : ''}" data-act="${it.openAct}" data-arg="${it.openArg}" role="button" tabindex="0">
+      <div class="care-mainline">
+        <div class="care-title">${it.title}</div>
+        ${careActionButton(it)}
+      </div>
+      ${it.sub ? `<div class="care-sub">${it.sub}</div>` : ''}
+    </div>`).join('');
+  const moreBtn = all.length > 3 ? `<button class="care-more" data-act="toggleCareExpand">${state.careExpanded ? '收起' : '展开另外 ' + hiddenCount + ' 项'}</button>` : '';
+  const head = `
+    <div class="section-head">
+      <div><h2 class="section-title">近期关怀</h2></div>
+      <button class="text-link" data-act="tab" data-arg="affairs">全部家事 ›</button>
+    </div>`;
+  if (jiashu) {
+    return head + `<div class="care-wrap">${rows}${moreBtn}</div>`;
+  }
+  return head + `<div class="care-wrap"><div class="card">${rows}${moreBtn ? '<div class="care-more-slot">' + moreBtn + '</div>' : ''}</div></div>`;
+}
+
+function renderCareB() {
+  const all = getCareItems();
+  if (!all.length) return '';
+  const items = visibleCareItems(3);
+  const first = items[0];
+  const rest = items.slice(1);
+  const hiddenCount = Math.max(0, Math.min(6, all.length) - 3);
+  const jiashu = state.style === 'jiashu';
+  const inner = `
+    <div class="focus-label">${first.kind === 'birthday' ? '今天最该惦记' : '近期惦记'}</div>
+    <h2 class="focus-title">${first.title}</h2>
+    ${first.sub ? `<p class="focus-sub">${first.sub}</p>` : ''}
+    <div class="focus-actions">
+      <button class="text-link" data-act="${first.actionAct}" data-arg="${first.actionArg}">${first.actionLabel}</button>
+      <button class="text-link" data-act="${first.openAct}" data-arg="${first.openArg}">看详情 ›</button>
+    </div>
+    ${rest.length ? `<div class="focus-extra">${rest.map(it => `
+      <button class="focus-line" data-act="${it.openAct}" data-arg="${it.openArg}">
+        <span class="dot">·</span><span>${it.title}</span><span class="go">${it.actionLabel} ›</span>
+      </button>`).join('')}</div>` : ''}
+    ${all.length > 3 ? `<button class="focus-more" data-act="toggleCareExpand">${state.careExpanded ? '收起' : '展开另外 ' + hiddenCount + ' 项'}</button>` : ''}`;
+  const head = `
+    <div class="section-head" style="padding-bottom:0">
+      <div><h2 class="section-title">近期关怀</h2></div>
+      <button class="text-link" data-act="tab" data-arg="affairs">全部家事 ›</button>
+    </div>`;
+  if (jiashu) return head + `<div class="focus-wrap">${inner}</div>`;
+  return head + `<div class="focus-wrap"><div class="card">${inner}</div></div>`;
+}
+
+function renderCare() {
+  if (state.familyLayout === 'B') return renderCareB();
+  return renderCareA();
+}
+
+/* 家人名单 */
+function kinRow(p, options) {
+  const opt = options || {};
+  const status = p.id === 'grandpa_m' && state.contactLogged ? { type: 'warn', text: '今天联系' } : { type: p.statusType || '', text: p.statusText || '' };
+  const gone = p.deceased || opt.deceased;
+  return `
+    <button class="kin-row ${gone ? 'gone' : ''}" data-act="openPerson" data-arg="${p.id}">
+      <span class="kin-name">${p.name}</span>
+      ${p.title && p.title !== '我' ? `<span class="tag ${gone ? 'muted' : ''}">${p.title}</span>` : ''}
+      ${status.text ? `<span class="kin-status ${status.type}">${status.text}</span>` : ''}
+    </button>`;
+}
+function renderKinGroup(key, title, members, options) {
+  const opt = options || {};
+  if (!members.length) return '';
+  const open = isGroupOpen(key);
+  const count = members.length;
+  const jiashu = state.style === 'jiashu';
+  const head = `
+    <button class="kin-head" data-act="toggleGroup" data-arg="${key}">
+      <span class="kin-title">${title}</span><span class="kin-count">${count} 位</span>
+      ${icon('chev','chev sm ' + (open ? 'open' : ''))}
+    </button>`;
+  if (!open) return head;
+  if (opt.grid && !jiashu) {
+    const cells = members.map(p => {
+      const gone = p.deceased;
+      const status = p.id === 'grandpa_m' && state.contactLogged ? { type: 'warn', text: '今天联系' } : { type: p.statusType || '', text: p.statusText || '' };
+      const avClass = p.side === 'mat' ? 'mat' : (gone ? 'muted' : '');
+      return `
+        <button class="classic-cell" data-act="openPerson" data-arg="${p.id}">
+          <span class="avatar ${avClass}">${p.name.slice(0,1)}</span>
+          <div class="cell-tx">
+            <div class="cell-name">${p.name}<span>${p.title}</span></div>
+            <div class="cell-status ${status.type}">${status.text}</div>
+          </div>
+        </button>`;
+    }).join('');
+    return head + `<div class="kin-list"><div class="classic-grid">${cells}</div></div>`;
+  }
+  if (!jiashu) {
+    const rows = members.map(p => `
+      <button class="member-line" data-act="openPerson" data-arg="${p.id}">
+        <span class="avatar sm ${p.side === 'mat' ? 'mat' : (p.deceased ? 'muted' : '')}">${p.name.slice(0,1)}</span>
+        <span class="kin-name">${p.name}</span>
+        ${p.title && p.title !== '我' ? `<span class="tag">${p.title}</span>` : ''}
+        ${p.statusText ? `<span class="kin-status ${p.statusType || ''}">${p.statusText}</span>` : ''}
+      </button>`).join('');
+    return head + `<div class="kin-list"><div class="member-card">${rows}</div></div>`;
+  }
+  return head + `<div class="kin-list">${members.map(p => kinRow(p, opt)).join('')}</div>`;
+}
+
+function renderFamilyList() {
+  if (state.scenario === 'new') {
+    return `
+      <div class="empty-state">
+        <h3>从父母开始，记录你的家人</h3>
+        <p>家人侠会帮你记住他们的生日、电话和称呼，<br>也会在合适的时候轻轻提醒你。</p>
+        <button class="btn-primary" data-act="toast" data-arg="原型：打开添加家人">
+          ${icon('plus','sm')}添加家人
+        </button>
+        <div style="margin-top:12px"><button class="btn-text" data-act="toast" data-arg="原型：选择家人发来的共享文件">从家人发来的共享文件导入</button></div>
+      </div>`;
+  }
+  const jiashu = state.style === 'jiashu';
+  const fav = favorites();
+  const core = corePeople();
+  let html = '';
+  if (fav.length) {
+    html += renderKinGroup('favorite', '常用家人', fav, { grid: true });
+  }
+  if (core.length) {
+    const visibleCore = isLarge() ? core.slice(0, 6) : core;
+    html += renderKinGroup('core', '至亲', visibleCore, { grid: true });
+    if (isLarge() && core.length > 6) {
+      html += `<div class="manage-entry"><button data-act="toast" data-arg="原型：展开全部至亲（${core.length} 位）">查看全部至亲（${core.length}） ›</button></div>`;
+    }
+  }
+  const others = [];
+  ['siblings', 'paternal', 'maternal', 'spouse'].forEach(k => {
+    groupPeople(k).forEach(p => others.push(p));
+  });
+  if (jiashu) {
+    otherGroupKeys().forEach(k => {
+      html += renderKinGroup(k, GROUP_TITLES[k] || '其他家人', groupPeople(k), { grid: false });
+    });
+  } else {
+    otherGroupKeys().forEach(k => {
+      html += renderKinGroup(k, GROUP_TITLES[k] || '其他家人', groupPeople(k), { grid: false });
+    });
+  }
+  if (!fav.length && (core.length || others.length)) {
+    html += `<div class="manage-entry"><button data-act="toast" data-arg="原型：管理常用家人">${icon('heart','sm')}管理常用家人 · 置顶常联系的家人</button></div>`;
+  }
+  const deceased = groupPeople('deceased');
+  if (deceased.length) {
+    html += renderKinGroup('deceased', '故去的家人', deceased, { grid: false, deceased: true });
+  }
+  return html;
+}
+
+function renderFamilyScreen() {
+  const scroll = [];
+  if (state.scenario !== 'new') {
+    scroll.push(renderQuickLinks());
+    scroll.push(renderCare());
+    scroll.push(renderFamilyList());
+  } else {
+    scroll.push(renderFamilyList());
+  }
+  return `
+    <div class="screen">
+      ${renderHeaderFamily()}
+      <div class="app-scroll">
+        ${scroll.join('')}
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+
+/* ================= 家事 ================= */
+function renderAffairsHeader() {
+  const jiashu = state.style === 'jiashu';
+  const summary = state.scenario === 'new' ? '还没有家人，先添加家人吧' : '未来 30 天有 2 个生日、1 个纪念日、2 件事、1 位该联系了';
+  return `
+    <div class="head">
+      <div class="top-actions">
+        <button class="top-action" data-act="toast" data-arg="原型：打开提醒设置（五类提醒的开关与时刻）">${icon('bell','sm')}提醒</button>
+        <button class="top-action icon-only" data-act="toast" data-arg="更多：粘贴消息记家事 / 联系统计 / 回顾 / 导出">${icon('more','sm')}</button>
+        <button class="top-action" data-act="toast" data-arg="原型：新建家事事项">${icon('plus','sm')}新建</button>
+      </div>
+      <div class="title-row"><h1 class="page-title">家事</h1></div>
+      <p class="summary">${summary}</p>
+      ${jiashu ? '<div class="double-rule"></div>' : ''}
+    </div>`;
+}
+function affRow(title, sub, endHtml) {
+  return `<div class="aff-row"><div class="tx"><div class="n">${title}</div><div class="d">${sub}</div></div><div class="end">${endHtml || ''}</div></div>`;
+}
+function renderAffairsTimeline() {
+  const jiashu = state.style === 'jiashu';
+  const rowsToday = [];
+  if (!state.taskDone.pension) {
+    rowsToday.push(affRow('爸爸的养老金资格认证', '父亲 · 每年 · 第 1 期', `<span class="badge-seal">逾期 2 天</span><button class="check-btn" data-act="taskDone" data-arg="pension" aria-label="标记已办">${icon('checkCircle')}</button>`));
+  } else {
+    rowsToday.push(affRow('爸爸的养老金资格认证', '已标记办完 · 可撤销', `<span class="badge-outline">已完成</span>`));
+  }
+  if (!state.contactLogged) {
+    rowsToday.push(affRow('该联系姥爷了', '23 天没联系 · 上次 11月28日', `<button class="text-link" data-act="logContact" data-arg="grandpa_m">记一次</button>`));
+  } else {
+    rowsToday.push(affRow('今天已联系姥爷', '已记一次联系', `<span class="badge-outline">已完成</span>`));
+  }
+  rowsToday.push(affRow('爸爸今天 12:30 的药', '苯磺酸氨氯地平 1 片 · 饭后', `<button class="text-link" data-act="openPerson" data-arg="father">查看</button>`));
+  const todayHead = '<div class="aff-head"><h3>今天</h3><span class="cnt">' + (state.contactLogged ? 2 : 3) + ' 项</span></div>';
+  const future = [
+    { day: '24', month: '12月', week: '周四', title: '妈妈过生日', sub: '马春玉 · 61 岁', r: '3 天后', cls: 'hot', act: 'openPerson', arg: 'mother' },
+    { day: '28', month: '12月', week: '周一', title: '结婚 7 周年', sub: '和李雪', r: '7 天后', cls: 'gold', act: 'openPerson', arg: 'wife' },
+    { day: '31', month: '12月', week: '周四', title: '爸爸的居民医保缴费', sub: '父亲 · 每年 · 第 1 期', r: '10 天后', cls: '', act: 'toast', arg: '原型：打开事项详情' },
+    { day: '8', month: '1月', week: '周五', title: '姥姥过生日', sub: '周永菊 · 80 岁', r: '18 天后', cls: 'hot', act: 'openPerson', arg: 'grandma_m' }
+  ].map(it => `
+    <button class="aff-cal-row" data-act="${it.act}" data-arg="${it.arg}" style="width:100%;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left;color:inherit">
+      <div class="aff-cal-day"><b>${it.day}</b><span>${it.month}</span><span>${it.week}</span></div>
+      <div class="tx"><div class="n">${it.title}</div><div class="d">${it.sub}</div></div>
+      <div class="r ${it.cls}">${it.r}</div>
+    </button>`).join('');
+  const careCard = state.contactLogged ? '' : `
+    <div class="panel-box care-suggestion">
+      <div class="care-title" style="font-weight:700">主动关怀</div>
+      <div class="care-sub" style="margin-top:3px">和姥爷马尚丰聊聊近况？上次联系是 23 天前，平时大约每 15 天联系一次。</div>
+      <div class="focus-actions" style="margin-top:4px">
+        <button class="text-link" data-act="dial" data-arg="grandpa_m">打电话</button>
+        <button class="text-link" data-act="logContact" data-arg="grandpa_m">记一次</button>
+        <button class="text-link" data-act="toast" data-arg="原型：暂不提醒选项（今天 / 7 天 / 30 天 / 不再提醒）">暂不提醒</button>
+      </div>
+    </div>`;
+  const body = `
+    ${careCard}
+    <div class="aff-section">${todayHead}${jiashu ? rowsToday.join('') : '<div class="aff-card">' + rowsToday.join('') + '</div>'}</div>
+    <div class="aff-section">
+      <div class="aff-head"><h3>未来 30 天</h3><span class="cnt">4 项</span></div>
+      ${jiashu ? future : '<div class="aff-card">' + future + '</div>'}
+    </div>
+    <div class="aff-section"><p class="aff-note">家庭首页的「近期关怀」只取最值得看的 3 条摘要；完整清单、日历、联系、用药、上坟与回顾都在这里管理。</p></div>`;
+  return body;
+}
+function renderAffairsCalendar() {
+  const weekDays = ['一','二','三','四','五','六','日'];
+  // 2026-12-01 is Tuesday
+  const cells = [];
+  for (let i = 0; i < 2; i++) cells.push({ day: 30, out: true });
+  for (let d = 1; d <= 31; d++) cells.push({ day: d, out: false });
+  for (let i = 0; i < 3; i++) cells.push({ day: i + 1, out: true, next: true });
+  const events = {
+    21: [{ t: '爸爸今天 12:30 的药', d: '苯磺酸氨氯地平 1 片 · 饭后', c: '' }, { t: '该联系姥爷了', d: '23 天没联系', c: 'hot' }],
+    24: [{ t: '妈妈过生日', d: '马春玉 · 61 岁', c: 'hot' }],
+    28: [{ t: '结婚 7 周年', d: '和李雪', c: 'gold' }],
+    31: [{ t: '爸爸的居民医保缴费', d: '每年 · 第 1 期', c: '' }],
+    8: [{ t: '姥姥过生日', d: '周永菊 · 80 岁', c: 'hot' }]
+  };
+  const dayHtml = cells.map(c => {
+    const dots = [];
+    if (!c.out && [21,24,28,31].includes(c.day)) dots.push('<span class="cal-dot"></span>');
+    if (!c.out && c.day === 28) dots.push('<span class="cal-dot gold"></span>');
+    const cls = [c.out ? 'out' : '', c.day === 21 && !c.out ? 'today' : '', c.day === state.selectedDay && !c.out ? 'sel' : ''].join(' ');
+    return `<button class="cal-day ${cls}" data-act="selectDay" data-arg="${c.day}"><span>${c.day}</span>${dots.join('')}</button>`;
+  }).join('');
+  const ev = events[state.selectedDay] || events[21];
+  const evHtml = ev.map(e => `<div class="aff-row"><div class="tx"><div class="n">${e.t}</div><div class="d">${e.d}</div></div>${e.c ? `<div class="end"><span class="r ${e.c}" style="font-size:12px;color:${e.c === 'hot' ? 'var(--seal)' : 'var(--tertiary)'};font-weight:700">${e.c === 'hot' ? '生日/今天' : '纪念日'}</span></div>` : ''}</div>`).join('');
+  return `
+    <div class="cal-wrap">
+      <div class="cal-head"><button data-act="toast" data-arg="原型：上个月">‹</button><b>2026 年 12 月</b><button data-act="toast" data-arg="原型：下个月">›</button></div>
+      <div class="cal-week">${weekDays.map(d => `<span>周${d}</span>`).join('')}</div>
+      <div class="cal-grid">${dayHtml}</div>
+      <div class="cal-detail">
+        <div class="aff-head"><h3>${state.selectedDay === 21 ? '今天 · 12月21日' : state.selectedDay + ' 日'}</h3></div>
+        ${evHtml}
+      </div>
+      <p class="aff-note">日历保留现有家庭日历能力：生日/纪念日、事项、联系与回家、用药拿药/疗程、孕期等；只显示有依据的安排，不把预测当事实。</p>
+    </div>`;
+}
+function renderAffairsScreen() {
+  const jiashu = state.style === 'jiashu';
+  const body = state.affairsView === 'calendar' ? renderAffairsCalendar() : renderAffairsTimeline();
+  return `
+    <div class="screen">
+      ${renderAffairsHeader()}
+      <div class="sub-tabs">
+        <button class="sub-tab ${state.affairsView === 'timeline' ? 'on' : ''}" data-act="setAffairsView" data-arg="timeline">时间线</button>
+        <button class="sub-tab ${state.affairsView === 'calendar' ? 'on' : ''}" data-act="setAffairsView" data-arg="calendar">日历</button>
+      </div>
+      <div class="app-scroll">${body}<div class="bottom-space"></div></div>
+    </div>`;
+}
+
+/* ================= 守护 ================= */
+function guardianPageHead(showBack) {
+  const jiashu = state.style === 'jiashu';
+  const title = '守护';
+  const summary = state.guardian.enabled ? '这台手机的安全确认 · 守护中' : '这台手机的安全确认';
+  return `
+    <div class="${showBack ? 'sub-head' : 'head'}">
+      ${showBack ? `<div class="sub-bar"><button class="back-btn" data-act="back">${icon('back')}</button></div>` : ''}
+      <div class="title-row"><h1 class="${showBack ? 'sub-title' : 'page-title'}">${title}</h1></div>
+      <p class="summary">${summary}</p>
+      ${jiashu && !showBack ? '<div class="double-rule"></div>' : ''}
+    </div>`;
+}
+function renderGuardianOff() {
+  return `
+    <div class="guardian-body">
+      <div class="focus-label">平安守护</div>
+      <h2 class="g-intro-title">手机很久没人动，<br>它会替你喊家人。</h2>
+      <p class="g-intro-sub">给独居长辈或独自在家的家人多一层安心；守护只在这台手机本地运行，不需要服务器。</p>
+      <ol class="g-steps">
+        <li><span class="g-step-num">1</span><span>锁屏后超过设定时长（默认 8 小时）没有人使用手机</span></li>
+        <li><span class="g-step-num">2</span><span>先大声响铃并弹出确认页；点「我没事」就重新计时</span></li>
+        <li><span class="g-step-num">3</span><span>仍然无人回应：先给紧急联系人群发短信，再按顺序依次拨打</span></li>
+      </ol>
+      <p class="g-note">守护只在这台手机生效，不联网、不上传；开启前不会申请任何权限。家人不会在 App 里看到状态，出事后会收到短信和电话。</p>
+      <div class="g-actions">
+        <button class="btn-primary block" data-act="startGuardianWizard">开始设置守护</button>
+        <button class="btn-text" data-act="handoff">从守护家人侠导入设置</button>
+      </div>
+      <div class="g-standalone">
+        <div class="st-title">给爸妈的手机：守护家人侠（精简版）</div>
+        <div class="st-desc">没有家庭资料和联网权限，只有一个守护功能，固定浅色界面，适合装在长辈手机上。</div>
+        <button class="text-link" data-act="openStandalone">了解独立精简版 ›</button>
+      </div>
+      <div class="demo-aux">
+        原型提示：真实设备点击「开始设置」后才会进入四步向导并逐项申请权限；平时没有任何权限弹窗或后台服务。
+      </div>
+    </div>`;
+}
+function stageStep() {
+  return state.guardian.step;
+}
+function renderWizardProgress() {
+  const step = stageStep();
+  const names = ['', '授权必要权限', '设置紧急联系人', '完成后台保护', '完成实机演练'];
+  const pct = step === 4 && !state.guardian.drillPassed ? 82 : step * 25;
+  return `
+    <div class="panel-box">
+      <div class="progress-meta" style="margin-top:0;color:var(--ink);font-weight:700">首次设置 · 第 ${step} / 4 步 · ${names[step]}</div>
+      ${step < 4 || !state.guardian.drillPassed ? '<div class="progress-meta">未完成当前步骤，不能进入后续功能或开启守护。</div>' : ''}
+      <div class="progress-track"><div class="progress-fill ${state.guardian.drillPassed ? '' : 'seal'}" style="width:${pct}%"></div></div>
+    </div>`;
+}
+function renderWizardStep1() {
+  const p = state.guardian.perms;
+  const perms = [
+    ['call', '拨打电话', '无人响应时自动拨打紧急联系人'],
+    ['state', '读取通话状态', '接听或拨打电话也算「有人使用手机」'],
+    ['sms', '发送短信', '紧急短信、测试短信、每日平安短信'],
+    ['calllog', '读取通话记录', '只判断守护自己拨出的那一通是否接通'],
+    ['notif', '通知', '到期响铃、全屏确认页与状态通知']
+  ];
+  const allOn = perms.every(([k]) => p[k]);
+  return `
+    <div class="step-title">授权必要权限</div>
+    <p class="step-desc">这些权限只用于本机守护，不联网、不上传。拒绝后守护链路不完整，因此不能跳过。</p>
+    <div class="panel-box plain">
+      ${perms.map(([k, n, d]) => `
+        <button class="perm-row" data-act="togglePerm" data-arg="${k}">
+          <div class="tx"><div class="n">${n}</div><div class="d">${d}</div></div>
+          <span class="perm-state ${p[k] ? 'on' : ''}">${p[k] ? '已开启' : '去开启 ›'}</span>
+        </button>`).join('')}
+    </div>
+    <div class="focus-actions"><button class="text-link" data-act="grantAllPerms">演示：一键全部授权</button></div>
+    <button class="btn-primary block" data-act="wizNext" ${allOn ? '' : 'disabled'}>下一步：设置紧急联系人</button>`;
+}
+function renderWizardStep2() {
+  const g = state.guardian;
+  const contacts = g.contacts;
+  return `
+    <div class="step-title">设置紧急联系人</div>
+    <p class="step-desc">至少 1 位、最多 3 位；顺序就是报警时的拨打顺序。先群发紧急短信，再依次拨打。</p>
+    <div class="panel-box">
+      ${contacts.map((c, i) => `
+        <div class="contact-row">
+          <span class="contact-order">${i + 1}</span>
+          <div class="tx"><div class="n">${c.name} <span style="font-weight:400;color:var(--sub);font-size:.88em">${c.rel || ''}</span></div><div class="d">${c.number}</div></div>
+          <button class="mini-btn" data-act="moveContact" data-arg="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="上移">↑</button>
+          <button class="mini-btn" data-act="moveContact" data-arg="${i}:1" ${i === contacts.length - 1 ? 'disabled' : ''} aria-label="下移">↓</button>
+          <button class="mini-btn" data-act="removeContact" data-arg="${i}" ${contacts.length <= 1 ? 'disabled' : ''} aria-label="删除">×</button>
+        </div>`).join('') || '<p class="step-desc">还没有紧急联系人。</p>'}
+      ${contacts.length < 3 ? `<button class="btn-text" style="padding-left:0" data-act="openContactPicker">＋ 从家人中选择 / 通讯录 / 手动添加</button>` : '<div class="progress-meta">最多 3 位，已满</div>'}
+    </div>
+    <div class="panel-box">
+      <div class="n" style="font-size:calc(14px*var(--fs));font-weight:700">有人接通后</div>
+      <div class="radio-row">
+        <button class="radio-pill ${g.policy === 'stop' ? 'on' : ''}" data-act="setPolicy" data-arg="stop">接通即停（默认）</button>
+        <button class="radio-pill ${g.policy === 'all' ? 'on' : ''}" data-act="setPolicy" data-arg="all">拨完所有人</button>
+      </div>
+      <div class="progress-meta">${g.policy === 'stop' ? '谁先接听就由谁处理，其他人只收到短信。' : '每位联系人都要接到电话，全部拨打后再汇总结果。'}</div>
+    </div>
+    <button class="btn-primary block" data-act="wizNext" ${contacts.length ? '' : 'disabled'}>下一步：完成后台保护</button>`;
+}
+function renderWizardStep3() {
+  const a = state.guardian.autoChecks;
+  const m = state.guardian.manualChecks;
+  const auto = [
+    ['battery', '忽略电池优化', '防止锁屏后被系统冻结'],
+    ['exact', '闹钟和提醒（精确闹钟）', '到点响铃与拨号不受 Doze 影响'],
+    ['fullscreen', '全屏通知', 'Android 14+ 锁屏上弹出确认页'],
+    ['unused', '未使用应用限制豁免', '长辈不常打开 App，避免被休眠或收回权限'],
+    ['miui', '小米后台弹出界面', '检测不到时降级为手动确认']
+  ];
+  const manual = [
+    ['autostart', '自启动', '允许系统重启后拉起守护'],
+    ['battery_no_limit', '省电策略：无限制', '小米 / HyperOS 等系统需要'],
+    ['recents', '最近任务加锁', '防止清理内存时被划掉'],
+    ['dial_always', '拨打电话：始终允许', '小米拨号不再逐次确认'],
+    ['lockscreen', '锁屏通知允许', '状态与确认提醒在锁屏显示']
+  ];
+  const allAuto = auto.every(([k]) => a[k]);
+  const allManual = manual.every(([k]) => m[k]);
+  return `
+    <div class="step-title">完成后台保护</div>
+    <p class="step-desc">守护需要长期在锁屏后台可靠运行。自动检测能确认的项会直接检查；检测不到的项目逐项跳转系统页并手动确认。</p>
+    <div class="panel-box">
+      <div class="progress-meta" style="margin:0 0 4px;color:var(--ink);font-weight:700">自动检测</div>
+      ${auto.map(([k, n, d]) => `
+        <button class="perm-row" data-act="toggleAuto" data-arg="${k}">
+          <div class="tx"><div class="n">${n}</div><div class="d">${d}</div></div>
+          <span class="perm-state ${a[k] ? 'on' : ''}">${a[k] ? '已开启' : '去开启 ›'}</span>
+        </button>`).join('')}
+    </div>
+    <div class="panel-box">
+      <div class="progress-meta" style="margin:0 0 4px;color:var(--ink);font-weight:700">需要手动确认（${manual.filter(([k]) => m[k]).length}/${manual.length}）</div>
+      ${manual.map(([k, n, d]) => `
+        <button class="perm-row" data-act="toggleManual" data-arg="${k}">
+          <div class="tx"><div class="n">${n}</div><div class="d">${d}</div></div>
+          <span class="perm-state ${m[k] ? 'on' : ''}">${m[k] ? '已设置' : '去设置 ›'}</span>
+        </button>`).join('')}
+    </div>
+    <div class="focus-actions"><button class="text-link" data-act="checkAllBackground">演示：全部完成</button></div>
+    <button class="btn-primary block" data-act="wizNext" ${allAuto && allManual ? '' : 'disabled'}>下一步：完成实机演练</button>`;
+}
+function renderWizardStep4() {
+  const g = state.guardian;
+  const opts = [1, 10, 30, 60, 120];
+  const passed = g.drillPassed;
+  return `
+    <div class="step-title">完成实机演练</div>
+    <p class="step-desc">必须完成一次 ≥30 分钟的完整演练，验证锁屏响铃、全屏确认、测试短信、自动拨号和接通判定都能工作。演练只发测试短信，不会触发真实紧急报警。</p>
+    <div class="panel-box">
+      <div class="n" style="font-size:calc(14px*var(--fs));font-weight:700">锁屏等待时长</div>
+      <div class="chip-row">
+        ${opts.map(v => `<button class="chip ${g.waitMinutes === v ? 'on' : ''}" data-act="setWait" data-arg="${v}">${v} 分钟</button>`).join('')}
+      </div>
+      ${g.waitMinutes < 30 ? '<div class="progress-meta" style="color:var(--seal)">快速检查，不计入开启条件；必须选 ≥30 分钟并通过才能开启守护。</div>' : '<div class="progress-meta">开始后请锁屏放置；到点会响铃并显示「这是守护测试」，随后给 ' + g.contacts.length + ' 位联系人发测试短信并依次拨打。</div>'}
+    </div>
+    <div class="panel-box">
+      <div class="n" style="font-size:calc(14px*var(--fs));font-weight:700">${passed ? '演练通过' : (g.drillRunning ? '演练进行中…' : '还没有完成完整测试')}</div>
+      <div class="progress-meta">${passed ? '到点响铃 ✓ · 锁屏全屏页 ✓ · 测试短信已发 ✓ · 电话已接通 ✓<br>开启凭据：30 分钟通过，有效' : (g.drillRunning ? '真实设备需锁屏等待至少 30 分钟；原型用下方辅助按钮模拟结果。' : '等待时长选择 ≥30 分钟后，开始演练。')}</div>
+      ${!passed && !g.drillRunning ? `<button class="btn-primary block" style="margin-top:8px" data-act="startDrill">开始实机演练（原型模拟）</button>` : ''}
+      ${g.drillRunning ? `<button class="btn-text" style="padding-left:0;text-decoration:underline" data-act="simulateDrillPass">原型辅助：模拟 30 分钟演练通过</button>` : ''}
+    </div>
+    ${passed ? `<button class="btn-primary block" data-act="askEnableGuardian">开启守护</button>` : `<button class="btn-primary block" data-act="wizNext" disabled>完成演练后才能开启</button>`}
+    <div class="focus-actions"><button class="btn-text" data-act="wizEditContacts">返回修改联系人</button></div>`;
+}
+function renderGuardianWizard() {
+  const step = stageStep();
+  let body = '';
+  if (step === 1) body = renderWizardStep1();
+  else if (step === 2) body = renderWizardStep2();
+  else if (step === 3) body = renderWizardStep3();
+  else body = renderWizardStep4();
+  return `
+    <div class="guardian-body">
+      ${renderWizardProgress()}
+      ${body}
+      <div class="bottom-space"></div>
+    </div>`;
+}
+function renderGuardianEnabled() {
+  const g = state.guardian;
+  if (g.anomaly) {
+    return `
+      <div class="guardian-body">
+        <div class="error-box">
+          <div class="et">${icon('shield','sm')}守护需要修复</div>
+          <div class="ed">守护仍保持开启，但必要权限或后台保护没有完成，响铃、短信或拨号可能失效。修复前不能继续使用普通设置和开发测试。</div>
+          <div class="ed"><b>待修复：</b>通知权限、精确闹钟、省电策略无限制</div>
+        </div>
+        <button class="btn-primary block" data-act="repairGuardian">立即修复权限</button>
+        <div class="panel-box" style="margin-top:10px">
+          <div class="n" style="font-size:calc(14px*var(--fs));font-weight:700">修复完成后</div>
+          <div class="progress-meta">回到守护页会自动重新检查；全部恢复后才显示正常守护首页。守护记录仍可用于排查。</div>
+          <button class="btn-text" style="padding-left:0;text-decoration:underline" data-act="openGuardianLog">查看守护记录</button>
+        </div>
+        <div style="margin-top:10px;text-align:center"><button class="btn-danger-text" data-act="stopGuardianAsk">停止守护</button></div>
+      </div>`;
+  }
+  const contacts = g.contacts.map((c, i) => `${i + 1}. ${c.name}`).join('、');
+  return `
+    <div class="guardian-body">
+      <div class="panel-box">
+        <div class="g-status-label">${icon('shield')}守护已开启</div>
+        <div class="g-headline">${g.threshold} 小时没动静，就短信 + 电话通知 ${g.contacts.length} 位紧急联系人。</div>
+        <div class="g-activity">${g.lastActivity} · ${g.quietEnabled ? '免打扰 23:00–07:00' : '未开启免打扰'}</div>
+        <div class="g-divider"></div>
+        <div class="kv-row"><span class="k">距离响铃检查</span><span class="v">${g.nextCheck}（锁屏后计时）</span></div>
+        ${g.dailySms ? `<div class="kv-row"><span class="k">下次平安短信</span><span class="v">${g.nextSms}</span></div>` : ''}
+        <button class="settings-row" data-act="openGuardianLog" style="margin-top:4px">
+          <span class="tx"><span class="n" style="color:var(--success);font-weight:700">查看守护记录</span></span>${icon('chev','chev')}
+        </button>
+      </div>
+      <div class="panel-box plain" style="padding:0 0 2px">
+        <button class="settings-row" data-act="openGuardianSettings">
+          <span class="tx"><span class="n">紧急联系人与守护规则</span><span class="d">${contacts} · 接通即停 · ${g.threshold} 小时 · 确认 ${g.confirmMinutes} 分钟</span></span>${icon('chev','chev')}
+        </button>
+        <button class="settings-row" data-act="toast" data-arg="上次实机演练：2026-12-20 21:10 通过（30 分钟）· 凭据有效">
+          <span class="tx"><span class="n">实机演练</span><span class="d">上次通过 2026-12-20 · 开启凭据有效</span></span>${icon('chev','chev')}
+        </button>
+        <button class="settings-row" data-act="openGuardianSettings">
+          <span class="tx"><span class="n">守护设置</span><span class="d">免打扰 · 每日平安短信 · 权限与演练</span></span>${icon('chev','chev')}
+        </button>
+        <button class="settings-row" data-act="toast" data-arg="守护只在这台手机生效；家人不会在 App 里看到状态。">
+          <span class="tx"><span class="n">隐私与边界</span><span class="d">不联网 · 不进备份 · 只在这台手机生效</span></span>${icon('chev','chev')}
+        </button>
+      </div>
+      <div style="text-align:center;margin-top:8px"><button class="btn-danger-text" data-act="stopGuardianAsk">停止守护</button></div>
+      <div class="demo-aux">
+        原型辅助：<button data-act="toggleGuardianAnomaly">${g.anomaly ? '恢复正常' : '模拟权限失效'}（当前正常时点击可切换为异常）</button>
+      </div>
+    </div>`;
+}
+function renderGuardianSettingsSub() {
+  const g = state.guardian;
+  const contacts = g.contacts.map((c, i) => `${i + 1}. ${c.name} ${c.rel || ''}（${c.number}）`).join('<br>');
+  return `
+    <div class="sub-head">
+      <div class="sub-bar"><button class="back-btn" data-act="back">${icon('back')}</button></div>
+      <h1 class="sub-title">守护设置</h1>
+    </div>
+    <div class="app-scroll">
+      <div class="guardian-body">
+        <div class="panel-box">
+          <div class="progress-meta" style="margin:0 0 4px;color:var(--ink);font-weight:700">紧急联系人（${g.contacts.length} / 3，顺序即拨打顺序）</div>
+          <div class="progress-meta">${contacts}</div>
+          <div class="progress-meta">修改顺序、号码或增删联系人会使演练凭据失效，需要重新测试。</div>
+        </div>
+        <div class="panel-box">
+          <div class="kv-row"><span class="k">接通策略</span><span class="v">${g.policy === 'stop' ? '接通即停' : '拨完所有人'}</span></div>
+          <div class="kv-row"><span class="k">无活动阈值</span><span class="v">${g.threshold} 小时</span></div>
+          <div class="kv-row"><span class="k">确认时长</span><span class="v">${g.confirmMinutes} 分钟</span></div>
+          <div class="kv-row"><span class="k">夜间免打扰</span><span class="v">${g.quietEnabled ? g.quietStart + '–' + g.quietEnd : '关闭'}</span></div>
+          <div class="kv-row"><span class="k">每日平安短信</span><span class="v">${g.dailySms ? '每天 ' + g.dailyTime : '关闭'}</span></div>
+        </div>
+        <div class="panel-box plain" style="padding:0">
+          <button class="settings-row" data-act="toast" data-arg="原型：打开权限与演练清单">${icon('shield','sm')}<span class="tx"><span class="n">权限与实机演练</span><span class="d">五项运行时权限 · 后台保护 · 演练</span></span>${icon('chev','chev')}</button>
+          <button class="settings-row" data-act="toast" data-arg="原型：发送测试平安短信（会先二次确认）">${icon('bell','sm')}<span class="tx"><span class="n">发送一条平安短信试试</span><span class="d">会真实发给所有紧急联系人，先二次确认</span></span>${icon('chev','chev')}</button>
+          <button class="settings-row" data-act="toast" data-arg="隐私说明：号码只在本机设备加密存储；日志脱敏；不读取其他通话记录">${icon('lock','sm')}<span class="tx"><span class="n">隐私说明</span><span class="d">不联网 · 日志号码脱敏 · 不进备份</span></span>${icon('chev','chev')}</button>
+        </div>
+        <div class="g-standalone">
+          <div class="st-title">守护家人侠（精简版）</div>
+          <div class="st-desc">同机若同时安装独立版，只允许一个守护运行。切换前先停用另一个，再重新授权与演练。</div>
+          <button class="text-link" data-act="toast" data-arg="原型：打开独立精简版说明 / 官网">了解独立精简版 ›</button>
+        </div>
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+function renderGuardianLogSub() {
+  const lines = [
+    ['12-21 09:12', '解锁 · 事件 USER_PRESENT · 回到 MONITORING'],
+    ['12-21 09:10', 'SyncSession 对账：正在使用手机，不计倒计时'],
+    ['12-20 21:10', '实机演练 PASSED · 等待 30 分钟 · 2 位联系人四项全过'],
+    ['12-20 20:40', '测试短信回执 ok=true · 139****2001 / 137****3002'],
+    ['12-20 20:39', '演练测试电话 第 1 位 · 通话记录 result=ANSWERED'],
+    ['12-19 09:00', '每日平安短信已发送 2 位 · 电量 76% · 充电中']
+  ].map(([t, m]) => `<div class="log-line"><b>${t}</b> ${m}</div>`).join('');
+  return `
+    <div class="sub-head">
+      <div class="sub-bar"><button class="back-btn" data-act="back">${icon('back')}</button></div>
+      <h1 class="sub-title">守护记录</h1>
+    </div>
+    <div class="app-scroll">
+      <div class="guardian-body">
+        <p class="step-desc">最近关键事件（号码一律打码，只保留前 3 位与后 4 位）。</p>
+        <div class="panel-box plain">${lines}</div>
+        <p class="aff-note">通话记录只在报警/演练期间查询守护自己拨出的号码，只在内存判断是否接通，不保存通话内容。</p>
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+function renderGuardianScreen() {
+  const secondary = state.tab === 'guardian' && !guardianTabVisible();
+  if (state.guardianSub === 'settings') return `<div class="screen">${renderGuardianSettingsSub()}</div>`;
+  if (state.guardianSub === 'log') return `<div class="screen">${renderGuardianLogSub()}</div>`;
+  const head = guardianPageHead(secondary);
+  let body = '';
+  if (state.guardian.stage === 'off') body = renderGuardianOff();
+  else if (state.guardian.stage === 'wizard') body = renderGuardianWizard();
+  else body = renderGuardianEnabled();
+  return `
+    <div class="screen">
+      ${head}
+      <div class="app-scroll">${body}${state.guardian.stage === 'wizard' ? '' : '<div class="bottom-space"></div>'}</div>
+    </div>`;
+}
+
+/* ================= 我的 ================= */
+function renderModulesSub() {
+  const showTab = !state.forceHideGuardianTab && (state.tabs === 'four' || state.guardian.enabled);
+  return `
+    <div class="sub-head">
+      <div class="sub-bar"><button class="back-btn" data-act="back">${icon('back')}</button></div>
+      <h1 class="sub-title">功能介绍与管理</h1>
+    </div>
+    <div class="app-scroll">
+      <div class="sub-scroll">
+        <div class="detail-section">
+          <h3>基础功能</h3>
+          <div class="detail-line"><span class="k">记家人</span><span class="v">添加家人，记下生日、电话和称呼</span></div>
+          <div class="detail-line"><span class="k">查关系</span><span class="v">家庭关系图自动连成，看清谁是谁</span></div>
+          <div class="detail-line"><span class="k">记日子</span><span class="v">生日、纪念日、要办的事都会提醒</span></div>
+        </div>
+        <div class="detail-section">
+          <h3>守护</h3>
+          ${state.tabs === 'four' ? `
+            <div class="settings-row">
+              <div class="tx"><div class="n">隐藏守护标签</div><div class="d">隐藏后仍可从本页进入守护设置</div></div>
+              <button class="switch ${state.forceHideGuardianTab ? 'on' : ''}" data-act="toggleGuardianTab" aria-label="隐藏守护标签"></button>
+            </div>` : `
+            <div class="settings-row">
+              <div class="tx"><div class="n">守护标签按需显示</div><div class="d">当前为推荐形态：未开启守护时显示三栏，开启后自动出现「守护」</div></div>
+            </div>`}
+          <button class="settings-row" data-act="openGuardianFromModules">
+            <span class="tx"><span class="n">${state.guardian.enabled ? '守护设置（已开启）' : '在这台手机上设置守护'}</span><span class="d">只在这台手机生效 · 不联网 · 默认关闭</span></span>${icon('chev','chev')}
+          </button>
+          <button class="settings-row" data-act="toast" data-arg="打开浏览器了解守护家人侠独立精简版（适合装长辈手机）">
+            <span class="tx"><span class="n">给爸妈的手机：守护家人侠（精简版）</span><span class="d">无家庭资料、无联网权限，只做守护</span></span>${icon('chev','chev')}
+          </button>
+        </div>
+        <div class="detail-section">
+          <h3>更多功能</h3>
+          <button class="settings-row" data-act="open" data-arg="share">
+            <span class="tx"><span class="n">共享与连接</span><span class="d">分享家庭档案 · 接收家人分享 · 碰一碰</span></span>${icon('chev','chev')}
+          </button>
+        </div>
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+function renderMineScreen() {
+  if (state.sub && state.sub.type === 'modules') return `<div class="screen">${renderModulesSub()}</div>`;
+  if (state.sub) return renderSubpage();
+  return `
+    <div class="screen">
+      <div class="head">
+        <div class="top-actions" style="min-height:10px"></div>
+        <div class="title-row"><h1 class="page-title">我的</h1></div>
+        ${state.style === 'jiashu' ? '<div class="double-rule" style="margin-top:10px"></div>' : ''}
+      </div>
+      <div class="app-scroll">
+        <div class="mine-nav">
+          <button class="me-row" data-act="openPerson" data-arg="me">
+            <span class="me-avatar">杨</span>
+            <span class="tx"><span class="n">杨明</span><span class="d">查看我的资料</span></span>
+            ${icon('chev','chev')}
+          </button>
+          <div class="backup-block">
+            <div class="n">备份</div>
+            <div class="d">上次备份 12月15日，6 天前。资料只存在这台手机里，换手机或误删时要靠备份找回。</div>
+            <div class="acts"><button class="btn-primary" data-act="toast" data-arg="原型：备份需先设置密码（至少 6 位），再选保存位置">备份…</button><span class="note">需要设置密码</span></div>
+          </div>
+          <button class="nav-row" data-act="toast" data-arg="当前 2.7.0 · 开启联网后可检查新版本（原型）">
+            ${icon('storage')}<span class="tx"><span class="n">检查更新</span><span class="d">当前 2.7.0 · 默认不联网</span></span>${icon('chev','chev')}
+          </button>
+          <button class="nav-row" data-act="toast" data-arg="数据管理：备份、恢复、检查备份与清空（清空会同时停用守护）">
+            ${icon('storage')}<span class="tx"><span class="n">数据管理</span><span class="d">备份、恢复与清空</span></span>${icon('chev','chev')}
+          </button>
+          <button class="nav-row" data-act="toast" data-arg="外观与字号：使用右侧评审面板切换 家书/经典、浅色/深色、字号">
+            ${icon('text')}<span class="tx"><span class="n">外观与字号</span><span class="d">${state.style === 'jiashu' ? '家书' : '经典'} · ${state.dark ? '深色' : '浅色'} · ${state.fs === 1 ? '标准' : '字号 ' + Math.round(state.fs * 100) + '%'}</span></span>${icon('chev','chev')}
+          </button>
+          <button class="nav-row" data-act="open" data-arg="modules">
+            ${icon('grid')}<span class="tx"><span class="n">功能管理</span><span class="d">认识各项功能 · 守护 / 显示开关</span></span>${icon('chev','chev')}
+          </button>
+          <button class="nav-row" data-act="toast" data-arg="帮助与关于：隐私说明、新手引导、更新日志、问题反馈">
+            ${icon('help')}<span class="tx"><span class="n">帮助与关于</span><span class="d">隐私说明 · 新手引导 · 问题反馈</span></span>${icon('chev','chev')}
+          </button>
+          <div class="foot-seal"><span class="seal small">侠</span><span>资料只留在你的手机里</span></div>
+        </div>
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+
+/* ================= 二级页 ================= */
+function renderSubHeader(title) {
+  return `<div class="sub-head"><div class="sub-bar"><button class="back-btn" data-act="back">${icon('back')}</button></div><h1 class="sub-title">${title}</h1></div>`;
+}
+function renderGraphSub() {
+  return `
+    ${renderSubHeader('家庭关系图')}
+    <div class="app-scroll">
+      <div class="sub-scroll">
+        <div class="branch-row">
+          <button class="branch-chip on">全家</button><button class="branch-chip" data-act="toast" data-arg="原型：只看父系">父系</button>
+          <button class="branch-chip" data-act="toast" data-arg="原型：只看母系">母系</button><button class="branch-chip" data-act="toast" data-arg="原型：只看配偶方">配偶方</button>
+        </div>
+        <div class="graph-box">
+          <svg viewBox="0 0 320 250" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#C9A79D" stroke-width="1.3" fill="none">
+              <path d="M160 62 V88 M60 118 H260 M60 92 V118 M260 92 V118 M160 118 V146 M60 146 V176 M260 176 V206 M160 176 V206"/>
+              <path d="M60 88 V62 M260 88 V62 M220 62 H300 M220 62 V92 M300 62 V92"/>
+            </g>
+            <g font-size="11" text-anchor="middle" font-family="Noto Sans SC, Microsoft YaHei, sans-serif">
+              <rect x="124" y="28" width="72" height="32" rx="6" fill="#F5E1DA" stroke="#B23E2D"/>
+              <text x="160" y="49" fill="#1F2A29" font-weight="700">我 · 杨明</text>
+              <rect x="24" y="62" width="72" height="30" rx="6" fill="#F8F4EC" stroke="#C9A79D"/>
+              <text x="60" y="81" fill="#1F2A29">父亲 杨林成</text>
+              <rect x="224" y="62" width="72" height="30" rx="6" fill="#F8F4EC" stroke="#C9A79D"/>
+              <text x="260" y="81" fill="#1F2A29">母亲 马春玉</text>
+              <rect x="24" y="118" width="72" height="28" rx="6" fill="#F8F4EC" stroke="#8DA890"/>
+              <text x="60" y="136" fill="#1F2A29">姥爷 马尚丰</text>
+              <rect x="224" y="118" width="72" height="28" rx="6" fill="#F8F4EC" stroke="#8DA890"/>
+              <text x="260" y="136" fill="#1F2A29">姥姥 周永菊</text>
+              <rect x="24" y="176" width="72" height="30" rx="6" fill="#F8F4EC" stroke="#8DA890"/>
+              <text x="60" y="195" fill="#1F2A29">妻子 李雪</text>
+              <rect x="124" y="176" width="72" height="30" rx="6" fill="#F8F4EC" stroke="#B23E2D"/>
+              <text x="160" y="195" fill="#1F2A29">女儿 杨小满</text>
+              <rect x="224" y="176" width="72" height="30" rx="6" fill="#F8F4EC" stroke="#B23E2D"/>
+              <text x="260" y="195" fill="#1F2A29">儿子 杨小川</text>
+              <rect x="124" y="206" width="72" height="30" rx="6" fill="#F8F4EC" stroke="#C9A79D"/>
+              <text x="160" y="225" fill="#1F2A29">爷爷 杨树桓</text>
+            </g>
+          </svg>
+        </div>
+        <p class="sub-lead">关系图版式、拖动缩放、按分支查看与导出图片全部沿用现有实现；本次只把入口从首页上方/列表中改为顶部并排双入口之一，并随主题换底色与文字色。</p>
+        <div class="detail-section"><h3>搜索与定位</h3><p class="sub-lead">可搜索姓名 / 称谓 / 拼音（如 yjg、bofu），找到后自动定位到对应节点。</p></div>
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+function renderShareSub() {
+  return `
+    ${renderSubHeader('共享与连接')}
+    <div class="app-scroll">
+      <div class="sub-scroll">
+        <p class="sub-lead">和家人交换资料与婚礼碰一碰的入口。全部在本机完成，文件由你自己发送，不经过服务器。</p>
+        <button class="link-row" data-act="toast" data-arg="原型：分享家庭档案（默认全选，可选部分家人）">${icon('share')}<span class="tx"><span class="n">分享家庭档案</span><span class="d">只含人物、电话、关系、生日、提醒偏好与头像</span></span>${icon('chev','chev')}</button>
+        <button class="link-row" data-act="toast" data-arg="原型：接收家人分享文件并合并到本机">${icon('storage')}<span class="tx"><span class="n">接收家人资料</span><span class="d">从微信等收到的 .jrxb 文件，选择“我是谁”后预览</span></span>${icon('chev','chev')}</button>
+        <button class="link-row" data-act="toast" data-arg="原型：碰一碰结为夫妻（需两部带 NFC 的安卓手机）">${icon('heart')}<span class="tx"><span class="n">碰一碰结为夫妻</span><span class="d">领证拍照时两部手机一碰，合并两家关系</span></span>${icon('chev','chev')}</button>
+        <p class="aff-note">事项、联系记录、关于TA、用药、打电话要问的事与设置属于私密数据，不随分享文件发送；基础分享默认全选家人。</p>
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+function renderPersonSub(id) {
+  const p = peopleById()[id];
+  if (!p) return renderFamilyScreen();
+  const deceased = p.deceased;
+  const med = id === 'father';
+  return `
+    ${renderSubHeader('人物')}
+    <div class="app-scroll">
+      <div class="sub-scroll">
+        <h2 class="person-name">${p.name}</h2>
+        <div class="person-sub"><span class="tag ${deceased ? 'muted' : ''}">${p.title}</span><span>${deceased ? '已故' : p.age + ' 岁'}</span></div>
+        <div class="actions3">
+          <button data-act="dial" data-arg="${p.id}">${icon('phone','sm')}打电话</button>
+          <button data-act="toast" data-arg="原型：编辑人物资料">${icon('edit','sm')}编辑</button>
+          <button data-act="toast" data-arg="原型：添加关系">${icon('relation','sm')}添加关系</button>
+        </div>
+        <div class="detail-section">
+          <h3>重要日期</h3>
+          <div class="detail-line"><span class="k">生日</span><span class="v ${p.id === 'mother' ? 'hot' : ''}">${p.birthday}${p.id === 'mother' ? ' · 3 天后' : ''}</span></div>
+          ${id === 'wife' || id === 'me' ? '<div class="detail-line"><span class="k">纪念日</span><span class="v" style="color:var(--tertiary)">结婚纪念日 12月28日 · 第 7 年</span></div>' : ''}
+          <div class="detail-line"><span class="k">提醒</span><span class="v">当天 · 提前 1 天</span></div>
+        </div>
+        <div class="detail-section">
+          <h3>关于TA</h3>
+          <div class="detail-line"><span class="k">爱吃</span><span class="v">清蒸鲈鱼、红烧肉（少盐）</span></div>
+          <div class="detail-line"><span class="k">忌口</span><span class="v">不吃香菜</span></div>
+          <div class="detail-line"><span class="k">尺码</span><span class="v">鞋码 42 · 上衣 L</span></div>
+        </div>
+        ${med ? `
+        <div class="detail-section">
+          <h3>用药</h3>
+          <div class="detail-line"><span class="k">按时吃</span><span class="v">已开启 · 今天 12:30 苯磺酸氨氯地平 1 片（饭后）</span></div>
+          <div class="detail-line"><span class="k">长期吃</span><span class="v">下次拿药 1月12日</span></div>
+        </div>` : ''}
+        <div class="detail-section">
+          <h3>联系</h3>
+          <div class="detail-line"><span class="k">电话</span><span class="v">${p.phone || '未记录'}</span></div>
+          <div class="detail-line"><span class="k">最近</span><span class="v ${p.id === 'grandpa_m' && !state.contactLogged ? 'hot' : ''}">${p.id === 'grandpa_m' ? (state.contactLogged ? '今天已记一次联系' : '23 天前 · 电话') : (p.id === 'mother' ? '上周 · 微信' : '12 天前 · 电话')}</span></div>
+          <div class="focus-actions">
+            <button class="text-link" data-act="toast" data-arg="原型：统一联系编辑面板（可改日期、时间、方式与备注）">记一次</button>
+            <button class="text-link" data-act="toast" data-arg="原型：家人近况（最近 90 天联系、重要日期、已办家事、用药记录）">看近况</button>
+            <button class="text-link" data-act="toast" data-arg="原型：打电话要问的事（如“药按时吃了吗”）">打电话要问的事</button>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h3>亲人</h3>
+          <div class="detail-line"><span class="k">${id === 'mother' ? '配偶' : '关系'}</span><span class="v">${id === 'mother' ? '杨林成（父亲）' : (id === 'grandpa_m' ? '周永菊（姥姥）、马春玉（母亲）、马建军（舅舅）' : '在家庭关系图中查看全部')}</span></div>
+        </div>
+        <div class="bottom-space"></div>
+      </div>
+    </div>`;
+}
+function renderSubpage() {
+  const type = state.sub && state.sub.type;
+  if (type === 'graph') return renderGraphSub();
+  if (type === 'share') return renderShareSub();
+  if (type === 'modules') return renderModulesSub();
+  if (type === 'person') return renderPersonSub(state.sub.id);
+  if (type === 'appearance' || type === 'dataManage' || type === 'about') {
+    const titles = { appearance: '外观与字号', dataManage: '数据管理', about: '帮助与关于' };
+    return `${renderSubHeader(titles[type] || '')}<div class="app-scroll"><div class="sub-scroll"><p class="sub-lead">原型中可直接使用右侧「评审控制台」切换家书/经典、浅色/深色与字号。</p><button class="btn-primary block" data-act="back">返回</button><div class="bottom-space"></div></div></div>`;
+  }
+  return renderFamilyScreen();
+}
+
+/* ================= 底部导航 ================= */
+function renderNav() {
+  const tabs = [{ id: 'family', label: '家庭' }, { id: 'affairs', label: '家事' }];
+  if (guardianTabVisible()) tabs.push({ id: 'guardian', label: '守护' });
+  tabs.push({ id: 'mine', label: '我的' });
+  if (state.style === 'jiashu') {
+    return `<div class="bottom-nav nav-jiashu">${tabs.map(t => `
+      <button class="tab ${state.tab === t.id && !state.sub ? 'on' : ''}" data-act="tab" data-arg="${t.id}">
+        <span>${t.label}</span><span class="nav-dot"></span>
+      </button>`).join('')}</div>`;
+  }
+  const icons = { family: 'home', affairs: 'calendarDays', guardian: 'shield', mine: 'user' };
+  return `<div class="bottom-nav nav-classic">${tabs.map(t => `
+    <button class="tab ${state.tab === t.id && !state.sub ? 'on' : ''}" data-act="tab" data-arg="${t.id}">
+      <span class="pill">${icon(icons[t.id], 'sm')}</span><span>${t.label}</span>
+    </button>`).join('')}</div>`;
+}
+
+/* ================= 主渲染 ================= */
+function renderScreen() {
+  if (state.sub) {
+    if (state.sub.type === 'modules') return renderMineScreen();
+    return `<div class="screen">${renderSubpage()}</div>`;
+  }
+  if (state.tab === 'family') return renderFamilyScreen();
+  if (state.tab === 'affairs') return renderAffairsScreen();
+  if (state.tab === 'guardian') return renderGuardianScreen();
+  return renderMineScreen();
+}
+
+function render() {
+  const phone = document.getElementById('phone');
+  phone.className = 'phone' + (state.style === 'classic' ? ' style-classic' : '') + (state.dark ? ' night' : '');
+  phone.style.setProperty('--fs', state.fs);
+  phone.style.setProperty('--fs-title', Math.min(state.fs, 1.3));
+  const navHtml = (state.sub || state.guardianSub || (state.tab === 'guardian' && !guardianTabVisible()))
+    ? '' : renderNav();
+  const app = document.getElementById('app');
+  const screenHtml = renderScreen();
+  app.innerHTML = `${screenHtml}${navHtml}`;
+  // 二级页/守护子页内部可滚动结构已包含在 screenHtml 中
+  const overlay = document.getElementById('overlay');
+  let ov = '';
+  if (state.confirmOverlay) { state.toast = null; ov += renderConfirmOverlay(); }
+  else if (state.modal) ov += renderModal();
+  overlay.innerHTML = ov;
+  const toastEl = document.getElementById('toast');
+  if (state.toast) {
+    toastEl.textContent = state.toast;
+    toastEl.classList.add('show');
+  } else {
+    toastEl.classList.remove('show');
+  }
+  renderPanel();
+}
+
+function renderConfirmOverlay() {
+  return `
+    <div class="confirm-page">
+      <div class="cp-brand">家人侠 · 平安守护</div>
+      <h2 class="cp-title">还好吗？</h2>
+      <p class="cp-sub">如果没事，点一下下面的按钮。</p>
+      <div class="cp-count">01:58</div>
+      <div class="cp-count-label">无人确认后将通知紧急联系人</div>
+      <div class="cp-actions">
+        <button class="cp-ok" data-act="imOk">我没事</button>
+        <button class="cp-alert" data-act="alertNow">立即呼叫</button>
+      </div>
+      <div class="cp-foot">原型预览 · 真实设备上此页强制浅色高对比并显示在锁屏之上<br>按电源键 / 解锁手机也会取消确认</div>
+    </div>`;
+}
+
+function renderModal() {
+  const m = state.modal;
+  if (!m) return '';
+  if (m.type === 'enableGuardian') {
+    const g = state.guardian;
+    const cs = g.contacts.map((c, i) => (i + 1) + '. ' + c.name).join(' → ');
+    return `
+      <div class="modal-scrim">
+        <div class="modal-card">
+          <h3>开启守护</h3>
+          <p>开启后，这台手机超过 <b>${g.threshold} 小时</b>无人使用会响铃；<b>${g.confirmMinutes} 分钟</b>内无人确认：先给 <b>${g.contacts.length} 位</b>紧急联系人群发紧急短信，再依次拨打：<b>${cs}</b>；${g.policy === 'stop' ? '谁先接听就由谁处理，其他人只收到短信。' : '每个人都会接到电话。'}${g.quietEnabled ? '夜间免打扰（' + g.quietStart + '–' + g.quietEnd + '）内到点的报警顺延到时段结束。' : ''}</p>
+          <p>守护只在这台手机生效，家人不会在 App 里看到状态；出事后会收到短信和电话。</p>
+          <div class="modal-actions">
+            <button class="btn-text" data-act="closeModal">取消</button>
+            <button class="btn-primary" data-act="confirmEnableGuardian">开启</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  if (m.type === 'stopGuardian') {
+    return `
+      <div class="modal-scrim">
+        <div class="modal-card">
+          <h3>停止守护？</h3>
+          <p>停止后将不再响铃提醒和自动联系家人。紧急联系人与守护设置会保留，可随时重新设置。</p>
+          <div class="modal-actions">
+            <button class="btn-text" data-act="closeModal">取消</button>
+            <button class="btn-primary" style="background:var(--error);color:#fff" data-act="confirmStopGuardian">停止守护</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  if (m.type === 'handoff') {
+    return `
+      <div class="modal-scrim">
+        <div class="modal-card">
+          <h3>从守护家人侠导入</h3>
+          <p>检测到本机已安装守护家人侠（精简版）。将导入紧急联系人和规则，并先停用旧版守护。</p>
+          <p>旧的演练凭据不能带入：导入后需要在这台手机的家人侠里重新授权并重新完成至少 30 分钟实机演练，然后才能开启。</p>
+          <p>原型演示：不会真的读取或停用另一个 App。</p>
+          <div class="modal-actions">
+            <button class="btn-text" data-act="closeModal">取消</button>
+            <button class="btn-primary" data-act="confirmHandoff">导入并停用旧版</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  if (m.type === 'contactPicker') {
+    const roster = people().filter(p => !p.self && !p.deceased && p.phone);
+    return `
+      <div class="modal-scrim">
+        <div class="modal-card">
+          <h3>选择紧急联系人</h3>
+          <p>从家人中选择（只列出在世且有在用号码的家人）。选中后会复制姓名与号码到守护的设备加密存储，不依赖家庭资料库。</p>
+          ${roster.map(p => {
+            const already = state.guardian.contacts.some(c => c.id === p.id);
+            return `<button class="pick-row" data-act="pickContact" data-arg="${p.id}" ${already ? 'disabled' : ''}>
+              <span class="tx"><span class="n">${p.title} · ${p.name}</span><span class="d">${p.phone}</span></span>
+              <span class="pick-add">${already ? '已添加' : '添加'}</span>
+            </button>`;
+          }).join('')}
+          <div class="modal-actions">
+            <button class="btn-text" data-act="toast" data-arg="原型：从系统通讯录选择（只读取选中的号码）">从通讯录选</button>
+            <button class="btn-text" data-act="toast" data-arg="原型：手动输入姓名与号码">手动输入</button>
+            <button class="btn-text" data-act="closeModal">关闭</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  return '';
+}
+
+/* ================= 控制台面板 ================= */
+function segGroup(id, options, current, act) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = options.map(([value, label, cls]) => `
+    <button class="seg ${current === value ? 'on' : ''} ${cls || ''}" data-act="${act}" data-arg="${value}">${label}</button>`).join('');
+}
+function renderPanel() {
+  segGroup('ctrl-page', [['family','家庭'],['affairs','家事'],['guardian','守护'],['mine','我的']], state.tab, 'tab');
+  segGroup('ctrl-layout', [['A','A · 关怀清单（推荐）'],['B','B · 今日聚焦']], state.familyLayout, 'setLayout');
+  segGroup('ctrl-style', [['jiashu','家书'],['classic','经典']], state.style, 'setStyle');
+  segGroup('ctrl-dark', [['light','浅色'],['dark','深色']], state.dark ? 'dark' : 'light', 'setDark');
+  segGroup('ctrl-fs', [['1','标准'],['1.15','大'],['1.3','特大']], String(state.fs), 'setFs');
+  segGroup('ctrl-tabs', [['four','四栏常驻'],['adaptive','三栏 + 按需']], state.tabs, 'setTabs');
+  segGroup('ctrl-scenario', [['standard','标准'],['new','新用户'],['large','大家庭'],['guardianOn','守护已开启'],['careEmpty','无近期关怀']], state.scenario, 'setScenario');
+
+  const notes = [];
+  if (state.tab === 'family' && !state.sub) {
+    notes.push('<b>家庭首页 · 方案 ' + state.familyLayout + '</b>');
+    if (state.scenario === 'new') notes.push('新用户只有“我”：隐藏双入口与近期关怀，空状态引导添加家人或导入共享文件。');
+    else if (state.scenario === 'large') notes.push('大家庭（36 位）：近期关怀仍默认 3 条可展开；至亲预览 6 位；其他分组默认收起，避免首页失控。');
+    else if (state.scenario === 'careEmpty') notes.push('没有可显示的关怀数据：整块隐藏（含分隔线），不显示空占位，家人列表直接接在双入口后。');
+    else notes.push('顶部两入口等宽等高、统一线性图标+文字，无副标题、无厚卡片；底部重复的共享入口已删除。近期关怀默认 3 条、有内容才显示、每条右侧动作直达操作；行为两套风格共用同一信息架构。');
+    if (state.familyLayout === 'B') notes.push('方案 B 把第一条关怀升为「今日聚焦」大字，其余收为一行；更温暖但会隐藏次要信息，适合作为备选/极简模式。');
+  } else if (state.tab === 'affairs' && !state.sub) {
+    notes.push('<b>家事</b>');
+    notes.push('完整清单与管理面：今天（逾期置顶/联系/用药）+ 未来 30 天 + 日历；与家庭首页的「摘要 3 条」明确分工，不把首页做成第二个家事页。');
+    notes.push('点击时间线/日历切换、事项圆形勾选（标记已办）、姥爷「记一次」可交互体验。');
+  } else if (state.tab === 'guardian' && !state.sub) {
+    notes.push('<b>守护</b>');
+    if (state.guardian.stage === 'off') notes.push('默认关闭：不申请权限、不启动服务；页面只做克制说明与入口。底部说明独立精简版适合长辈手机。');
+    else if (state.guardian.stage === 'wizard') notes.push('四步向导严格门槛：权限 → 紧急联系人（可从家人选择）→ 后台保护 → ≥30 分钟实机演练。每一步可点击体验（原型辅助按钮可一键完成演示）。');
+    else notes.push('已开启：状态摘要 + 最近活动 + 距离检查 + 平安短信；设置/演练/记录/停止入口。守护只在这台手机生效，不展示任何远程监控。');
+    notes.push('右侧「预览响铃确认页」可查看强制浅色高对比的大按钮锁屏确认页。');
+  } else if (state.tab === 'mine' || (state.sub && state.sub.type === 'modules')) {
+    notes.push('<b>我的</b>');
+    notes.push('移除顶部守护推荐卡：个人资料 → 备份 → 检查更新/数据管理/外观与字号/功能管理/帮助与关于。守护入口收敛到功能管理与守护未开启页底部。');
+    if (state.sub && state.sub.type === 'modules') notes.push('功能管理：可隐藏守护标签、进入守护设置、了解独立精简版；共享与连接仅作说明入口。');
+  } else if (state.sub) {
+    notes.push('<b>二级页</b>');
+    notes.push('原型展示关系图、共享与连接与人物详情；新增首页内容都复用现有页面与流程，不另造重复入口。');
+  }
+  if (state.tabs === 'adaptive') notes.push('导航为推荐形态：未开启守护时三栏（家庭/家事/我的），守护从功能管理或引导进入；开启守护后自动出现「守护」标签。');
+  else notes.push('导航为评审基线：四栏常驻。若保留此形态，守护未开启页必须保持克制、不外显权限或推销。');
+  if (state.forceHideGuardianTab) notes.push('已在功能管理中隐藏守护标签：仍可从「功能管理 → 守护设置」进入。');
+  if (state.guardian.enabled && state.guardian.anomaly) notes.push('守护异常：家庭首页近期关怀置顶「守护需要修复」，与守护页阻断修复一致。');
+  document.getElementById('panelNotes').innerHTML = notes.map(n => `<div style="margin:3px 0">${n}</div>`).join('');
+}
+
+/* ================= 行为 ================= */
+function showToast(msg) {
+  state.toast = msg;
+  const el = document.getElementById('toast');
+  if (el) { el.textContent = msg; el.classList.add('show'); }
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    state.toast = null;
+    const e2 = document.getElementById('toast');
+    if (e2) e2.classList.remove('show');
+  }, 2400);
+}
+function resetGuardianForHandoff(imported) {
+  const g = defaultGuardian();
+  if (imported) {
+    g.stage = 'wizard';
+    g.step = 1;
+    g.perms = { call: false, state: false, sms: false, calllog: false, notif: false };
+  }
+  state.guardian = g;
+}
+function applyScenario(scenario) {
+  state.scenario = scenario;
+  state.sub = null;
+  state.guardianSub = null;
+  if (scenario === 'new') {
+    state.tab = 'family';
+    state.contactLogged = false;
+  } else if (scenario === 'guardianOn') {
+    const g = defaultGuardian();
+    g.stage = 'enabled';
+    g.enabled = true;
+    g.perms = { call: true, state: true, sms: true, calllog: true, notif: true };
+    g.autoChecks = { battery: true, exact: true, fullscreen: true, unused: true, miui: true };
+    g.manualChecks = { autostart: true, battery_no_limit: true, recents: true, dial_always: true, lockscreen: true };
+    g.drillPassed = true;
+    state.guardian = g;
+  } else if (scenario === 'standard' || scenario === 'large' || scenario === 'careEmpty') {
+    if (state.guardian.stage === 'enabled' && scenario !== 'guardianOn') {
+      // 保留手动开启状态；从场景切换回来时如之前是 scenario 触发的开启则重置
+      if (!state._manualGuardian) {
+        state.guardian = defaultGuardian();
+      }
+    }
+    state.tab = state.tab === 'guardian' ? 'family' : state.tab;
+  }
+}
+
+function handleAction(act, arg) {
+  const g = state.guardian;
+  const keepToast = new Set(['toast', 'logContact', 'taskDone', 'dial', 'repairGuardian',
+    'toggleGuardianTab', 'startDrill', 'simulateDrillPass', 'confirmEnableGuardian',
+    'confirmStopGuardian', 'confirmHandoff', 'pickContact', 'toggleGuardianAnomaly']);
+  if (!keepToast.has(act)) state.toast = null;
+  switch (act) {
+    case 'tab':
+      state.tab = arg; state.sub = null; state.guardianSub = null;
+      if (arg === 'guardian' && !guardianTabVisible()) { /* secondary guard page handles back */ }
+      if (arg === 'family' || arg === 'mine' || arg === 'affairs') state.forceHideGuardianTab = state.forceHideGuardianTab; // keep setting
+      render(); break;
+    case 'setLayout': state.familyLayout = arg; render(); break;
+    case 'setStyle': state.style = arg; render(); break;
+    case 'setDark': state.dark = arg === 'dark'; render(); break;
+    case 'setFs': state.fs = parseFloat(arg); render(); break;
+    case 'setTabs':
+      state.tabs = arg;
+      if (arg === 'adaptive' && !guardianTabVisible() && state.tab === 'guardian') { /* stay secondary */ }
+      render(); break;
+    case 'setScenario':
+      if (arg !== 'guardianOn') state._manualGuardian = false;
+      applyScenario(arg); render(); break;
+    case 'open': {
+      if (arg === 'modules') { state.sub = { type: 'modules' }; }
+      else state.sub = { type: arg };
+      state.guardianSub = null;
+      render(); break;
+    }
+    case 'openPerson': state.sub = { type: 'person', id: arg }; render(); break;
+    case 'back':
+      if (state.guardianSub) state.guardianSub = null;
+      else if (state.sub) state.sub = null;
+      else if (state.tab === 'guardian' && !guardianTabVisible()) state.tab = 'family';
+      else state.tab = 'family';
+      render(); break;
+    case 'toggleGroup': {
+      const cur = isGroupOpen(arg);
+      state.openGroups[arg] = !cur;
+      render(); break;
+    }
+    case 'toggleCareExpand': state.careExpanded = !state.careExpanded; render(); break;
+    case 'dial': showToast('原型：打开系统拨号（不会真的拨出）；打完回来会提示「联系上了吗」'); break;
+    case 'logContact':
+      if (!state.contactLogged) {
+        state.contactLogged = true;
+        showToast('已记一次联系：姥爷 · 今天（原型）');
+      } else {
+        showToast('今天已经记过姥爷的联系了（原型）');
+      }
+      render(); break;
+    case 'taskDone':
+      if (arg === 'pension') {
+        if (!state.taskDone.pension) { state.taskDone.pension = true; showToast('已标记办完：爸爸的养老金资格认证（原型）'); }
+        else { state.taskDone.pension = false; showToast('已撤销办完（原型）'); }
+      }
+      render(); break;
+    case 'setAffairsView': state.affairsView = arg; render(); break;
+    case 'selectDay': state.selectedDay = parseInt(arg, 10); render(); break;
+    /* 守护 */
+    case 'startGuardianWizard':
+      state.guardian.stage = 'wizard';
+      state.guardian.step = 1;
+      state.guardian.drillPassed = false;
+      state.guardian.drillRunning = false;
+      state.guardianSub = null;
+      state.tab = 'guardian';
+      render(); break;
+    case 'handoff':
+      state.modal = { type: 'handoff' };
+      render(); break;
+    case 'confirmHandoff': {
+      state.modal = null;
+      const prevContacts = state.guardian.contacts.slice(0, 3);
+      const g2 = defaultGuardian();
+      g2.stage = 'wizard'; g2.step = 1;
+      g2.contacts = prevContacts.length ? prevContacts : g2.contacts;
+      g2.perms = { call: false, state: false, sms: false, calllog: false, notif: false };
+      state.guardian = g2;
+      state.tab = 'guardian';
+      state.guardianSub = null;
+      state.sub = null;
+      showToast('已从守护家人侠导入联系人并停用旧版（原型）；请重新授权与演练');
+      render(); break;
+    }
+    case 'openStandalone': showToast('原型：用浏览器打开 jiarenxia.com/shouhuxia（App 不发请求）'); break;
+    case 'togglePerm': state.guardian.perms[arg] = !state.guardian.perms[arg]; render(); break;
+    case 'grantAllPerms': Object.keys(state.guardian.perms).forEach(k => state.guardian.perms[k] = true); render(); break;
+    case 'wizNext':
+      if (state.guardian.step === 1 && Object.values(state.guardian.perms).every(Boolean)) state.guardian.step = 2;
+      else if (state.guardian.step === 2 && state.guardian.contacts.length) state.guardian.step = 3;
+      else if (state.guardian.step === 3 && Object.values(state.guardian.autoChecks).every(Boolean) && Object.values(state.guardian.manualChecks).every(Boolean)) state.guardian.step = 4;
+      else if (state.guardian.step === 4 && state.guardian.drillPassed) { /* 开启走弹框 */ }
+      render(); break;
+    case 'wizEditContacts': state.guardian.step = 2; render(); break;
+    case 'setPolicy': state.guardian.policy = arg; render(); break;
+    case 'moveContact': {
+      const [idxStr, dirStr] = arg.split(':');
+      const idx = parseInt(idxStr, 10); const dir = parseInt(dirStr, 10);
+      const arr = state.guardian.contacts; const to = idx + dir;
+      if (to >= 0 && to < arr.length) { const t = arr[idx]; arr[idx] = arr[to]; arr[to] = t; }
+      render(); break;
+    }
+    case 'removeContact': {
+      const arr = state.guardian.contacts;
+      if (arr.length > 1) arr.splice(parseInt(arg, 10), 1);
+      render(); break;
+    }
+    case 'openContactPicker':
+      if (state.guardian.contacts.length >= 3) showToast('最多 3 位紧急联系人');
+      else { state.modal = { type: 'contactPicker' }; render(); }
+      break;
+    case 'pickContact': {
+      const p = peopleById()[arg];
+      if (!p) break;
+      if (state.guardian.contacts.length >= 3) { state.modal = null; showToast('最多 3 位'); break; }
+      if (state.guardian.contacts.some(c => c.id === p.id)) { state.modal = null; showToast('该家人已在列表中'); break; }
+      state.guardian.contacts.push({ id: p.id, name: p.name, rel: p.title, number: p.phone || '未记录号码' });
+      state.modal = null;
+      render(); break;
+    }
+    case 'toggleAuto': state.guardian.autoChecks[arg] = !state.guardian.autoChecks[arg]; render(); break;
+    case 'toggleManual': state.guardian.manualChecks[arg] = !state.guardian.manualChecks[arg]; render(); break;
+    case 'checkAllBackground':
+      Object.keys(state.guardian.autoChecks).forEach(k => state.guardian.autoChecks[k] = true);
+      Object.keys(state.guardian.manualChecks).forEach(k => state.guardian.manualChecks[k] = true);
+      render(); break;
+    case 'setWait': state.guardian.waitMinutes = parseInt(arg, 10); state.guardian.drillPassed = false; state.guardian.drillRunning = false; render(); break;
+    case 'startDrill':
+      if (state.guardian.waitMinutes < 30) { showToast('快速检查不计入开启条件，请选择 ≥30 分钟'); break; }
+      state.guardian.drillRunning = true; state.guardian.drillPassed = false;
+      showToast('原型：已开始锁屏等待；真实设备需锁屏等待 ≥30 分钟');
+      render(); break;
+    case 'simulateDrillPass':
+      state.guardian.drillRunning = false; state.guardian.drillPassed = true;
+      showToast('原型：模拟 30 分钟演练通过，凭据有效');
+      render(); break;
+    case 'askEnableGuardian': state.modal = { type: 'enableGuardian' }; render(); break;
+    case 'confirmEnableGuardian':
+      state.modal = null;
+      state.guardian.enabled = true; state.guardian.stage = 'enabled'; state.guardian.anomaly = false;
+      state._manualGuardian = true;
+      state.tab = 'guardian'; state.guardianSub = null; state.sub = null;
+      showToast('守护已开启（原型；真实设备会显示常驻状态通知）');
+      render(); break;
+    case 'openGuardianSettings': state.guardianSub = 'settings'; render(); break;
+    case 'openGuardianLog': state.guardianSub = 'log'; render(); break;
+    case 'stopGuardianAsk': state.modal = { type: 'stopGuardian' }; render(); break;
+    case 'confirmStopGuardian':
+      state.modal = null; state.guardian.enabled = false; state.guardian.stage = 'off'; state.guardian.anomaly = false; state.guardianSub = null;
+      state._manualGuardian = false;
+      showToast('已停止守护（原型）');
+      render(); break;
+    case 'repairGuardian':
+      state.guardian.anomaly = false;
+      state.guardian.autoChecks = { battery: true, exact: true, fullscreen: true, unused: true, miui: true };
+      state.guardian.manualChecks = { autostart: true, battery_no_limit: true, recents: true, dial_always: true, lockscreen: true };
+      showToast('已修复权限与后台保护（原型）'); render(); break;
+    case 'toggleGuardianAnomaly':
+      if (!state.guardian.enabled) { showToast('先在「守护」页开启或切换「守护已开启」场景'); break; }
+      state.guardian.anomaly = !state.guardian.anomaly;
+      render(); break;
+    case 'previewConfirm': state.confirmOverlay = true; render(); break;
+    case 'imOk': state.confirmOverlay = false; showToast('已点「我没事」，重新计时（原型）'); render(); break;
+    case 'alertNow': state.confirmOverlay = false; showToast('原型：进入「立即呼叫」报警流程'); render(); break;
+    case 'openGuardianFromModules':
+      state.sub = null; state.guardianSub = null; state.tab = 'guardian';
+      render(); break;
+    case 'toggleGuardianTab':
+      state.forceHideGuardianTab = !state.forceHideGuardianTab;
+      if (state.forceHideGuardianTab && state.tab === 'guardian') state.tab = 'mine';
+      showToast(state.forceHideGuardianTab ? '已隐藏守护标签（仍可从功能管理进入）' : '已显示守护标签');
+      render(); break;
+    case 'closeModal': state.modal = null; render(); break;
+    case 'toast': showToast(arg || '原型交互'); break;
+    case 'resetDemo':
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      toastTimer = null; render(); break;
+    default: break;
+  }
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.disabled) return;
+  e.stopPropagation();
+  handleAction(el.dataset.act, el.dataset.arg || '');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const el = e.target.closest('[data-act]');
+    if (el && el.getAttribute('role') === 'button') {
+      e.preventDefault(); handleAction(el.dataset.act, el.dataset.arg || '');
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
