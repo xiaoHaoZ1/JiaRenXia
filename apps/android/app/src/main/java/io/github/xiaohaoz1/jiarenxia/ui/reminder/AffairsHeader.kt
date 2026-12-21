@@ -59,7 +59,7 @@ internal fun AffairsHeader(
     onRecordMessage: (() -> Unit)? = null
 ) {
     if (LocalJrxStyle.current == JrxStyle.JIASHU) {
-        // 「家书」：右上铃铛 + 更多 + 新建；标题 + 摘要 + 双线
+        // 「家书」：右上提醒 + 新建 + 更多；标题 + 摘要 + 双线
         PageHeader(
             contentPadding = PaddingValues(
                 start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp)
@@ -73,10 +73,10 @@ internal fun AffairsHeader(
                     TopTextAction(
                         Icons.Rounded.NotificationsNone, "提醒",
                         onClick = onReminderSettings)
-                    AffairsOptions(onExport, onRecordMessage, onContactStats, onReview, careEnabled, onToggleCare)
                     TopTextAction(
                         Icons.Rounded.Add, "新建",
                         onClick = { onNewTask?.invoke() })
+                    AffairsOptions(onExport, onRecordMessage, onContactStats, onReview, careEnabled, onToggleCare)
                 }
                 PageTitleBlock(title = "家事", summary = subtitle)
             }
