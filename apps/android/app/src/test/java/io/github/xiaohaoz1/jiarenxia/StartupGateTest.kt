@@ -25,6 +25,18 @@ class StartupGateTest {
     }
 
     @Test
+    fun 守护可在解锁前初始化且不启动家庭任务() {
+        var started = false
+        io.github.xiaohaoz1.jiarenxia.guardian.GuardianModule.init(context)
+        StartupGate.start(context, isUnlocked = { false }) { started = true }
+        assertEquals(false, started)
+        val store = io.github.xiaohaoz1.jiarenxia.guardian.sys.ServiceLocator.store
+        assertEquals(false, store.configFlow.value.enabled)
+        assertEquals(false, store.stateFlow.value.drill.active)
+        assertEquals(0, Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java)).allNotifications.size)
+    }
+
+    @Test
     fun `locked waits for USER_UNLOCKED and fires once`() {
         var count = 0
         StartupGate.start(context, isUnlocked = { false }) { count++ }

@@ -435,6 +435,9 @@ fun AppNavHost(
 
         composable(Routes.MAIN) {
             MainShell(
+                onOpenAppSettings = {
+                    io.github.xiaohaoz1.jiarenxia.guardian.sys.OemSettings.openAppDetails(context)
+                },
                 onOpenPerson = { navController.navigate(Routes.person(it)) },
                 onAddFamily = { navController.navigate(Routes.ADD_FAMILY) },
                 onSearch = { navController.navigate(Routes.SEARCH) },

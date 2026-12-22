@@ -44,6 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,10 +137,23 @@ fun FamilyScreen(
     onOpenTask: (String) -> Unit = {},
     /** 近期关怀 · 全部家事：切到家事 Tab。 */
     onOpenAffairs: () -> Unit = {},
+    onGuardian: () -> Unit = {},
     viewModel: FamilyViewModel = hiltViewModel()
 ) {
     val st by viewModel.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val guardStore = io.github.xiaohaoz1.jiarenxia.guardian.sys.ServiceLocator.store
+    val guardConfig by guardStore.configFlow.collectAsStateWithLifecycle()
+    val pass by androidx.compose.runtime.remember(guardStore) {
+        guardStore.stateFlow.map { it.qualifiedPass to it.lastDrillResult }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    var guardIssue by remember { mutableStateOf<String?>(null) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(guardConfig, pass) {
+        guardIssue = if (guardConfig.enabled) {
+            io.github.xiaohaoz1.jiarenxia.guardian.sys.Permissions.anomalyReasons(context).firstOrNull()
+        } else null
+        onPauseOrDispose { }
+    }
     val scope = rememberCoroutineScope()
     val message by viewModel.message.collectAsStateWithLifecycle()
     LaunchedEffect(message) {
@@ -169,6 +184,8 @@ fun FamilyScreen(
         onManageFavorites = onManageFavorites,
         onOpenTask = onOpenTask,
         onOpenAffairs = onOpenAffairs,
+        guardIssue = guardIssue,
+        onGuardian = onGuardian,
         onLogContact = viewModel::logContact,
         onLogHomeVisit = viewModel::logHomeVisit,
         lunar = viewModel.lunar,
@@ -235,6 +252,8 @@ fun FamilyContent(
     onOpenTask: (String) -> Unit = {},
     /** 近期关怀 → 全部家事。 */
     onOpenAffairs: () -> Unit = {},
+    guardIssue: String? = null,
+    onGuardian: () -> Unit = {},
     /** 近期关怀「记一次联系」保存。 */
     onLogContact: (String, Long, ContactMethod, String?) -> Unit = { _, _, _, _ -> },
     /** 近期关怀「回家看看 · 记一次」。 */
@@ -326,6 +345,13 @@ fun FamilyContent(
                     )
                 }
 
+                guardIssue?.let { issue ->
+                    item(key = "guard_issue") {
+                        TextButton(onClick = onGuardian, modifier = Modifier.fillMaxWidth()) {
+                            Text("本机守护需要检查 · $issue  ›", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
                 // 3. 近期关怀：有内容才显示（含分隔线），默认 3 条、展开最多 6 条
                 if (st.careItems.isNotEmpty()) {
                     item(key = "care_section") {

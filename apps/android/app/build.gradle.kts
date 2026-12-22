@@ -155,6 +155,7 @@ ksp {
 }
 
 dependencies {
+    implementation(project(":feature:guardian"))
     baselineProfile(project(":baselineprofile"))
     implementation(project(":core:model"))
     implementation(project(":core:designsystem"))

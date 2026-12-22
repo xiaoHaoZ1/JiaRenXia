@@ -13,4 +13,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "JiaRenXia"
+include(":feature:guardian")
 include(":app", ":core:model", ":core:kinship", ":core:designsystem", ":baselineprofile")

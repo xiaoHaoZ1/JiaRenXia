@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Storage
@@ -34,8 +35,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,8 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.xiaohaoz1.jiarenxia.core.model.Person
-import io.github.xiaohaoz1.jiarenxia.ui.common.openGuardian
-import io.github.xiaohaoz1.jiarenxia.ui.common.guardianAvailable
 import io.github.xiaohaoz1.jiarenxia.data.settings.ThemeMode
 import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupExportDialogs
 import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupExportStep
@@ -90,6 +87,7 @@ fun MineScreen(
     onDataManage: () -> Unit,
     onAppearance: () -> Unit,
     onModules: () -> Unit,
+    onOpenGuardian: () -> Unit,
     onAbout: () -> Unit,
     /** 重置演示数据完成后回到底部「家庭」标签（非演示版不触发）。 */
     onShowFamily: () -> Unit = {},
@@ -99,7 +97,6 @@ fun MineScreen(
     val demoResetDone by viewModel.demoResetDone.collectAsStateWithLifecycle()
     var showDemoReset by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val guardianInstalled = guardianAvailable()
 
     LaunchedEffect(demoResetDone) {
         if (demoResetDone) {
@@ -132,8 +129,6 @@ fun MineScreen(
         }
     }
 
-    val snack = remember { SnackbarHostState() }
-    val snackScope = rememberCoroutineScope()
 
     Box(Modifier.fillMaxSize()) {
     MineContent(
@@ -147,19 +142,10 @@ fun MineScreen(
         onDataManage = onDataManage,
         onAppearance = onAppearance,
         onModules = onModules,
+        onOpenGuardian = onOpenGuardian,
         onAbout = onAbout,
         demoName = viewModel.demoDisplayName,
         onDemoResetRequest = { showDemoReset = true },
-        guardianInstalled = guardianInstalled,
-        guardianPromoDismissed = st.guardianPromoDismissed,
-        onOpenGuardian = {
-            if (!openGuardian(context, guardianInstalled)) {
-                snackScope.launch {
-                    snack.showSnackbar(if (guardianInstalled) "无法打开守护家人侠" else "没有可以打开链接的应用")
-                }
-            }
-        },
-        onGuardianPromoDismiss = viewModel::onGuardianPromoDismiss,
         updateSubtitle = when {
             updateChecking -> "正在检查…"
             updateKnownNew != null -> "发现新版本 $updateKnownNew"
@@ -170,10 +156,6 @@ fun MineScreen(
         onCheckUpdate = {
             if (updateEnabled) updateVm.checkNow() else showUpdateConsent = true
         }
-    )
-    SnackbarHost(
-        snack,
-        Modifier.align(Alignment.BottomCenter).padding(16.dp)
     )
     }
 
@@ -231,11 +213,7 @@ fun MineContent(
     /** 演示版「我」的展示名；非 null 时在四个二级入口后加「重置演示数据」行。 */
     demoName: String? = null,
     onDemoResetRequest: () -> Unit = {},
-    /** 「守护家人侠」推荐卡：「不再显示」已点过则整卡不渲染（默认显示）。 */
-    guardianPromoDismissed: Boolean = false,
-    guardianInstalled: Boolean = false,
     onOpenGuardian: () -> Unit = {},
-    onGuardianPromoDismiss: () -> Unit = {},
     /** 「检查更新」行动态副标题（正在检查/发现新版/提示语）。 */
     updateSubtitle: String = "联网检查是否有新版本",
     /** 已知远端有更新：「检查更新」行挂「新版」角标。 */
@@ -292,18 +270,6 @@ fun MineContent(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                    // 「守护家人侠」推荐卡：个人资料之后、备份块之前；
-                    // 「不再显示」后 guardianPromoDismissed 置位、整卡不渲染
-                    if (!guardianPromoDismissed) {
-                        GuardianPromoCard(
-                            installed = guardianInstalled,
-                            onOpen = onOpenGuardian,
-                            onDismiss = onGuardianPromoDismiss,
-                            modifier = Modifier.padding(vertical = 12.dp)
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-
                     // 备份块：主按钮只有一种——墨青实心小方角
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                         Text("备份", style = MaterialTheme.typography.titleMedium)
@@ -352,6 +318,13 @@ fun MineContent(
                         title = "外观与字号",
                         subtitle = appearanceSummary(themeMode, themeStyle, fontScaleFactor),
                         onClick = onAppearance
+                    )
+                    RowDivider()
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Security,
+                        title = "本机守护",
+                        subtitle = "紧急联系人、响铃确认与求助",
+                        onClick = onOpenGuardian
                     )
                     RowDivider()
                     SettingsNavRow(
@@ -440,15 +413,6 @@ fun MineContent(
                     }
                 }
 
-                // 「守护家人侠」推荐卡：个人资料之后、备份卡之前
-                if (!guardianPromoDismissed) {
-                    Spacer(Modifier.height(10.dp))
-                    GuardianPromoCard(
-                        installed = guardianInstalled,
-                        onOpen = onOpenGuardian,
-                        onDismiss = onGuardianPromoDismiss
-                    )
-                }
 
                 // 备份状态：资料只在本机，这是最该被看见的一条
                 Spacer(Modifier.height(10.dp))
@@ -488,6 +452,13 @@ fun MineContent(
                         title = "外观与字号",
                         value = appearanceSummary(themeMode, themeStyle, fontScaleFactor),
                         onClick = onAppearance
+                    )
+                    RowDivider()
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Security,
+                        title = "本机守护",
+                        subtitle = "紧急联系人、响铃确认与求助",
+                        onClick = onOpenGuardian
                     )
                     RowDivider()
                     SettingsNavRow(
@@ -543,42 +514,6 @@ fun MineContent(
                 Spacer(Modifier.height(20.dp))
             }
             }
-        }
-    }
-}
-
-/**
- * 「我的」页「守护家人侠」推荐卡（FAMILY_AFFAIRS 26 第 7 批）：
- * primaryContainer 底色的醒目卡；「去看看」打开官网单品页，
- * 「不再显示」写本机设置后整卡消失（不进备份）。
- */
-@Composable
-private fun GuardianPromoCard(
-    installed: Boolean,
-    onOpen: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    JrxCard(
-        modifier = modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.primaryContainer
-    ) {
-        Text(
-            "守护家人侠",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            if (installed) "在这台手机上查看或设置守护。" else "装在长辈手机上，长时间未使用且响铃无人确认时，通知紧急联系人。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        Spacer(Modifier.height(10.dp))
-        Row {
-            FilledTonalButton(onClick = onOpen) { Text(if (installed) "打开应用" else "了解详情") }
-            Spacer(Modifier.width(8.dp))
-            TextButton(onClick = onDismiss) { Text("不再显示") }
         }
     }
 }

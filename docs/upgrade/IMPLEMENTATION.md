@@ -111,7 +111,9 @@ gradlew.bat :app:testDebugUnitTest :core:kinship:test :core:model:test :app:lint
 - 设计文档同步：`docs/upgrade/03-ia-and-screens.md`、`docs/upgrade/README.md`、`docs/DEVELOPMENT_PLAN.md`（2.24 节）。
 - 本阶段未修改守护家人侠仓库，未并仓；提交仅在独立分支，未合并 main。
 
-## 5. 未做 / 后续
+## 5. 第一阶段结束时的待办
+
+守护接入及验证范围现见 [本机守护实施记录](LOCAL_GUARDIAN.md)。
 
 - 守护模块接入、守护 Tab、交接桥接、演练凭据模块版本改造：留待第二阶段。
 - 首页守护异常条目：未模拟、未加入占位（按要求本阶段不展示模拟守护数据）。

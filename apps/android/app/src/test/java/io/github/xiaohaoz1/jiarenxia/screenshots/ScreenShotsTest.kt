@@ -2046,12 +2046,49 @@ class ScreenShotsTest {
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineWithNav() = navShot("mine_with_nav", "mine") {
-        // 隐藏守护家人侠推荐卡：本截图只验底栏，「守护」断言防的是守护标签复活
+        // 未启用时仅保留本机守护入口，底栏为三栏
         MineContent(
             self = Demo.demoOverview().self.person,
-            guardianPromoDismissed = true
         )
-    }.also { assertTexts("家庭", "家事", "我的", "功能介绍与管理"); assertNoTexts("守护") }
+    }.also {
+        assertTexts("家庭", "家事", "我的", "功能介绍与管理", "本机守护")
+        check(composeRule.onAllNodes(hasText("守护", substring = false)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun guardianNavigationActive() = shot("guard_nav_active") {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            io.github.xiaohaoz1.jiarenxia.ui.main.MainBottomBar("guardian", true) {}
+        }
+    }.also { assertTexts("家庭", "家事", "守护", "我的") }
+
+    @Test
+    fun guardianLocalSetup() = shot("guard_local_setup") { guardianSetupContent() }.also {
+        assertTexts("本机守护", "只守护这台手机", "第 1 / 4 步")
+    }
+
+    @Test
+    fun guardianLocalDark() = shot("guard_local_dark", dark = true) { guardianSetupContent() }
+
+    @Test
+    fun guardianLocalLarge() = shotLarge("guard_local") { guardianSetupContent() }
+
+    @Composable
+    private fun guardianSetupContent() {
+        io.github.xiaohaoz1.jiarenxia.guardian.ui.GuardianHome(
+            ui = io.github.xiaohaoz1.jiarenxia.guardian.ui.GuardianHomeUi(
+                config = io.github.xiaohaoz1.jiarenxia.guardian.core.GuardConfig(),
+                state = io.github.xiaohaoz1.jiarenxia.guardian.core.GuardState(),
+                perms = listOf(io.github.xiaohaoz1.jiarenxia.guardian.sys.Permissions.PermissionItem(
+                    "sms", "短信", "", io.github.xiaohaoz1.jiarenxia.guardian.sys.Permissions.CheckState.OFF,
+                    runtimePermission = android.Manifest.permission.SEND_SMS
+                )),
+                now = 0L
+            ),
+            cb = io.github.xiaohaoz1.jiarenxia.guardian.ui.GuardianHomeCallbacks(),
+            options = io.github.xiaohaoz1.jiarenxia.guardian.ui.GuardianHomeOptions(title = "本机守护")
+        )
+    }
 
     @Test
     fun navBarDark() = shot("nav_bar_dark", dark = true) {
@@ -4989,7 +5026,8 @@ class ScreenShotsTest {
     ) {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("守护家人侠", "了解详情", "不再显示")
+        assertTexts("本机守护", "紧急联系人、响铃确认与求助")
+        assertNoTexts("守护家人侠", "不再显示")
     }
 
     /** 「我的」页守护家人侠推荐卡（家书）。 */
@@ -4998,36 +5036,8 @@ class ScreenShotsTest {
     fun mineGuardianPromoJiashu() = shot("mine_guardian_promo_jiashu") {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("守护家人侠", "了解详情", "不再显示")
-    }
-
-    @Test
-    fun mineGuardianPromoInstalled() = shot("mine_guardian_installed") {
-        MineContent(self = Demo.demoOverview().self.person, guardianInstalled = true)
-    }.also {
-        assertTexts("守护家人侠", "打开应用", "不再显示")
-        assertNoTexts("了解详情")
-    }
-
-    /** 「不再显示」后推荐卡整卡隐藏（本机设置，不进备份）。 */
-    @Test
-    fun mineGuardianPromoDismissed() = shot("mine_guardian_promo_dismissed") {
-        MineContent(
-            self = Demo.demoOverview().self.person,
-            guardianPromoDismissed = true
-        )
-    }.also {
-        assertNoTexts("守护家人侠", "了解详情")
-    }
-
-    /** 「帮助与关于」常驻守护家人侠入口行。 */
-    @Test
-    fun aboutGuardianRow() = shot("about_guardian_row") {
-        io.github.xiaohaoz1.jiarenxia.ui.mine.AboutContent(
-            onBack = {}, onPrivacy = {}, onIntro = {}
-        )
-    }.also {
-        assertTexts("守护家人侠", "了解长辈手机上的安全守护")
+        assertTexts("本机守护", "紧急联系人、响铃确认与求助")
+        assertNoTexts("守护家人侠", "不再显示")
     }
 
     /** 长辈模式确认框末尾的守护家人侠推荐段。 */
@@ -5038,7 +5048,7 @@ class ScreenShotsTest {
             io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle.JIASHU,
             large = false
         )
-        assertTexts("建议在这台手机上同时安装「守护家人侠」")
+        assertTexts("可在「我的 → 本机守护」中设置紧急联系人")
     }
 
     /** 人物页「打电话要问的事」卡：2 条，其中 1 条「每次都问」。 */

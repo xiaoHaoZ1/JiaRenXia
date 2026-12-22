@@ -33,6 +33,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Security
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.xiaohaoz1.jiarenxia.guardian.sys.ServiceLocator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -58,7 +61,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 
 /**
  * 主界面外壳：底部导航 3 个标签——家庭 / 家事 / 我的。
- * 守护已拆为独立应用「守护家人侠」（C3），不再有守护标签。
+ * 守护开启后按需显示第四栏。
  */
 private data class MainTab(
     val route: String,
@@ -67,9 +70,10 @@ private data class MainTab(
     val icon: ImageVector
 )
 
-private val tabs = listOf(
+private fun tabs(showGuardian: Boolean) = listOfNotNull(
     MainTab(route = "family", label = "家庭", icon = Icons.Rounded.Home),
     MainTab(route = "reminder", label = "家事", icon = Icons.Rounded.EventNote),
+    if (showGuardian) MainTab("guardian", "守护", Icons.Rounded.Security) else null,
     MainTab(route = "mine", label = "我的", icon = Icons.Rounded.Person)
 )
 
@@ -78,16 +82,16 @@ private val tabs = listOf(
  * 抽出供截图测试直接渲染。
  */
 @Composable
-internal fun MainBottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
-    if (LocalJrxStyle.current == JrxStyle.JIASHU) JiashuBottomBar(currentRoute, onSelect)
-    else ClassicBottomBar(currentRoute, onSelect)
+internal fun MainBottomBar(currentRoute: String?, showGuardian: Boolean = false, onSelect: (String) -> Unit) {
+    if (LocalJrxStyle.current == JrxStyle.JIASHU) JiashuBottomBar(currentRoute, showGuardian, onSelect)
+    else ClassicBottomBar(currentRoute, showGuardian, onSelect)
 }
 
 /** 经典底栏：Material NavigationBar，图标 + 文字 + 胶囊指示器。 */
 @Composable
-private fun ClassicBottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
+private fun ClassicBottomBar(currentRoute: String?, showGuardian: Boolean = false, onSelect: (String) -> Unit) {
     NavigationBar {
-        tabs.forEach { tab ->
+        tabs(showGuardian).forEach { tab ->
             NavigationBarItem(
                 selected = currentRoute == tab.route,
                 onClick = { onSelect(tab.route) },
@@ -107,13 +111,13 @@ private fun ClassicBottomBar(currentRoute: String?, onSelect: (String) -> Unit) 
  * 自己处理系统导航栏留白。
  */
 @Composable
-private fun JiashuBottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
+private fun JiashuBottomBar(currentRoute: String?, showGuardian: Boolean = false, onSelect: (String) -> Unit) {
     val jrx = LocalJrxColors.current
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().selectableGroup()) {
-                tabs.forEach { tab ->
+                tabs(showGuardian).forEach { tab ->
                     val selected = currentRoute == tab.route
                     Column(
                         modifier = Modifier.weight(1f)
@@ -207,7 +211,10 @@ fun MainShell(
         bottomBar = {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = backStackEntry?.destination?.route
-            MainBottomBar(currentRoute) { route -> selectTab(route) }
+            val guard by ServiceLocator.store.configFlow.collectAsStateWithLifecycle()
+            val guardState by ServiceLocator.store.stateFlow.collectAsStateWithLifecycle()
+            val show by GuardianNavigation.visible.collectAsStateWithLifecycle()
+            MainBottomBar(currentRoute, currentRoute == "guardian" || (show && (guard.enabled || guardState.drill.active))) { route -> selectTab(route) }
         }
     ) { innerPadding ->
         NavHost(
@@ -224,6 +231,7 @@ fun MainShell(
                     onShareConnect = onShareConnect,
                     onManageFavorites = onManageFavorites,
                     onOpenTask = { onOpenTaskEdit(it, null, null, null) },
+                    onGuardian = { selectTab("guardian") },
                     onOpenAffairs = { selectTab("reminder") }
                 )
             }
@@ -244,8 +252,10 @@ fun MainShell(
                     onOpenHomeSettings = onOpenHomeSettings
                 )
             }
+            composable("guardian") { LocalGuardianScreen(onOpenAppSettings) }
             composable("mine") {
                 MineScreen(
+                    onOpenGuardian = { selectTab("guardian") },
                     onOpenPerson = onOpenPerson,
                     onDataManage = onDataManage,
                     onAppearance = onAppearance,

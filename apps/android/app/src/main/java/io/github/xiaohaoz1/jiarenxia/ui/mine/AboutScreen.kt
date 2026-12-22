@@ -45,8 +45,6 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.xiaohaoz1.jiarenxia.BuildConfig
 import io.github.xiaohaoz1.jiarenxia.R
-import io.github.xiaohaoz1.jiarenxia.ui.common.openGuardian
-import io.github.xiaohaoz1.jiarenxia.ui.common.guardianAvailable
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import kotlinx.coroutines.launch
 
@@ -81,7 +79,6 @@ fun AboutContent(
     updateSection: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val guardianInstalled = guardianAvailable()
     var showChangelog by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
     val snackScope = rememberCoroutineScope()
@@ -148,20 +145,6 @@ fun AboutContent(
                 title = "家人侠官网",
                 subtitle = "jiarenxia.com",
                 onClick = { openSite(context) }
-            )
-            RowDivider()
-            // 「守护家人侠」常驻入口：不受「我的」页推荐卡的“不再显示”影响
-            SettingsNavRow(
-                icon = Icons.Rounded.Security,
-                title = "守护家人侠",
-                subtitle = if (guardianInstalled) "打开本机的守护家人侠" else "了解长辈手机上的安全守护",
-                onClick = {
-                    if (!openGuardian(context, guardianInstalled)) {
-                        snackScope.launch {
-                            snack.showSnackbar(if (guardianInstalled) "无法打开守护家人侠" else "没有可以打开链接的应用")
-                        }
-                    }
-                }
             )
             RowDivider()
             SettingsNavRow(

@@ -110,6 +110,10 @@ fun PrivacyContent(onBack: () -> Unit) {
                         Icons.Rounded.Backup,
                         "加密备份文件由你自己保存，应用不会上传。"
                     )
+                    PrivacyPoint(
+                        Icons.Rounded.Shield,
+                        "本机守护默认关闭。开启前需要实机演练。守护和演练可能发送短信、拨打电话并产生费用；通话记录仅用于判断本次求助或演练是否接通。可选的使用情况访问用于判断近期手机活动。联系人、规则和日志只保存在本机，不进入家庭备份或共享。与同签名守护应用交接时，只复制联系人和规则。"
+                    )
                     PrivacyPoint(Icons.Rounded.Delete, "卸载应用会删除全部数据。")
                 }
             }

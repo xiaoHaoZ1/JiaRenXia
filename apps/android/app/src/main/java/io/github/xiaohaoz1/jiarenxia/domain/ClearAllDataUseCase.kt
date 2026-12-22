@@ -34,6 +34,9 @@ class ClearAllDataUseCase @Inject constructor(
 
     /** [keepSnapshots] 为 true 时保留快速存档（“清空数据但保留存档”）。 */
     suspend fun run(keepSnapshots: Boolean) {
+        io.github.xiaohaoz1.jiarenxia.guardian.sys.ServiceLocator.init(context)
+        io.github.xiaohaoz1.jiarenxia.guardian.sys.GuardianBridge.clear()
+        io.github.xiaohaoz1.jiarenxia.ui.main.GuardianNavigation.setVisible(true)
         repository.clearAllData()
         settings.clear()
         pairingStore.clear()
