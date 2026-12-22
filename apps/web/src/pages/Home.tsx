@@ -2,22 +2,21 @@ import { Link } from "react-router";
 import { Icon } from "../icons";
 import { SITE } from "../site";
 import { useLang, useTo } from "../i18n";
-import affairsShot from "../assets/shots/affairs.png";
-import heroFamily from "../assets/photos/hero-family-1200.webp";
-import heroFamilySmall from "../assets/photos/hero-family-760.webp";
+import homeShot from "../assets/shots/home.png";
+import heroFamily from "../assets/photos/lake.jpg";
 import shouhuxiaIcon from "../assets/shouhuxia-icon.png";
 import "./family-home.css";
 
 const copy = {
   zh: {
-    title: ["记得联系家人，", "也记得家里的事。"],
-    lead: "给家人设联系提醒，记下农历生日。微信群里约好的事，转给家人侠就能记成待办。",
+    title: ["把牵挂，", "放在手边。"],
+    lead: "妈妈的农历生日、爸爸常用的药、下次回家的日子。家人侠帮你记住这些小事。",
     download: "免费下载安卓版",
     unreleased: "查看安卓版",
     help: "查看使用指南",
     system: "Android 8.0 及以上",
-    familyAlt: "一家三代人坐在客厅合影",
-    screenshotAlt: "家人侠的家事页面，列出联系家人、农历生日和家庭待办",
+    familyAlt: "两位家人在湖边散步",
+    screenshotAlt: "家人侠家庭页，按亲属分组查看家人和联系方式",
     scenes: "日常用得上的三件事",
     call: ["每周给爷爷打个电话", "选一个联系周期。到期提醒你，打完记一次，下次从这天算。", "上次联系 · 7 天前"],
     birthday: ["农历生日也记得住", "记下奶奶的农历生日，每年按当年的日期提醒，提前准备一句祝福。", "奶奶 · 农历八月十五"],
@@ -36,8 +35,8 @@ const copy = {
     unreleased: "View Android download",
     help: "Read the user guide",
     system: "Android 8.0 or later",
-    familyAlt: "Three generations of a family together in their living room",
-    screenshotAlt: "The JiaRenXia timeline shows family check-ins, lunar birthdays, and to-dos",
+    familyAlt: "Two family members walking beside a lake",
+    screenshotAlt: "The JiaRenXia family directory groups relatives and their contact information",
     scenes: "Three ways to use it every day",
     call: ["Call Grandpa every week", "Choose how often to check in. When you log a call, the next reminder is counted from that day.", "Last call · 7 days ago"],
     birthday: ["Remember lunar birthdays", "Save Grandma's lunar birthday once and get a reminder on the right day every year.", "Grandma · Lunar Aug 15"],
@@ -81,11 +80,10 @@ export default function Home() {
         </div>
         <div className="family-home-preview">
           <img className="family-home-photo" src={heroFamily}
-            srcSet={`${heroFamilySmall} 760w, ${heroFamily} 1200w`}
-            sizes="(max-width: 760px) 90vw, 600px" width={1200} height={800}
+            width={1774} height={887}
             alt={t.familyAlt} fetchPriority="high" />
           <div className="family-home-phone">
-            <img src={affairsShot} width={540} height={1200} alt={t.screenshotAlt} />
+            <img src={homeShot} width={540} height={1200} alt={t.screenshotAlt} />
           </div>
         </div>
       </section>

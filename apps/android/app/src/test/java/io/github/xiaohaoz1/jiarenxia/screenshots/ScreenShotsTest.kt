@@ -299,8 +299,11 @@ class ScreenShotsTest {
     }.also {
         assertTexts("杨家", "共 18 位家人 · 健在 17 位 · 4代同堂", "今天生日", "至亲",
             "家庭关系图", "共享与连接", "故去的家人", "管理常用家人")
-        composeRule.onNodeWithText("查找").assertHasClickAction()
-        composeRule.onNodeWithText("添加").assertHasClickAction()
+        composeRule.onNodeWithContentDescription("查找").assertHasClickAction()
+        composeRule.onNodeWithContentDescription("添加").assertHasClickAction()
+        composeRule.onNodeWithContentDescription("更换家庭封面").performClick()
+        assertTexts("家庭封面", "选择照片", "恢复默认")
+        composeRule.onNodeWithText("恢复默认").performClick()
         // 家书页不再有经典版文案与旧「今日惦记」区块
         assertNoTexts("核心家人", "查找家人", "今日惦记")
     }

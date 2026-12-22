@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -239,28 +240,24 @@ fun FamilyContent(
         Column(modifier = Modifier.fillMaxSize()) {
             // 1. 页头（固定，不随列表滚动）
             if (jiashu) {
-                // 「家书」：右上查找/添加（图标加文字）+「X家」与家字印 + 摘要 + 双线
-                PageHeader(
-                    contentPadding = PaddingValues(
-                        start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp)
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            TopTextAction(Icons.Rounded.Search, "查找", onSearch)
-                            TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
-                        }
-                        PageTitleBlock(
-                            title = FamilyTitle.of(ov?.self?.person?.name),
-                            summary = home?.let { jiashuFamilySummary(st, it) },
-                            titleTrailing = {
-                                SealMark("家", size = 30.dp,
-                                    modifier = Modifier.offset(y = 3.dp))
+                io.github.xiaohaoz1.jiarenxia.ui.designsystem.FamilyCover(true) { edit ->
+                    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 26.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(FamilyTitle.of(ov?.self?.person?.name),
+                                modifier = Modifier.weight(1f).semantics { heading() },
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold)
+                            Row(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = .94f),
+                                RoundedCornerShape(28.dp))) {
+                                IconButton(onClick = onSearch) { Icon(Icons.Rounded.Search, "查找") }
+                                IconButton(onClick = onAddFamily) { Icon(Icons.Rounded.PersonAdd, "添加") }
                             }
-                        )
+                        }
+                        home?.let { Text(jiashuFamilySummary(st, it), style = MaterialTheme.typography.bodySmall) }
+                        IconButton(onClick = edit) {
+                            Icon(androidx.compose.material.icons.Icons.Rounded.PhotoCamera, "更换家庭封面",
+                                modifier = Modifier.size(19.dp))
+                        }
                     }
                 }
             } else {
@@ -288,10 +285,12 @@ fun FamilyContent(
                 }
             }
 
+            val tiles = jiashu && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.2f &&
+                androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 360
             val member: @Composable (PersonOverview, Boolean) -> Unit = { person, pinned ->
                 val id = person.person.id
                 DirectoryRow(
-                    person, st, lunar, pinned, jiashu,
+                    person, st, lunar, pinned, jiashu, tiles && pinned,
                     onClick = { onOpenPerson(id) },
                     onPin = { onSetFavorite(id, !pinned) },
                     onPhone = { number ->
@@ -348,11 +347,23 @@ fun FamilyContent(
                             },
                             actionLabel = "管理",
                             onAction = onManageFavorites,
-                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp)
+                            modifier = Modifier.padding(horizontal = if (jiashu) 12.dp else 16.dp)
                         )
                     }
                     if (favExpanded) {
-                        items(h.favorites, key = { "person:" + it.person.id }) { member(it, true) }
+                        if (tiles) {
+                            items(h.favorites.chunked(3), key = { "favorites:" + it.first().person.id }) { group ->
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.large)
+                                    .padding(vertical = 12.dp)) {
+                                    group.forEach { person ->
+                                        androidx.compose.runtime.key(person.person.id) {
+                                            Box(Modifier.weight(1f)) { member(person, true) }
+                                        }
+                                    }
+                                }
+                            }
+                        } else items(h.favorites, key = { "person:" + it.person.id }) { member(it, true) }
                     }
                 }
 
@@ -365,7 +376,7 @@ fun FamilyContent(
                             countLabel = "${h.coreTotal} 位",
                             expanded = coreExpanded,
                             onToggle = { onToggleGroup(FamilyHomeModel.KEY_CORE, !coreExpanded) },
-                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp)
+                            modifier = Modifier.padding(horizontal = if (jiashu) 12.dp else 16.dp)
                         )
                     }
                     if (coreExpanded) {
@@ -385,7 +396,7 @@ fun FamilyContent(
                             countLabel = "${group.members.size} 位",
                             expanded = expanded,
                             onToggle = { onToggleGroup(group.key, !expanded) },
-                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp)
+                            modifier = Modifier.padding(horizontal = if (jiashu) 12.dp else 16.dp)
                         )
                     }
                     if (expanded) {
@@ -411,7 +422,7 @@ fun FamilyContent(
                             onToggle = {
                                 onToggleGroup(FamilyHomeModel.KEY_DECEASED, !decExpanded)
                             },
-                            modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp),
+                            modifier = Modifier.padding(horizontal = if (jiashu) 12.dp else 16.dp),
                             deceased = true
                         )
                     }
@@ -425,7 +436,7 @@ fun FamilyContent(
                                     expanded = groupExpanded,
                                     onToggle = { onToggleGroup(group.key, !groupExpanded) },
                                     modifier = Modifier.padding(
-                                        horizontal = if (jiashu) 24.dp else 16.dp),
+                                        horizontal = if (jiashu) 12.dp else 16.dp),
                                     deceased = true,
                                     nested = true
                                 )
@@ -455,7 +466,7 @@ private fun HomeQuickLinks(
     onShareConnect: () -> Unit
 ) {
     if (jiashu) {
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(19.dp))) {
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 verticalAlignment = Alignment.CenterVertically
@@ -477,7 +488,6 @@ private fun HomeQuickLinks(
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     } else {
         Row(
@@ -517,19 +527,21 @@ private fun JiashuQuickCell(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(8.dp))
+        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >=
+            310 * androidx.compose.ui.platform.LocalDensity.current.fontScale) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+        }
         Text(
             label,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
             textAlign = TextAlign.Center
         )
     }
@@ -615,7 +627,7 @@ private fun GroupHeader(
         modifier = modifier.fillMaxWidth()
             .padding(top = if (nested) 4.dp else 16.dp, bottom = if (nested) 0.dp else 4.dp)
             .background(
-                if (nested) Color.Transparent
+                if (nested || jiashu) Color.Transparent
                 else if (deceased) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                 else MaterialTheme.colorScheme.primary.copy(alpha = if (jiashu) 0.09f else 0.075f),
                 RoundedCornerShape(if (jiashu) 4.dp else 12.dp)
@@ -672,7 +684,7 @@ private fun ShowAllCoreRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val horizontal = if (jiashu) 24.dp else 16.dp
+    val horizontal = if (jiashu) 12.dp else 16.dp
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth()
@@ -787,6 +799,7 @@ private fun DirectoryRow(
     lunar: LunarCalendar,
     pinned: Boolean,
     jiashu: Boolean,
+    tile: Boolean,
     onClick: () -> Unit,
     onPin: () -> Unit,
     onPhone: (String) -> Unit
@@ -806,8 +819,29 @@ private fun DirectoryRow(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     var menu by remember { mutableStateOf(false) }
-    val inset = if (jiashu) 24.dp else 16.dp
-    Column(Modifier.fillMaxWidth().padding(horizontal = inset)) {
+    if (tile) {
+        Box {
+            Column(Modifier.fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = { menu = true }),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                PersonAvatar(o.person.avatarPath, o.person.name, 66.dp, deceased = deceased)
+                Text(o.person.name, modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (o.displayTitle.isNotBlank() && o.displayTitle != o.person.name)
+                    Text(o.displayTitle, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (hint != null) Text(hint.text, color = color, style = MaterialTheme.typography.labelLarge)
+                if (number != null) IconButton(onClick = { onPhone(number) }) {
+                    Icon(Icons.Rounded.Call, "打给" + o.person.name, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            FavoriteToggleMenu(menu, true, { menu = false }, onPin)
+        }
+        return
+    }
+    val inset = if (jiashu) 12.dp else 16.dp
+    Column(Modifier.fillMaxWidth().padding(horizontal = inset).then(if (jiashu) Modifier.padding(vertical = 3.dp).background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(18.dp)) else Modifier)) {
         Box {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp)
@@ -816,11 +850,9 @@ private fun DirectoryRow(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!jiashu) {
-                    PersonAvatar(o.person.avatarPath, o.person.name, 36.dp,
+                PersonAvatar(o.person.avatarPath, o.person.name, if (jiashu && pinned) 62.dp else if (jiashu) 46.dp else 36.dp,
                         ring = ringColorOf(o, st.overview?.byId.orEmpty()), deceased = deceased)
-                    Spacer(Modifier.width(12.dp))
-                }
+                Spacer(Modifier.width(12.dp))
                 val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f ||
                     androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
                 Column(Modifier.weight(1f)) {
@@ -849,6 +881,6 @@ private fun DirectoryRow(
             }
             if (!deceased) FavoriteToggleMenu(menu, pinned, { menu = false }, onPin)
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        if (!jiashu) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     }
 }

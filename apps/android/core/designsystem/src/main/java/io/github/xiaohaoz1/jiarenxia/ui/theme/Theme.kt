@@ -161,10 +161,10 @@ private val JiashuDarkColors = darkColorScheme(
 
 /** 「家书」圆角：收小为 4/6/8/12dp，按钮与印章都是小方角。 */
 private val JiashuShapes = Shapes(
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(12.dp)
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(26.dp)
 )
 
 // ---------------- 品牌扩展色（两套风格各自的取值） ----------------
