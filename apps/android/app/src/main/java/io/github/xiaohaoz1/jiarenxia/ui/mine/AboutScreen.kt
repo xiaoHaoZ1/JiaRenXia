@@ -45,7 +45,8 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.xiaohaoz1.jiarenxia.BuildConfig
 import io.github.xiaohaoz1.jiarenxia.R
-import io.github.xiaohaoz1.jiarenxia.ui.common.openGuardianPage
+import io.github.xiaohaoz1.jiarenxia.ui.common.openGuardian
+import io.github.xiaohaoz1.jiarenxia.ui.common.guardianAvailable
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import kotlinx.coroutines.launch
 
@@ -80,8 +81,8 @@ fun AboutContent(
     updateSection: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val guardianInstalled = guardianAvailable()
     var showChangelog by remember { mutableStateOf(false) }
-    // 「守护家人侠」链接：ACTION_VIEW 交给浏览器；没有能处理的应用时 snackbar 提示
     val snack = remember { SnackbarHostState() }
     val snackScope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
@@ -153,11 +154,11 @@ fun AboutContent(
             SettingsNavRow(
                 icon = Icons.Rounded.Security,
                 title = "守护家人侠",
-                subtitle = "装在独居长辈手机上的守护应用",
+                subtitle = if (guardianInstalled) "打开本机的守护家人侠" else "了解长辈手机上的安全守护",
                 onClick = {
-                    if (!openGuardianPage(context)) {
+                    if (!openGuardian(context, guardianInstalled)) {
                         snackScope.launch {
-                            snack.showSnackbar("没有可以打开链接的应用")
+                            snack.showSnackbar(if (guardianInstalled) "无法打开守护家人侠" else "没有可以打开链接的应用")
                         }
                     }
                 }

@@ -58,7 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.xiaohaoz1.jiarenxia.core.model.Person
-import io.github.xiaohaoz1.jiarenxia.ui.common.openGuardianPage
+import io.github.xiaohaoz1.jiarenxia.ui.common.openGuardian
+import io.github.xiaohaoz1.jiarenxia.ui.common.guardianAvailable
 import io.github.xiaohaoz1.jiarenxia.data.settings.ThemeMode
 import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupExportDialogs
 import io.github.xiaohaoz1.jiarenxia.ui.backup.BackupExportStep
@@ -98,6 +99,7 @@ fun MineScreen(
     val demoResetDone by viewModel.demoResetDone.collectAsStateWithLifecycle()
     var showDemoReset by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val guardianInstalled = guardianAvailable()
 
     LaunchedEffect(demoResetDone) {
         if (demoResetDone) {
@@ -130,7 +132,6 @@ fun MineScreen(
         }
     }
 
-    // 「守护家人侠」链接：ACTION_VIEW 交给浏览器；没有能处理的应用时 snackbar 提示
     val snack = remember { SnackbarHostState() }
     val snackScope = rememberCoroutineScope()
 
@@ -149,11 +150,12 @@ fun MineScreen(
         onAbout = onAbout,
         demoName = viewModel.demoDisplayName,
         onDemoResetRequest = { showDemoReset = true },
+        guardianInstalled = guardianInstalled,
         guardianPromoDismissed = st.guardianPromoDismissed,
         onOpenGuardian = {
-            if (!openGuardianPage(context)) {
+            if (!openGuardian(context, guardianInstalled)) {
                 snackScope.launch {
-                    snack.showSnackbar("没有可以打开链接的应用")
+                    snack.showSnackbar(if (guardianInstalled) "无法打开守护家人侠" else "没有可以打开链接的应用")
                 }
             }
         },
@@ -231,6 +233,7 @@ fun MineContent(
     onDemoResetRequest: () -> Unit = {},
     /** 「守护家人侠」推荐卡：「不再显示」已点过则整卡不渲染（默认显示）。 */
     guardianPromoDismissed: Boolean = false,
+    guardianInstalled: Boolean = false,
     onOpenGuardian: () -> Unit = {},
     onGuardianPromoDismiss: () -> Unit = {},
     /** 「检查更新」行动态副标题（正在检查/发现新版/提示语）。 */
@@ -293,6 +296,7 @@ fun MineContent(
                     // 「不再显示」后 guardianPromoDismissed 置位、整卡不渲染
                     if (!guardianPromoDismissed) {
                         GuardianPromoCard(
+                            installed = guardianInstalled,
                             onOpen = onOpenGuardian,
                             onDismiss = onGuardianPromoDismiss,
                             modifier = Modifier.padding(vertical = 12.dp)
@@ -440,6 +444,7 @@ fun MineContent(
                 if (!guardianPromoDismissed) {
                     Spacer(Modifier.height(10.dp))
                     GuardianPromoCard(
+                        installed = guardianInstalled,
                         onOpen = onOpenGuardian,
                         onDismiss = onGuardianPromoDismiss
                     )
@@ -549,6 +554,7 @@ fun MineContent(
  */
 @Composable
 private fun GuardianPromoCard(
+    installed: Boolean,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -558,20 +564,19 @@ private fun GuardianPromoCard(
         containerColor = MaterialTheme.colorScheme.primaryContainer
     ) {
         Text(
-            "给爸妈的手机装上「守护家人侠」",
+            "守护家人侠",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "锁屏后太久没人用，先大声响铃请 TA 确认；还是没人应答，" +
-                "就给紧急联系人群发短信，再按顺序打过去。家人侠的姐妹应用，免费。",
+            if (installed) "在这台手机上查看或设置守护。" else "装在长辈手机上，长时间未使用且响铃无人确认时，通知紧急联系人。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
         Spacer(Modifier.height(10.dp))
         Row {
-            FilledTonalButton(onClick = onOpen) { Text("去看看") }
+            FilledTonalButton(onClick = onOpen) { Text(if (installed) "打开应用" else "了解详情") }
             Spacer(Modifier.width(8.dp))
             TextButton(onClick = onDismiss) { Text("不再显示") }
         }

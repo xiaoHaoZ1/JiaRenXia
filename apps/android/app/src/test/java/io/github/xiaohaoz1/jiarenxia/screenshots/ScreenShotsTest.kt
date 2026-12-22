@@ -4989,7 +4989,7 @@ class ScreenShotsTest {
     ) {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
+        assertTexts("守护家人侠", "了解详情", "不再显示")
     }
 
     /** 「我的」页守护家人侠推荐卡（家书）。 */
@@ -4998,7 +4998,15 @@ class ScreenShotsTest {
     fun mineGuardianPromoJiashu() = shot("mine_guardian_promo_jiashu") {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
+        assertTexts("守护家人侠", "了解详情", "不再显示")
+    }
+
+    @Test
+    fun mineGuardianPromoInstalled() = shot("mine_guardian_installed") {
+        MineContent(self = Demo.demoOverview().self.person, guardianInstalled = true)
+    }.also {
+        assertTexts("守护家人侠", "打开应用", "不再显示")
+        assertNoTexts("了解详情")
     }
 
     /** 「不再显示」后推荐卡整卡隐藏（本机设置，不进备份）。 */
@@ -5009,7 +5017,7 @@ class ScreenShotsTest {
             guardianPromoDismissed = true
         )
     }.also {
-        assertNoTexts("给爸妈的手机装上「守护家人侠」")
+        assertNoTexts("守护家人侠", "了解详情")
     }
 
     /** 「帮助与关于」常驻守护家人侠入口行。 */
@@ -5019,7 +5027,7 @@ class ScreenShotsTest {
             onBack = {}, onPrivacy = {}, onIntro = {}
         )
     }.also {
-        assertTexts("守护家人侠", "装在独居长辈手机上的守护应用")
+        assertTexts("守护家人侠", "了解长辈手机上的安全守护")
     }
 
     /** 长辈模式确认框末尾的守护家人侠推荐段。 */
