@@ -192,7 +192,7 @@ class ContactStatsScreenShotsTest {
             assertTexts(
                 "联系", "查看统计 ›", "3 天前 · 电话",
                 "本月", "今年", "累计",
-                "多久提醒你联系一次", "下次该联系 · 10月24日",
+                "设置", "下次该联系 · 10月24日",
                 "记一次联系", "全部 ›",
                 "打电话问了降压药还有没有"
             )
@@ -216,7 +216,7 @@ class ContactStatsScreenShotsTest {
             }
         }.also {
             assertTexts("联系", "还没有联系记录", "查看统计 ›", "记一次联系")
-            check(countText("0 次") == 3) { "无记录时三项统计都应显示 0 次" }
+            assertNoTexts("0 次", "最近联系记录", "多久提醒你联系一次")
             assertNoTexts("126 次", "48 次", "示例")
         }
     }

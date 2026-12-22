@@ -69,6 +69,7 @@ internal fun PersonContactCard(
     /** 已故人物只查看历史：隐藏联系设置与“记一次联系”入口。 */
     allowLogAndSettings: Boolean = true
 ) {
+    var settingsOpen by rememberSaveable(st.detail?.person?.id) { mutableStateOf(false) }
     var logSheet by rememberSaveable { mutableStateOf(false) }
     var editingLogId by rememberSaveable { mutableStateOf<String?>(null) }
     val editingLog = editingLogId?.let { id -> st.contactLogs.firstOrNull { it.id == id } }
@@ -114,102 +115,119 @@ internal fun PersonContactCard(
                 style = MaterialTheme.typography.bodyLarge
             )
         }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ContactCountCell(
-                label = "本月",
-                count = st.contactMonthCount,
-                modifier = Modifier.weight(1f)
-            )
-            ContactCountCell(
-                label = "今年",
-                count = st.contactYearCount,
-                modifier = Modifier.weight(1f)
-            )
-            ContactCountCell(
-                label = "累计",
-                count = st.contactTotalCount,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        if (allowLogAndSettings) {
-            // 联系设置：三态互斥
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "多久提醒你联系一次",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(2.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        if (lastLog != null || st.contactTotalCount > 0) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = mode == ContactSettingMode.SMART_CARE,
-                    onClick = { onSetContactSetting(ContactSettingMode.SMART_CARE, null) },
-                    label = { Text("智能关怀") }
+                ContactCountCell(
+                    label = "本月",
+                    count = st.contactMonthCount,
+                    modifier = Modifier.weight(1f)
                 )
-                FilterChip(
-                    selected = mode == ContactSettingMode.SCHEDULED,
-                    onClick = {
-                        if (mode != ContactSettingMode.SCHEDULED) {
-                            onSetContactSetting(
-                                ContactSettingMode.SCHEDULED,
-                                st.contactPlanDays ?: ContactIntervals.WEEK
-                            )
-                        }
-                    },
-                    label = { Text("定期提醒") }
+                ContactCountCell(
+                    label = "今年",
+                    count = st.contactYearCount,
+                    modifier = Modifier.weight(1f)
                 )
-                FilterChip(
-                    selected = mode == ContactSettingMode.NO_REMIND,
-                    onClick = { onSetContactSetting(ContactSettingMode.NO_REMIND, null) },
-                    label = { Text("不提醒") }
+                ContactCountCell(
+                    label = "累计",
+                    count = st.contactTotalCount,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            when (mode) {
-                ContactSettingMode.SMART_CARE -> {
+        }
+        if (allowLogAndSettings) {
+            val modeLabel = when (mode) {
+                ContactSettingMode.SMART_CARE -> "智能关怀"
+                ContactSettingMode.NO_REMIND -> "不提醒"
+                ContactSettingMode.SCHEDULED -> st.contactPlanDays?.let { ContactIntervals.label(it) } ?: "定期提醒"
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("联系提醒 · $modeLabel", modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { settingsOpen = !settingsOpen }) {
+                    Text(if (settingsOpen) "收起" else "设置")
+                }
+            }
+            if (mode == ContactSettingMode.SCHEDULED) {
+                st.nextContactDate?.let { date ->
+                    val status = if (date <= today) "已经到了该联系的日子"
+                    else "下次该联系 · " + date.monthValue + "月" + date.dayOfMonth + "日"
                     Text(
-                        "不设固定周期，根据你们的联系习惯在「主动关怀」里轻提示，不额外推送通知。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        status,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(bottom = 4.dp)
                     )
                 }
-                ContactSettingMode.SCHEDULED -> {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ContactIntervals.ALL.forEach { days ->
-                            FilterChip(
-                                selected = st.contactPlanDays == days,
-                                onClick = {
-                                    onSetContactSetting(ContactSettingMode.SCHEDULED, days)
-                                },
-                                label = { Text(ContactIntervals.label(days)) }
-                            )
-                        }
-                    }
-                    st.nextContactDate?.let { date ->
-                        val status = if (date <= today) "已经到了该联系的日子"
-                        else "下次该联系 · " + date.monthValue + "月" + date.dayOfMonth + "日"
+            }
+            if (settingsOpen) {
+                // 联系设置：三态互斥
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "多久提醒你联系一次",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(2.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = mode == ContactSettingMode.SMART_CARE,
+                        onClick = { onSetContactSetting(ContactSettingMode.SMART_CARE, null) },
+                        label = { Text("智能关怀") }
+                    )
+                    FilterChip(
+                        selected = mode == ContactSettingMode.SCHEDULED,
+                        onClick = {
+                            if (mode != ContactSettingMode.SCHEDULED) {
+                                onSetContactSetting(
+                                    ContactSettingMode.SCHEDULED,
+                                    st.contactPlanDays ?: ContactIntervals.WEEK
+                                )
+                            }
+                        },
+                        label = { Text("定期提醒") }
+                    )
+                    FilterChip(
+                        selected = mode == ContactSettingMode.NO_REMIND,
+                        onClick = { onSetContactSetting(ContactSettingMode.NO_REMIND, null) },
+                        label = { Text("不提醒") }
+                    )
+                }
+                when (mode) {
+                    ContactSettingMode.SMART_CARE -> {
                         Text(
-                            status,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(bottom = 4.dp)
+                            "不设固定周期，根据你们的联系习惯在「主动关怀」里轻提示，不额外推送通知。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-                ContactSettingMode.NO_REMIND -> {
-                    Text(
-                        "不进入定期提醒、主动关怀和待联系建议；联系记录与统计照常保留。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    ContactSettingMode.SCHEDULED -> {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ContactIntervals.ALL.forEach { days ->
+                                FilterChip(
+                                    selected = st.contactPlanDays == days,
+                                    onClick = {
+                                        onSetContactSetting(ContactSettingMode.SCHEDULED, days)
+                                    },
+                                    label = { Text(ContactIntervals.label(days)) }
+                                )
+                            }
+                        }
+                    }
+                    ContactSettingMode.NO_REMIND -> {
+                        Text(
+                            "不进入定期提醒、主动关怀和待联系建议；联系记录与统计照常保留。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -221,50 +239,52 @@ internal fun PersonContactCard(
             ) { Text("记一次联系") }
         }
 
-        // 最近联系记录 + 全部入口（点击记录进入编辑）
-        Spacer(Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "最近联系记录",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(
-                onClick = onOpenHistory,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-            ) {
-                Text("全部 ›", style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        st.contactLogs.take(5).forEach { log ->
-            val d = java.time.Instant
-                .ofEpochMilli(log.atMillis)
-                .atZone(java.time.ZoneId.systemDefault())
-                .toLocalDate()
+        if (lastLog != null || st.contactTotalCount > 0) {
+            // 最近联系记录 + 全部入口（点击记录进入编辑）
+            Spacer(Modifier.height(4.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { editingLogId = log.id }
-                    .padding(vertical = 6.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        log.method.label + " · " +
-                            d.monthValue + "月" + d.dayOfMonth + "日" +
-                            (log.note?.let { " · " + it } ?: ""),
-                        style = MaterialTheme.typography.bodyMedium
+                Text(
+                    "最近联系记录",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = onOpenHistory,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                ) {
+                    Text("全部 ›", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            st.contactLogs.take(2).forEach { log ->
+                val d = java.time.Instant
+                    .ofEpochMilli(log.atMillis)
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toLocalDate()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { editingLogId = log.id }
+                        .padding(vertical = 6.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            log.method.label + " · " +
+                                d.monthValue + "月" + d.dayOfMonth + "日" +
+                                (log.note?.let { " · " + it } ?: ""),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = "编辑这条联系记录",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Icon(
-                    Icons.Rounded.ChevronRight,
-                    contentDescription = "编辑这条联系记录",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

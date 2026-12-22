@@ -1038,19 +1038,31 @@ fun PersonDetailContent(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                if (!person.isSelf) {
-                    AboutCard(
-                        facts = st.facts,
-                        deceased = person.livingStatus == LivingStatus.DECEASED,
+                // 联系卡片：查看统计 + 最近联系 + 三项计数 + 周期/下次提醒 +
+                // 记一次 + 最近 2 条。在世非本人可新增/设置；已故只读历史（无新增入口）。
+                val contactEligible = io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule
+                    .eligible(person)
+                val deceasedHistory = person.livingStatus ==
+                    io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus.DECEASED &&
+                    st.contactLogs.isNotEmpty()
+                if (contactEligible || deceasedHistory) {
+                    PersonContactCard(
+                        st = st,
                         today = today,
-                        onAdd = onAddFact,
-                        onUpdate = onUpdateFact,
-                        onDelete = onDeleteFact
+                        onOpenStats = { onOpenContactStats(person.id, false) },
+                        onOpenHistory = { onOpenContactStats(person.id, true) },
+                        onSetContactPlan = onSetContactPlan,
+                        onSetContactSetting = onSetContactSetting,
+                        onLogContact = onLogContact,
+                        onLogContactAt = onLogContactAt,
+                        onUpdateContactLog = onUpdateContactLog,
+                        onDeleteContactLog = onDeleteContactLog,
+                        allowLogAndSettings = contactEligible
                     )
                     Spacer(Modifier.height(12.dp))
                 }
-                // 用药卡（在世人物；「关于TA」之后、「TA 的事」之前；
-                // “我”无「关于TA」，自然落在「重要日期」之后）
+
+                // 联系与用药优先于补充资料。
                 if (!deceased) {
                     MedicationCard(
                         isSelf = person.isSelf,
@@ -1143,7 +1155,6 @@ fun PersonDetailContent(
                         }
                     }
                 }
-                // 人情/保障摘要卡已随模块退出移除（A6）
                 Spacer(Modifier.height(12.dp))
 
                 // 「打电话要问的事」卡片：「联系」卡之前（同一 eligibility 门控）
@@ -1167,30 +1178,17 @@ fun PersonDetailContent(
                     Spacer(Modifier.height(8.dp))
                 }
 
-                // 联系卡片：查看统计 + 最近联系 + 三项计数 + 周期/下次提醒 +
-                // 记一次 + 最近 5 条。在世非本人可新增/设置；已故只读历史（无新增入口）。
-                val contactEligible = io.github.xiaohaoz1.jiarenxia.domain.ContactSchedule
-                    .eligible(person)
-                val deceasedHistory = person.livingStatus ==
-                    io.github.xiaohaoz1.jiarenxia.core.model.LivingStatus.DECEASED &&
-                    st.contactLogs.isNotEmpty()
-                if (contactEligible || deceasedHistory) {
-                    PersonContactCard(
-                        st = st,
+                if (!person.isSelf) {
+                    AboutCard(
+                        facts = st.facts,
+                        deceased = person.livingStatus == LivingStatus.DECEASED,
                         today = today,
-                        onOpenStats = { onOpenContactStats(person.id, false) },
-                        onOpenHistory = { onOpenContactStats(person.id, true) },
-                        onSetContactPlan = onSetContactPlan,
-                        onSetContactSetting = onSetContactSetting,
-                        onLogContact = onLogContact,
-                        onLogContactAt = onLogContactAt,
-                        onUpdateContactLog = onUpdateContactLog,
-                        onDeleteContactLog = onDeleteContactLog,
-                        allowLogAndSettings = contactEligible
+                        onAdd = onAddFact,
+                        onUpdate = onUpdateFact,
+                        onDelete = onDeleteFact
                     )
                     Spacer(Modifier.height(12.dp))
                 }
-
                 // 手机号卡片
                 JrxCard(Modifier.fillMaxWidth()) {
                     SectionTitle("手机号")

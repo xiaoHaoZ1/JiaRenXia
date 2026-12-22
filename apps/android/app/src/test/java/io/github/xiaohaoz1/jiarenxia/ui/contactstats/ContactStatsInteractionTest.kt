@@ -128,6 +128,9 @@ class ContactStatsInteractionTest {
                 )
             }
         }
+        composeRule.onNodeWithText("设置").performClick()
+        composeRule.onNodeWithText("多久提醒你联系一次").assertExists()
+        composeRule.onNodeWithText("收起").performClick()
         composeRule.onNodeWithText("查看统计 ›").performClick()
         composeRule.onNodeWithText("全部 ›").performClick()
         assertEquals(listOf("mom", "mom"), clicks)
