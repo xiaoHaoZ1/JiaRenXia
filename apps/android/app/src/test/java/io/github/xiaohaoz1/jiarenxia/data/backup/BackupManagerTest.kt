@@ -55,6 +55,27 @@ class BackupManagerTest : RepoTestBase() {
         backup = BackupManager(ctx, db, fakeSettings)
     }
 
+    @Test
+    fun 清理旧家庭提醒保留同编号的守护通知与其他渠道() {
+        val manager = ctx.getSystemService(android.app.NotificationManager::class.java)!!
+        fun post(channel: String, tag: String?, id: Int) {
+            manager.createNotificationChannel(android.app.NotificationChannel(
+                channel, channel, android.app.NotificationManager.IMPORTANCE_DEFAULT
+            ))
+            manager.notify(tag, id, android.app.Notification.Builder(ctx, channel)
+                .setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        }
+        post("guardian_confirm", "guardian", 2)
+        post("guardian_status_quiet", null, 1)
+        post("family_tasks", null, 2)
+        post("med_on_time", "med", 3)
+        post("postcall_v2", null, 4)
+        post("other", null, 5)
+        backup.cancelFamilyNotifications()
+        assertEquals(setOf("guardian_confirm", "guardian_status_quiet", "other"),
+            manager.activeNotifications.map { it.notification.channelId }.toSet())
+    }
+
     /** 内存设置实现（测试用）。 */
     private class InMemorySettings : SettingsRepository {
         private val _reminders = MutableStateFlow(true)

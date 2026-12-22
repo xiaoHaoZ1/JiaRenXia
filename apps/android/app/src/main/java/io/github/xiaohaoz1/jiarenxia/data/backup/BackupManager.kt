@@ -2,7 +2,10 @@ package io.github.xiaohaoz1.jiarenxia.data.backup
 
 import io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity
 import android.content.Context
-import androidx.core.app.NotificationManagerCompat
+import android.app.NotificationManager
+import io.github.xiaohaoz1.jiarenxia.reminder.MedAlarmScheduler
+import io.github.xiaohaoz1.jiarenxia.reminder.PostCallNotifier
+import io.github.xiaohaoz1.jiarenxia.reminder.ReminderChannel
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.xiaohaoz1.jiarenxia.BuildConfig
@@ -355,7 +358,7 @@ class BackupManager @Inject constructor(
         }
         settings.clearReminderRunState()
         // 5. 撤掉旧通知（提醒调度由数据流自动重建）
-        runCatching { NotificationManagerCompat.from(context).cancelAll() }
+        cancelFamilyNotifications()
     }
 
     /**
@@ -414,8 +417,21 @@ class BackupManager @Inject constructor(
                 throw e
             }
             settings.clearReminderRunState()
-            runCatching { NotificationManagerCompat.from(context).cancelAll() }
+            cancelFamilyNotifications()
         }
+
+    /** 家庭资料变更只清除旧家庭提醒，不能打断本机守护、响铃确认或演练。 */
+    internal fun cancelFamilyNotifications() {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val channels = ReminderChannel.entries.mapTo(mutableSetOf()) { it.id }
+        channels += MedAlarmScheduler.MED_ON_TIME_CHANNEL
+        channels += PostCallNotifier.CHANNEL_ID
+        channels += PostCallNotifier.LEGACY_CHANNEL_ID
+        val active = runCatching { manager.activeNotifications }.getOrNull() ?: return
+        active.filter { it.notification.channelId in channels }.forEach {
+            runCatching { manager.cancel(it.tag, it.id) }
+        }
+    }
 
     // ---------- 恢复/共享导入共用基础操作 ----------
 
