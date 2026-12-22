@@ -1,13 +1,13 @@
 package io.github.xiaohaoz1.jiarenxia.core.model
 
 /**
- * 清单类型（FAMILY_AFFAIRS 26）：待产包、出生后要办的事。
+ * 清单类型（FAMILY_AFFAIRS 26）：出生后要办的事，BIRTH_BAG 仅兼容旧数据。
  * kind 存 TEXT 便于扩展；备份遇到不认识的 kind 跳过该清单（不 fail）。
  */
 enum class ChecklistKind { BIRTH_BAG, POSTNATAL }
 
 /**
- * 一张清单（挂孕期或人物；本批由孕期生成待产包）。
+ * 一张清单（挂孕期或人物）。
  * [personId] 为清单归属人物（孕妈），[pregnancyId] 为来源孕期
  * （孕期删除时 SET NULL，清单保留）。
  */

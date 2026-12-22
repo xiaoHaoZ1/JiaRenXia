@@ -146,7 +146,7 @@ fun PersonDetailScreen(
     onAddTask: (String) -> Unit = {},
     onAddPrenatalCheckup: (String, String) -> Unit = { _, _ -> },
     onOpenTaskDetail: (String) -> Unit = {},
-    /** 打开清单页（待产包等）。 */
+    /** 打开清单页（出生后要办的事）。 */
     onOpenChecklist: (String) -> Unit = {},
     /** 「宝宝出生了」/「补记一个宝宝」：append=false 正常记录，true 补记。 */
     onOpenBirth: (String, Boolean) -> Unit = { _, _ -> },
@@ -213,14 +213,6 @@ fun PersonDetailScreen(
     LaunchedEffect(st.error) { st.error?.let { snackbar.showSnackbar(it); viewModel.onErrorShown() } }
     LaunchedEffect(st.notice) { st.notice?.let { snackbar.showSnackbar(it); viewModel.onNoticeShown() } }
     LaunchedEffect(st.deleted) { if (st.deleted) onBack() }
-    // 待产包建好后跳清单页
-    LaunchedEffect(st.pendingChecklistId) {
-        st.pendingChecklistId?.let {
-            onOpenChecklist(it)
-            viewModel.onPendingChecklistHandled()
-        }
-    }
-
     // 删除联系记录后的 Snackbar「撤销」：原样恢复完整记录
     LaunchedEffect(Unit) {
         viewModel.undoNoticeFlow.collect { notice ->
@@ -260,7 +252,6 @@ fun PersonDetailScreen(
         onSetMedOnTime = viewModel::setMedOnTimeEnabled,
         medOnTimeHint = medHint,
         onSetCelebration = viewModel::setCelebration,
-        onEnsureBirthBag = viewModel::openBirthBag,
         observePregnancyTasks = viewModel::tasksForPregnancy,
         onCreatePregnancy = viewModel::createPregnancy,
         onUpdatePregnancyDates = viewModel::updatePregnancyDates,
@@ -383,7 +374,7 @@ fun PersonDetailContent(
     /** 记下次产检：跳事项编辑页（personId + pregnancyId）。 */
     onAddPrenatalCheckup: (String, String) -> Unit = { _, _ -> },
     onOpenTaskDetail: (String) -> Unit = {},
-    /** 打开清单页（待产包等）。 */
+    /** 打开清单页（出生后要办的事）。 */
     onOpenChecklist: (String) -> Unit = {},
     /** 「宝宝出生了」/「补记一个宝宝」。 */
     onOpenBirth: (String, Boolean) -> Unit = { _, _ -> },
@@ -402,8 +393,6 @@ fun PersonDetailContent(
     onSetCelebration: (
         io.github.xiaohaoz1.jiarenxia.core.model.BabyCelebrationKind,
         java.time.LocalDate?) -> Unit = { _, _ -> },
-    /** 无清单时先按模板创建待产包（成功后经 pendingChecklistId 跳转）。 */
-    onEnsureBirthBag: (String) -> Unit = {},
     /** 某次孕期关联事项（含归档/已办），供历史对话框订阅。 */
     observePregnancyTasks: (String) -> kotlinx.coroutines.flow.Flow<
         List<io.github.xiaohaoz1.jiarenxia.core.model.FamilyTask>> =
@@ -764,12 +753,6 @@ fun PersonDetailContent(
                         onOpenTask = onOpenTaskDetail,
                         onAddCheckup = {
                             onAddPrenatalCheckup(person.id, preg.id)
-                        },
-                        birthBag = st.birthBagByPregnancy[preg.id],
-                        onOpenBirthBag = {
-                            val bag = st.birthBagByPregnancy[preg.id]
-                            if (bag != null) onOpenChecklist(bag.checklist.id)
-                            else onEnsureBirthBag(preg.id)
                         },
                         onBirth = { onOpenBirth(preg.id, false) },
                         onAsk = {
@@ -1484,11 +1467,6 @@ fun PersonDetailContent(
             pregnancy = p,
             tasks = histTasks,
             today = today,
-            birthBag = st.birthBagByPregnancy[p.id],
-            onOpenBirthBag = { bag ->
-                historyPregnancyFor = null
-                onOpenChecklist(bag.checklist.id)
-            },
             babyNames = p.babyIds.mapNotNull {
                 st.familyById[it]?.person?.name
             },

@@ -32,7 +32,7 @@ data class ItemsProgress(
 )
 
 /**
- * 清单仓库（FAMILY_AFFAIRS 26：待产包等）。
+ * 清单仓库（FAMILY_AFFAIRS 26：出生后要办的事）。
  * 写入统一走 db.withTransaction；条目顺序 = 模板组顺序 + 组内 sort_order。
  */
 interface ChecklistRepository {
@@ -54,14 +54,6 @@ interface ChecklistRepository {
         kind: ChecklistKind
     ): Flow<ItemsProgress?>
     suspend fun get(id: String): ChecklistWithItemsModel?
-    /**
-     * 按模板生成清单：孕期须存在且 ACTIVE；幂等——已有同类清单直接返回其 id。
-     * 清单 title = “待产包”，条目 person_id = 孕妈。
-     */
-    suspend fun createFromTemplate(
-        kind: ChecklistKind,
-        pregnancyId: String
-    ): FamilyResult<String>
     suspend fun setChecked(itemId: String, checked: Boolean): FamilyResult<Unit>
     /**
      * 在该组末尾追加一条；标题 trim 后 1–30 字。
@@ -224,60 +216,6 @@ class ChecklistRepositoryImpl @Inject constructor(
             checklist = e.toModel(),
             items = sortItems(kind, itemDao.getForChecklist(id))
         )
-    }
-
-    override suspend fun createFromTemplate(
-        kind: ChecklistKind,
-        pregnancyId: String
-    ): FamilyResult<String> {
-        val now = clock.now()
-        return db.withTransaction {
-            val preg = db.pregnancyDao().get(pregnancyId)
-                ?: return@withTransaction FamilyResult.Failure(FamilyError.PregnancyNotFound)
-            if (preg.status != PregnancyStatus.ACTIVE.name) {
-                return@withTransaction FamilyResult.Failure(FamilyError.PregnancyNotFound)
-            }
-            // 幂等：已有同孕期同类清单直接返回
-            checklistDao.getForPregnancy(pregnancyId, kind.name)?.let {
-                return@withTransaction FamilyResult.Success(it.id)
-            }
-            val template = ChecklistTemplates.itemsOf(kind)
-            val order = ChecklistTemplates.groupsOf(kind)
-            // 每组内 sort_order 从 0 连续编号（跨组也连续，便于整体排序）
-            var seq = 0
-            val itemEntities = mutableListOf<ChecklistItemEntity>()
-            order.forEach { group ->
-                template[group].orEmpty().forEach { t ->
-                    itemEntities += ChecklistItemEntity(
-                        id = ids.newId(),
-                        checklistId = "", // 下面统一回填
-                        groupName = group,
-                        title = t.title,
-                        note = t.note,
-                        checked = false,
-                        sortOrder = seq++,
-                        // 待产包条目不关联人物（person_id 恒 null）
-                        personId = null,
-                        createdAt = now,
-                        updatedAt = now
-                    )
-                }
-            }
-            val checklistId = ids.newId()
-            checklistDao.upsert(
-                ChecklistEntity(
-                    id = checklistId,
-                    kind = kind.name,
-                    title = ChecklistTemplates.BIRTH_BAG_TITLE,
-                    personId = preg.personId,
-                    pregnancyId = pregnancyId,
-                    createdAt = now,
-                    updatedAt = now
-                )
-            )
-            itemEntities.forEach { itemDao.upsert(it.copy(checklistId = checklistId)) }
-            FamilyResult.Success(checklistId)
-        }
     }
 
     private fun validTitle(title: String): Boolean =

@@ -90,7 +90,7 @@ internal fun buildPostnatalCards(
     return babyCards + listOfNotNull(momCard)
 }
 
-/** 清单页 ViewModel（FAMILY_AFFAIRS 26：待产包 / 出生后要办的事）。 */
+/** 清单页 ViewModel（FAMILY_AFFAIRS 26：出生后要办的事）。 */
 @HiltViewModel
 class ChecklistViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -152,7 +152,7 @@ class ChecklistViewModel @Inject constructor(
     /**
      * 「定日期」/「再定一次日期」：按条目归属拼事项标题——
      * 宝宝条目 “{宝宝当前姓名}的{条目}”，孕妈条目 “我的/{称谓}的{条目}”，
-     * 无归属人物（待产包）的条目用原标题；person_id = 条目 person_id。
+     * 无归属人物的条目用原标题；person_id = 条目 person_id。
      */
     fun setTaskDate(item: ChecklistItem, date: LocalDate) {
         viewModelScope.launch {

@@ -4,7 +4,8 @@ import io.github.xiaohaoz1.jiarenxia.core.model.ChecklistKind
 import io.github.xiaohaoz1.jiarenxia.core.model.Gender
 import io.github.xiaohaoz1.jiarenxia.core.model.PregnancyStatus
 import io.github.xiaohaoz1.jiarenxia.core.model.RelationRole
-import io.github.xiaohaoz1.jiarenxia.domain.checklist.ChecklistTemplates
+import io.github.xiaohaoz1.jiarenxia.data.db.ChecklistEntity
+import io.github.xiaohaoz1.jiarenxia.data.db.ChecklistItemEntity
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -15,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 清单仓库：模板生成幂等、ACTIVE 校验、勾选/增删改、标题校验、
+ * 清单仓库：旧数据兼容、勾选/增删改、标题校验、
  * 删除孕期连带删待产包、删孕妈人物级联。
  */
 class ChecklistRepositoryTest : RepoTestBase() {
@@ -52,60 +53,35 @@ class ChecklistRepositoryTest : RepoTestBase() {
     private suspend fun activePreg(personId: String): String =
         pregnancies.create(personId, due, null, today).ok()
 
-    @Test
-    fun `按模板创建_28条且幂等`() = runTest {
-        val pid = mom()
-        val pregId = activePreg(pid)
-        val id1 = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
-        val id2 = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
-        assertEquals(id1, id2)
-        val model = checklists.get(id1)!!
-        assertEquals("待产包", model.checklist.title)
-        assertEquals(pid, model.checklist.personId)
-        assertEquals(pregId, model.checklist.pregnancyId)
-        assertEquals(ChecklistKind.BIRTH_BAG, model.checklist.kind)
-        assertEquals(28, model.items.size)
-        // 组序：证件资料 → 妈妈用品 → 宝宝用品；组内 sort_order 连续
-        assertEquals(
-            listOf("证件资料", "妈妈用品", "宝宝用品"),
-            model.items.map { it.groupName }.distinct()
-        )
-        assertEquals(
-            ChecklistTemplates.BIRTH_BAG_ITEMS.map { it.title },
-            model.items.map { it.title }
-        )
-        // 条目 person_id 本批不写（第 3 批按宝宝用）
-        assertTrue(model.items.all { it.personId == null })
-        // 备注落库
-        assertEquals("各地名称可能不同",
-            model.items.first { it.title == "母子健康手册" }.note)
-    }
-
-    @Test
-    fun `非ACTIVE孕期拒绝创建`() = runTest {
-        val pid = mom()
-        val pregId = activePreg(pid)
-        pregnancies.end(pregId, today).ok()
-        val r = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId)
-        assertTrue(r is FamilyResult.Failure)
-        // 不存在的孕期同样失败
-        assertTrue(
-            checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, "nope")
-                is FamilyResult.Failure
-        )
+    private suspend fun seedLegacyChecklist(pregId: String): String {
+        val id = "legacy-$pregId"
+        db.checklistDao().upsert(ChecklistEntity(
+            id = id, kind = ChecklistKind.BIRTH_BAG.name, title = "旧清单",
+            personId = db.pregnancyDao().get(pregId)!!.personId, pregnancyId = pregId,
+            createdAt = now, updatedAt = now
+        ))
+        listOf("医保卡", "住院押金", "洗漱用品", "饭盒").forEachIndexed { index, title ->
+            db.checklistItemDao().upsert(ChecklistItemEntity(
+                id = "$id-$index", checklistId = id, title = title,
+                groupName = if (index < 2) "证件资料" else "妈妈用品",
+                note = null, checked = false, sortOrder = index, personId = null,
+                createdAt = now, updatedAt = now
+            ))
+        }
+        return id
     }
 
     @Test
     fun `勾选与进度`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val id = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val id = seedLegacyChecklist(pregId)
         val item = checklists.get(id)!!.items.first()
         checklists.setChecked(item.id, true).ok()
         val progress = checklists.observeForPregnancy(
             pregId, ChecklistKind.BIRTH_BAG).first()!!
         assertEquals(1, progress.checkedCount)
-        assertEquals(28, progress.totalCount)
+        assertEquals(4, progress.totalCount)
         assertEquals(id, progress.checklist.id)
         checklists.setChecked(item.id, false).ok()
         assertEquals(0,
@@ -117,7 +93,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
     fun `添加改名删除条目`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val id = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val id = seedLegacyChecklist(pregId)
         // 追加到组末尾
         val newId = checklists.addItem(id, "妈妈用品", "  哺乳枕  ").ok()
         val model = checklists.get(id)!!
@@ -132,14 +108,14 @@ class ChecklistRepositoryTest : RepoTestBase() {
         // 删除（无确认，直接删）
         checklists.deleteItem(newId).ok()
         assertNull(checklists.get(id)!!.items.firstOrNull { it.id == newId })
-        assertEquals(28, checklists.get(id)!!.items.size)
+        assertEquals(4, checklists.get(id)!!.items.size)
     }
 
     @Test
     fun `标题校验_空与超长失败`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val id = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val id = seedLegacyChecklist(pregId)
         val item = checklists.get(id)!!.items.first()
         assertTrue(checklists.renameItem(item.id, "   ") is FamilyResult.Failure)
         assertTrue(checklists.renameItem(item.id, "x".repeat(31))
@@ -159,8 +135,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
     fun `删除孕期连带删待产包_其他kind保留`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val bagId = checklists.createFromTemplate(
-            ChecklistKind.BIRTH_BAG, pregId).ok()
+        val bagId = seedLegacyChecklist(pregId)
         // 手工塞一张其他 kind 的清单（模拟第 3 批数据）
         db.checklistDao().upsert(
             io.github.xiaohaoz1.jiarenxia.data.db.ChecklistEntity(
@@ -179,7 +154,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
     fun `删除清单与整表`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val id = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val id = seedLegacyChecklist(pregId)
         checklists.deleteChecklist(id).ok()
         assertNull(checklists.get(id))
         assertEquals(0, db.checklistItemDao().getAll().size)
@@ -189,7 +164,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
     fun `删除孕妈人物_清单级联`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        seedLegacyChecklist(pregId)
         repo.deletePerson(pid).ok()
         // persons 删除 → checklists.person_id CASCADE、pregnancies 也级联
         assertEquals(0, db.checklistDao().getAll().size)
@@ -200,7 +175,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
     fun `observe按组序排序_手加条目在组末`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val id = checklists.createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val id = seedLegacyChecklist(pregId)
         checklists.addItem(id, "证件资料", "其他证件").ok()
         val items = checklists.get(id)!!.items
         // “其他证件”排在证件资料组末尾（住院押金之后、妈妈用品之前）
@@ -215,8 +190,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
     fun `定日期_建事项写回taskId_再定一次替换`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val clId = checklists
-            .createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val clId = seedLegacyChecklist(pregId)
         val item = checklists.get(clId)!!.items.first { it.title == "医保卡" }
 
         // 首次定日期：新建 CUSTOM 事项，提前1天+当天，personId=条目归属
@@ -252,8 +226,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
     fun `定日期_事项删除后条目回退普通态`() = runTest {
         val pid = mom()
         val pregId = activePreg(pid)
-        val clId = checklists
-            .createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val clId = seedLegacyChecklist(pregId)
         val item = checklists.get(clId)!!.items.first { it.title == "饭盒" }
         val taskId = checklists.setItemTask(
             item.id, pid, "我的饭盒", LocalDate.of(2027, 3, 5)
@@ -272,8 +245,7 @@ class ChecklistRepositoryTest : RepoTestBase() {
         val pregId = activePreg(pid)
         // POSTNATAL 清单：经 recordBirth 生成（复用 BirthRecordTest 路径太重，
         // 直接验证 setItemTask 对任意条目通用 + personId 校验）
-        val clId = checklists
-            .createFromTemplate(ChecklistKind.BIRTH_BAG, pregId).ok()
+        val clId = seedLegacyChecklist(pregId)
         val item = checklists.get(clId)!!.items.first()
         // 空标题失败
         assertErr(

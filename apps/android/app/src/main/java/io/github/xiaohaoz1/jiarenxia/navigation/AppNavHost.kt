@@ -109,7 +109,7 @@ object Routes {
     const val TASK_EDIT =
         "task/edit?taskId={taskId}&kind={kind}&personId={personId}&shared={shared}&pregnancyId={pregnancyId}&date={date}"
 
-    /** 清单页（待产包等，FAMILY_AFFAIRS 26）。 */
+    /** 清单页（出生后要办的事，FAMILY_AFFAIRS 26）。 */
     const val CHECKLIST = "checklist/{checklistId}"
     fun checklist(id: String) = "checklist/" + id
 

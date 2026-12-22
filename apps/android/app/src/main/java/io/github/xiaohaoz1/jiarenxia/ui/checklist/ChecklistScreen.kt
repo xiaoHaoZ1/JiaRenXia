@@ -84,7 +84,7 @@ private data class AddTarget(
     val personId: String?
 )
 
-/** 清单页（FAMILY_AFFAIRS 26）：待产包 / 出生后要办的事的查看与办理。 */
+/** 清单页（FAMILY_AFFAIRS 26）：出生后要办的事的查看与办理。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChecklistScreen(
@@ -264,7 +264,7 @@ fun ChecklistContent(
     }
 }
 
-/** 清单正文：出处说明、进度、分组卡片（待产包）或人物卡（出生后要办的事）。 */
+/** 清单正文：出处说明、进度、人物卡（出生后要办的事）。 */
 @Composable
 private fun ChecklistBody(
     st: ChecklistUiState,
@@ -281,7 +281,7 @@ private fun ChecklistBody(
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
     val kind = model.checklist.kind
-    val postnatal = kind == ChecklistKind.POSTNATAL
+    if (kind != ChecklistKind.POSTNATAL) return
 
     Box(Modifier.fillMaxSize().padding(padding)) {
     Column(
@@ -290,50 +290,26 @@ private fun ChecklistBody(
             .padding(horizontal = 16.dp)
     ) {
         // 出处说明
-        if (kind == ChecklistKind.BIRTH_BAG) {
-            Text(
-                "条目参考" + ChecklistTemplates.BIRTH_BAG_PUBLISHER +
-                    "发布的待产包清单，具体以分娩医院的要求为准。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            TextButton(onClick = {
-                try {
-                    context.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse(ChecklistTemplates.BIRTH_BAG_SOURCE_URL)
-                        )
+        Text(
+            "很多地方可以在「新生儿出生一件事」里一次办好出生医学证明、" +
+                "预防接种证、户口登记、社保卡和医保参保，具体以当地为准。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextButton(onClick = {
+            try {
+                context.startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(ChecklistTemplates.POSTNATAL_PLATFORM_URL)
                     )
-                } catch (e: ActivityNotFoundException) {
-                    scope.launch {
-                        snack.showSnackbar("没有可以打开链接的应用")
-                    }
+                )
+            } catch (e: ActivityNotFoundException) {
+                scope.launch {
+                    snack.showSnackbar("没有可以打开链接的应用")
                 }
-            }) { Text("查看出处") }
-        } else {
-            Text(
-                "很多地方可以在「新生儿出生一件事」里一次办好出生医学证明、" +
-                    "预防接种证、户口登记、社保卡和医保参保，具体以当地为准。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            TextButton(onClick = {
-                try {
-                    context.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse(ChecklistTemplates.POSTNATAL_PLATFORM_URL)
-                        )
-                    )
-                } catch (e: ActivityNotFoundException) {
-                    scope.launch {
-                        snack.showSnackbar("没有可以打开链接的应用")
-                    }
-                }
+            }
             }) { Text("打开国家政务服务平台") }
-        }
-        // 进度：待产包「已备 N / M / 都备齐了」，出生后「已办 N / M / 都办好了」
         val total = model.items.size
         val done = model.items.count { item ->
             item.taskId?.let { st.tasks[it]?.done } ?: item.checked
@@ -341,8 +317,8 @@ private fun ChecklistBody(
         Text(
             when {
                 total == 0 -> "还没有条目"
-                done == total -> if (postnatal) "都办好了" else "都备齐了"
-                else -> (if (postnatal) "已办 " else "已备 ") + done + " / " + total
+                done == total -> "都办好了"
+                else -> "已办 " + done + " / " + total
             },
             style = MaterialTheme.typography.titleMedium,
             color = if (total > 0 && done == total)
@@ -351,68 +327,31 @@ private fun ChecklistBody(
             modifier = Modifier.padding(vertical = 4.dp)
         )
 
-        if (postnatal) {
-            val cards = buildPostnatalCards(
-                model,
-                personName = { st.personNames[it] },
-                birthDate = { st.birthDates[it] }
-            )
-            cards.forEach { card ->
-                JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    SectionTitle(card.title)
-                    card.items.forEach { item ->
-                        ChecklistItemRow(
-                            item = item,
-                            task = item.taskId?.let { st.tasks[it] },
-                            today = st.today,
-                            onToggle = onToggle,
-                            onRename = onRename,
-                            onDelete = onDeleteItem,
-                            onOpenTask = onOpenTask,
-                            onSetTaskDate = onSetTaskDate
-                        )
-                    }
-                    TextButton(onClick = {
-                        onAddClick(
-                            AddTarget(card.groupName, card.title, card.personId)
-                        )
-                    }) { Text("添加") }
+        val cards = buildPostnatalCards(
+            model,
+            personName = { st.personNames[it] },
+            birthDate = { st.birthDates[it] }
+        )
+        cards.forEach { card ->
+            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                SectionTitle(card.title)
+                card.items.forEach { item ->
+                    ChecklistItemRow(
+                        item = item,
+                        task = item.taskId?.let { st.tasks[it] },
+                        today = st.today,
+                        onToggle = onToggle,
+                        onRename = onRename,
+                        onDelete = onDeleteItem,
+                        onOpenTask = onOpenTask,
+                        onSetTaskDate = onSetTaskDate
+                    )
                 }
-            }
-        } else {
-            // 组顺序：模板组序在前，未知组按出现顺序殿后
-            val templateGroups = ChecklistTemplates.groupsOf(kind)
-            val byGroup = model.items.groupBy { it.groupName }
-            val groups = templateGroups + byGroup.keys.filter { it !in templateGroups }
-            groups.forEach { group ->
-                val items = byGroup[group].orEmpty()
-                JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    SectionTitle(group)
-                    if (items.isEmpty()) {
-                        Text(
-                            "这一组还没有东西",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 8.dp)
-                        )
-                    } else {
-                        items.forEach { item ->
-                            ChecklistItemRow(
-                                item = item,
-                                task = item.taskId?.let { st.tasks[it] },
-                                today = st.today,
-                                onToggle = onToggle,
-                                onRename = onRename,
-                                onDelete = onDeleteItem,
-                                onOpenTask = onOpenTask,
-                                onSetTaskDate = onSetTaskDate
-                            )
-                        }
-                    }
-                    TextButton(onClick = {
-                        onAddClick(AddTarget(group, group, null))
-                    }) { Text("添加") }
-                }
+                TextButton(onClick = {
+                    onAddClick(
+                        AddTarget(card.groupName, card.title, card.personId)
+                    )
+                }) { Text("添加") }
             }
         }
         Spacer(Modifier.height(24.dp))
