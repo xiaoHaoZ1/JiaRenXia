@@ -166,7 +166,6 @@ class FamilyCalendarShotsTest {
         shot("cal_01_entry") {
             Column(Modifier.fillMaxSize()) {
                 AffairsHeader(
-                    subtitle = "未来 30 天有 1 个生日、1 件事",
                     onExport = {}, onNewTask = {}
                 )
                 AffairsViewSwitch(selected = "timeline", onSelect = {})
@@ -184,7 +183,13 @@ class FamilyCalendarShotsTest {
     @Test
     fun `02 标准家庭月历`() {
         val st = CalendarFixtures.state(selected = LocalDate.of(2026, 12, 12))
-        shot("cal_02_month", content = calendar(st))
+        shot("cal_02_month") {
+            Column(Modifier.fillMaxSize()) {
+                AffairsHeader(onExport = {}, onNewTask = {})
+                AffairsViewSwitch(selected = "calendar", onSelect = {})
+                Box(Modifier.weight(1f)) { calendar(st)() }
+            }
+        }
     }
 
     // 3. 有生日、事项、联系等多事件的日期

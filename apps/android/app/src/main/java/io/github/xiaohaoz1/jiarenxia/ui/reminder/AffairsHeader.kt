@@ -1,15 +1,12 @@
 package io.github.xiaohaoz1.jiarenxia.ui.reminder
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreVert
@@ -18,7 +15,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,13 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitleBlock
+import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.TopTextAction
 import io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 
 /**
- * 家事页顶部：页头（标题“家事” + 提醒副标题）+「提醒」与“更多”菜单行。
+ * 家事页顶部：标题与操作同排，更多菜单固定在最右侧。
  *
  * 2026-10-20 起人情/保障分段退出（A6），家事页只显示提醒内容：
  * 「提醒」按钮进提醒设置，“更多 → 导出表格”只导出家事提醒。
@@ -45,7 +41,6 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
  */
 @Composable
 internal fun AffairsHeader(
-    subtitle: String,
     onExport: () -> Unit,
     /** 铃铛：三类提醒的开关与时刻（2026-10-09 从「我的」搬来）。 */
     onReminderSettings: () -> Unit = {},
@@ -58,50 +53,27 @@ internal fun AffairsHeader(
     onNewTask: (() -> Unit)? = null,
     onRecordMessage: (() -> Unit)? = null
 ) {
-    if (LocalJrxStyle.current == JrxStyle.JIASHU) {
-        // 「家书」：右上提醒 + 新建 + 更多；标题 + 摘要 + 双线
-        PageHeader(
-            contentPadding = PaddingValues(
-                start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp)
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TopTextAction(
-                        Icons.Rounded.NotificationsNone, "提醒",
-                        onClick = onReminderSettings)
-                    TopTextAction(
-                        Icons.Rounded.Add, "新建",
-                        onClick = { onNewTask?.invoke() })
-                    AffairsOptions(onExport, onRecordMessage, onContactStats, onReview, careEnabled, onToggleCare)
+    val jiashu = LocalJrxStyle.current == JrxStyle.JIASHU
+    PageHeader(contentPadding = PaddingValues(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // 小屏或特大字号优先保留标题与触控面积，图标仍有无障碍名称。
+            val compact = maxWidth < (190 + 115 * LocalDensity.current.fontScale).dp
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PageTitle("家事", secondary = true)
+                Spacer(Modifier.weight(1f))
+                if (compact) {
+                    IconButton(onClick = onReminderSettings) {
+                        Icon(Icons.Rounded.NotificationsNone, "提醒")
+                    }
+                    if (jiashu && onNewTask != null) IconButton(onClick = onNewTask) {
+                        Icon(Icons.Rounded.Add, "新建")
+                    }
+                } else {
+                    TopTextAction(Icons.Rounded.NotificationsNone, "提醒", onReminderSettings)
+                    if (jiashu && onNewTask != null) TopTextAction(Icons.Rounded.Add, "新建", onNewTask)
                 }
-                PageTitleBlock(title = "家事", summary = subtitle)
+                AffairsOptions(onExport, onRecordMessage, onContactStats, onReview, careEnabled, onToggleCare)
             }
-        }
-    } else {
-        PageHeader {
-            Column {
-                io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle("家事")
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(end = 4.dp)
-        ) {
-            Spacer(Modifier.weight(1f))
-            TopTextAction(
-                Icons.Rounded.NotificationsNone, "提醒",
-                onClick = onReminderSettings)
-            AffairsOptions(onExport, onRecordMessage, onContactStats, onReview, careEnabled, onToggleCare)
         }
     }
 }

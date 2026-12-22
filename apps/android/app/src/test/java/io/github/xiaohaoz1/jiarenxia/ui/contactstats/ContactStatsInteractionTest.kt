@@ -139,7 +139,6 @@ class ContactStatsInteractionTest {
         composeRule.setContent {
             JiaRenXiaTheme(mode = ThemeMode.LIGHT) {
                 AffairsHeader(
-                    subtitle = "未来 30 天没有生日和事项",
                     onExport = {},
                     onContactStats = { opened = true }
                 )

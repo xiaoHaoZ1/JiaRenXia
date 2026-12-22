@@ -49,7 +49,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -84,7 +83,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -117,9 +116,6 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
-
-/** 标题只标出今天的日期，事项数量随各组显示。 */
-internal fun reminderSubtitle(date: LocalDate): String = monthDay(date) + "  " + weekdayLabel(date)
 
 /**
  * 家事页：按待办、今日关怀和未来安排分组，支持切换月历。
@@ -297,7 +293,6 @@ fun ReminderScreen(
         Column(Modifier.fillMaxSize().padding(padding)) {
             val jiashu = LocalJrxStyle.current == JrxStyle.JIASHU
             AffairsHeader(
-                subtitle = reminderSubtitle(LocalDate.now()),
                 onExport = { exportRangeOpen = true },
                 onReminderSettings = onReminderSettings,
                 onContactStats = onContactStats,
@@ -584,7 +579,7 @@ fun ReminderContent(
             st.contactDue.size + st.homeDue.size
         if (count > 0 || showCare) {
             item(key = "today-family") {
-                TodaySection("今天值得惦记", count, jiashu, showCare) {
+                TodaySection("今日提醒", count, jiashu, showCare) {
                     var index = 0
                     st.today.forEach { row ->
                         if (index++ > 0) HairLine()
@@ -618,7 +613,7 @@ fun ReminderContent(
                 }
             }
         }
-        if (showCare && care != null) {
+        if (showCare) {
             item(key = "care-" + care.id) {
                 io.github.xiaohaoz1.jiarenxia.ui.review.CareCard(
                     suggestion = care,
@@ -696,14 +691,14 @@ fun ReminderContent(
                                             UpcomingBirthdayLine(
                                                 entry.row, onOpenPerson)
                                         is TimelineItem.DateItem ->
-                                            DateLine(entry.row, onOpenPerson)
+                                            DateLine(entry.row, onOpenPerson, showIcon = false)
                                         is TimelineItem.Task ->
                                             TaskLine(entry.row, onOpenTask,
                                                 onMarkDone)
                                         is TimelineItem.Tomb ->
                                             TombLine(
                                                 entry.event, onOpenTombSettings,
-                                                onOpenPerson)
+                                                onOpenPerson, showIcon = false)
                                     }
                                 }
                             }
@@ -876,21 +871,12 @@ private fun DatedRow(date: LocalDate, showDate: Boolean, content: @Composable ()
                 Modifier.align(Alignment.TopCenter).width(1.dp).fillMaxHeight()
                     .background(MaterialTheme.colorScheme.outlineVariant)
             )
-            Box(
-                Modifier.align(Alignment.TopCenter).padding(top = 16.dp).size(5.dp)
-                    .clip(CircleShape).background(MaterialTheme.colorScheme.outline)
-            )
+
         }
         Box(Modifier.weight(1f)) { content() }
     }
 }
 
-/** 周几的中文名，如“周日”。 */
-private fun weekdayLabel(d: LocalDate): String =
-    "周" + arrayOf("一", "二", "三", "四", "五", "六", "日")[d.dayOfWeek.value - 1]
-
-/** “10月2日”。 */
-private fun monthDay(d: LocalDate): String = d.monthValue.toString() + "月" + d.dayOfMonth + "日"
 
 /**
  * 卡内统一行形态：左 22dp 图标 + 主文案 + 灰色副文案（· 分隔）+ 右侧尾部控件。
@@ -898,7 +884,7 @@ private fun monthDay(d: LocalDate): String = d.monthValue.toString() + "月" + d
  */
 @Composable
 private fun AffairLine(
-    icon: ImageVector,
+    icon: ImageVector?,
     iconTint: Color,
     title: String,
     subtitle: String,
@@ -911,8 +897,10 @@ private fun AffairLine(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(12.dp))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 title,
@@ -946,21 +934,11 @@ private fun TodayBirthdayLine(
         title = (if (row.person.isSelf) "你的生日" else (row.title?.ifBlank { null } ?: row.person.name) + "的生日") +
             // 阳历与农历生日落在同一天时说明
             if (row.merged) "（阳历和农历同一天）" else "",
-        // 今日日期已在页头显示。
         subtitle = listOfNotNull(row.person.name.takeIf { !row.person.isSelf && !row.title.isNullOrBlank() }, row.lunarText)
             .joinToString(" · "),
         onClick = { onOpenPerson(row.person.id) },
         trailing = {
-            if (onBless != null) {
-                IconButton(onClick = onBless) {
-                    Icon(Icons.Rounded.Sms, contentDescription = "发祝福")
-                }
-            }
-            if (number != null) {
-                IconButton(onClick = { onDial(number) }) {
-                    Icon(Icons.Rounded.Call, contentDescription = "拨打")
-                }
-            }
+            BirthdayActions(number, onDial, onBless)
         }
     )
 }
@@ -969,9 +947,9 @@ private fun TodayBirthdayLine(
 @Composable
 private fun UpcomingBirthdayLine(row: BirthdayRow, onOpenPerson: (String) -> Unit) {
     AffairLine(
-        icon = Icons.Rounded.Cake,
+        icon = null,
         iconTint = MaterialTheme.colorScheme.primary,
-        title = row.person.name,
+        title = row.person.name + "的生日",
         subtitle = listOfNotNull(
             row.title,
             if (row.merged) "阳历·农历同日" else row.lunarText,
@@ -1007,7 +985,7 @@ private fun TaskLine(
 ) {
     val done = row.task.done
     AffairLine(
-        icon = taskKindIcons.getValue(row.task.kind),
+        icon = if (row.daysUntil > 0) null else taskKindIcons.getValue(row.task.kind),
         iconTint = if (done) MaterialTheme.colorScheme.onSurfaceVariant
         else MaterialTheme.colorScheme.primary,
         title = row.task.title,
@@ -1090,10 +1068,10 @@ private fun HomeVisitLine(
 
 /** 纪念日/忌日行：心形（结婚纪念日）或素色花 + 名称 + 年数/农历。 */
 @Composable
-private fun DateLine(row: DateRow, onOpenPerson: (String) -> Unit) {
+private fun DateLine(row: DateRow, onOpenPerson: (String) -> Unit, showIcon: Boolean = true) {
     val isWedding = row.kind.isCoupleShared
     AffairLine(
-        icon = if (isWedding) Icons.Rounded.Favorite else Icons.Rounded.LocalFlorist,
+        icon = if (!showIcon) null else if (isWedding) Icons.Rounded.Favorite else Icons.Rounded.LocalFlorist,
         iconTint = if (isWedding) Color(0xFFD81B60)
         else MaterialTheme.colorScheme.onSurfaceVariant,
         title = row.label,
@@ -1110,12 +1088,13 @@ private fun DateLine(row: DateRow, onOpenPerson: (String) -> Unit) {
 private fun TombLine(
     event: io.github.xiaohaoz1.jiarenxia.domain.tomb.TombEvent,
     onOpenTombSettings: () -> Unit,
-    onOpenPerson: (String) -> Unit
+    onOpenPerson: (String) -> Unit,
+    showIcon: Boolean = true
 ) {
     val isMourning = event.day ==
         io.github.xiaohaoz1.jiarenxia.domain.tomb.TombDay.MOURNING
     AffairLine(
-        icon = Icons.Rounded.LocalFlorist,
+        icon = if (showIcon) Icons.Rounded.LocalFlorist else null,
         iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
         title = event.title,
         subtitle = io.github.xiaohaoz1.jiarenxia.domain.tomb.TombCalendar
@@ -1416,7 +1395,7 @@ private fun JiashuHomeVisitLine(
     }
 }
 
-/** 「家书」今日生日行：称呼 + 姓名和农历；尾部发祝福 + 拨号。 */
+/** 「家书」今日生日行：称呼 + 姓名和农历；尾部拨号 + 发祝福。 */
 @Composable
 private fun JiashuTodayBirthdayLine(
     row: BirthdayRow,
@@ -1432,24 +1411,21 @@ private fun JiashuTodayBirthdayLine(
             .joinToString(" · "),
         onClick = { onOpenPerson(row.person.id) }
     ) {
-        if (onBless != null) {
-            IconButton(onClick = onBless) {
-                Icon(
-                    Icons.Rounded.Sms,
-                    contentDescription = "发祝福",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+        BirthdayActions(number, onDial, onBless)
+    }
+}
+
+/** 与联系提醒保持一致，拨号在前，文字操作靠右。 */
+@Composable
+private fun BirthdayActions(number: String?, onDial: (String) -> Unit, onBless: (() -> Unit)?) {
+    if (number != null) {
+        IconButton(onClick = { onDial(number) }) {
+            Icon(Icons.Rounded.Call, "拨打", tint = MaterialTheme.colorScheme.primary)
         }
-        if (number != null) {
-            IconButton(onClick = { onDial(number) }) {
-                Icon(
-                    Icons.Rounded.Call,
-                    contentDescription = "拨打",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+    }
+    if (onBless != null) {
+        if (LocalJrxStyle.current == JrxStyle.JIASHU) JrxLink("发祝福", onClick = onBless)
+        else TextButton(onClick = onBless) { Text("发祝福") }
     }
 }
 

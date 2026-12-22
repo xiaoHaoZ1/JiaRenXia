@@ -1608,8 +1608,9 @@ class ScreenShotsTest {
         content = reminderSampleContent()
     ).also {
         assertTexts("今天", "王秀兰", "接下来（3）", "已逾期 2 天", "380 元")
-        // 今天生日行（他人+有号码）：发祝福与拨号两个图标
-        assertDescs("发祝福", "拨打", "标记已办")
+        // 今天生日行（他人+有号码）：拨号和发祝福操作
+        assertTexts("发祝福")
+        assertDescs("拨打", "标记已办")
     }
 
     /** 家事页整屏·经典（A6 后）：页头 + 铃铛/更多行 + 卡片时间线。 */
@@ -1621,8 +1622,7 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
-                onExport = {}
+                onExport = {}, onNewTask = {}
             )
             io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
@@ -1639,7 +1639,6 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
                 onExport = {},
                 onNewTask = {}
             )
@@ -1648,15 +1647,16 @@ class ScreenShotsTest {
         }
     }.also {
         assertTexts("家事", "今天", "逾期 2 天", "记一次", "该联系奶奶李桂英了",
-            "需要处理", "今天值得惦记", "接下来", "3 天后", "18 天后", "9 天后", "新建", "提醒")
+            "需要处理", "今日提醒", "接下来", "3 天后", "18 天后", "9 天后", "新建", "提醒")
         assertNoTexts("已逾期", "人情", "保障")
-        val sections = listOf("需要处理", "今天值得惦记", "接下来").map {
+        val sections = listOf("需要处理", "今日提醒", "接下来").map {
             composeRule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top
         }
         check(sections.zipWithNext().all { (first, second) -> first < second })
         check(composeRule.onAllNodes(androidx.compose.ui.test.hasContentDescription("标记已办"))
             .fetchSemanticsNodes().size == 2)
-        assertDescs("更多", "发祝福", "拨打")
+        assertTexts("发祝福")
+        assertDescs("更多", "拨打")
     }
 
     /** 家事页·深色。 */
@@ -1665,8 +1665,7 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
-                onExport = {}
+                onExport = {}, onNewTask = {}
             )
             io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
@@ -1679,8 +1678,7 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
-                onExport = {}
+                onExport = {}, onNewTask = {}
             )
             io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
@@ -1705,7 +1703,7 @@ class ScreenShotsTest {
             notifEnabled = true,
             onOpenPerson = {}, onDial = {}, onNotifSettings = {}
         )
-    }.also { assertTexts("今天值得惦记", "爸爸妈妈的结婚纪念日") }
+    }.also { assertTexts("今日提醒", "爸爸妈妈的结婚纪念日") }
 
     // ---------- T05：家事页头 / 三段菜单 / 导出范围 ----------
 
@@ -1734,8 +1732,7 @@ class ScreenShotsTest {
         setShotContent {
             Column {
                 io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                    subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
-                    onExport = {}
+                    onExport = {}, onNewTask = {}
                 )
             }
         }
@@ -1746,11 +1743,19 @@ class ScreenShotsTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h650dp-xxhdpi")
+    fun affairsCompactHeader() = shotLarge("affairs_compact", scale = 1.6f) {
+        io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(onExport = {}, onNewTask = {})
+    }.also {
+        assertTexts("家事")
+        assertDescs("提醒", "新建", "更多")
+    }
+
+    @Test
     fun affairsTop() = shot("affairs_top") {
         Column {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today),
-                onExport = {}
+                onExport = {}, onNewTask = {}
             )
         }
     }.also {
@@ -2032,7 +2037,7 @@ class ScreenShotsTest {
         val sample = reminderSampleContent()
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder.reminderSubtitle(Demo.today), onExport = {})
+                onExport = {}, onNewTask = {})
             io.github.xiaohaoz1.jiarenxia.ui.calendar.AffairsViewSwitch("timeline", {})
             Box(Modifier.weight(1f)) { sample() }
         }
@@ -2367,9 +2372,7 @@ class ScreenShotsTest {
         )
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder
-                    .reminderSubtitle(Demo.today),
-                onExport = {}
+                onExport = {}, onNewTask = {}
             )
             Box(Modifier.weight(1f)) {
                 ReminderContent(
@@ -2487,7 +2490,7 @@ class ScreenShotsTest {
         content = reminderHomeVisitContent()
     ).also {
         assertTexts("该回家看看爸爸妈妈了", "已 95 天没回家", "回家了",
-            "今天值得惦记（1）")
+            "今日提醒（1）")
     }
 
     /** 家事页“今天”有一条回家看看·家书。 */
@@ -2508,9 +2511,7 @@ class ScreenShotsTest {
         )
         Column(Modifier.fillMaxSize()) {
             io.github.xiaohaoz1.jiarenxia.ui.reminder.AffairsHeader(
-                subtitle = io.github.xiaohaoz1.jiarenxia.ui.reminder
-                    .reminderSubtitle(Demo.today),
-                onExport = {}
+                onExport = {}, onNewTask = {}
             )
             Box(Modifier.weight(1f)) {
                 ReminderContent(
