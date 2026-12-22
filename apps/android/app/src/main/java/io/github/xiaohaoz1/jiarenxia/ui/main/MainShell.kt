@@ -230,9 +230,7 @@ fun MainShell(
                     onOpenGraph = onOpenGraph,
                     onShareConnect = onShareConnect,
                     onManageFavorites = onManageFavorites,
-                    onOpenTask = { onOpenTaskEdit(it, null, null, null) },
                     onGuardian = { selectTab("guardian") },
-                    onOpenAffairs = { selectTab("reminder") }
                 )
             }
             composable("reminder") {

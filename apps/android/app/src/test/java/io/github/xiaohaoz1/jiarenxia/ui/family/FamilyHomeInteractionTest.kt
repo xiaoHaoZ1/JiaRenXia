@@ -46,10 +46,8 @@ class FamilyHomeInteractionTest {
         onOpenPerson: (String) -> Unit = {},
         onDial: (String) -> Unit = {},
         onShareConnect: () -> Unit = {},
-        onOpenTask: (String) -> Unit = {},
-        onOpenAffairs: () -> Unit = {},
-        onLogContact: (String, Long, io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod, String?) -> Unit = { _, _, _, _ -> },
-        onLogHomeVisit: (String) -> Unit = {},
+        guardIssue: String? = null,
+        onGuardian: () -> Unit = {},
         onManage: () -> Unit = {}
     ): MutableState<FamilyUiState> {
         val state = mutableStateOf(initial)
@@ -83,10 +81,8 @@ class FamilyHomeInteractionTest {
                             state.value = state.value.copy(coreShowAll = true)
                         },
                         onManageFavorites = onManage,
-                        onOpenTask = onOpenTask,
-                        onOpenAffairs = onOpenAffairs,
-                        onLogContact = onLogContact,
-                        onLogHomeVisit = onLogHomeVisit
+                        guardIssue = guardIssue,
+                        onGuardian = onGuardian,
                     )
                 }
             }
@@ -345,100 +341,31 @@ class FamilyHomeInteractionTest {
     }
 
     @Test
-    fun 近期关怀默认三条展开五条并触发各族动作() {
-        var openedPerson: String? = null
-        var dialed: String? = null
-        var openedTask: String? = null
-        var openedAffairs = 0
-        val st = FamilyHomeFixtures.state(
-            FamilyHomeFixtures.fivePersonOverview(),
-            careItems = FamilyHomeFixtures.careItems()
-        )
-        setFamily(
-            st,
-            onOpenPerson = { openedPerson = it },
-            onDial = { dialed = it },
-            onOpenTask = { openedTask = it },
-            onOpenAffairs = { openedAffairs++ }
-        )
-        waitIdle()
-        composeRule.onNodeWithText("近期关怀").assertIsDisplayed()
-        composeRule.onNodeWithText("今天是母亲的生日。").assertIsDisplayed()
-        composeRule.onNodeWithText("父亲 18 天没联系了。").assertIsDisplayed()
-        composeRule.onNodeWithText("你今天 12:30 的药。").assertIsDisplayed()
-        assertTrue(composeRule.onAllNodesWithText("养老金资格认证", substring = true)
-            .fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithText("结婚 4 周年", substring = true)
-            .fetchSemanticsNodes().isEmpty())
+    fun 守护异常在没有家人时依然可以打开() {
+        var clicked = false
+        setFamily(FamilyHomeFixtures.state(FamilyHomeFixtures.emptyOverview()),
+            guardIssue = "通知权限已关闭", onGuardian = { clicked = true })
+        composeRule.onNodeWithText("本机守护需要检查", substring = true).performClick()
+        assertTrue(clicked)
+        composeRule.onAllNodesWithText("近期关怀").assertCountEquals(0)
+    }
 
-        composeRule.onNodeWithText("打个电话").performClick()
+    @Test
+    fun 生日和联系提示跟随家人并保留拨号与详情入口() {
+        var opened = ""
+        var dialed = ""
+        setFamily(FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            favoriteIds = listOf("p2"),
+            contactOverdue = mapOf("p1" to 32, "p2" to 21)
+        ), onOpenPerson = { opened = it }, onDial = { dialed = it })
+        listOf("近期关怀", "全部家事", "21 天未联系").forEach {
+            composeRule.onAllNodesWithText(it).assertCountEquals(0)
+        }
+        composeRule.onNodeWithText("今天生日").assertIsDisplayed().performClick()
+        assertEquals("p2", opened)
+        composeRule.onNodeWithText("32 天未联系").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("打给周秀兰").performClick()
         assertEquals("13912345678", dialed)
-        composeRule.onNodeWithText("查看").performClick()
-        assertEquals("me", openedPerson)
-        composeRule.onNodeWithText("全部家事 ›").performClick()
-        assertEquals(1, openedAffairs)
-
-        composeRule.onNodeWithText("展开另外 2 项").performClick()
-        waitIdle()
-        composeRule.onNodeWithText("养老金资格认证，逾期 2 天。").assertIsDisplayed()
-        composeRule.onNodeWithText("结婚 4 周年，还有 6 天。").assertIsDisplayed()
-        composeRule.onNodeWithText("收起").assertIsDisplayed()
-        composeRule.onNodeWithText("去办").performClick()
-        assertEquals("t1", openedTask)
-    }
-
-    @Test
-    fun 近日关怀为空时整块隐藏不占位() {
-        setFamily(FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview()))
-        waitIdle()
-        assertTrue(composeRule.onAllNodesWithText("近期关怀").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithText("全部家事", substring = true)
-            .fetchSemanticsNodes().isEmpty())
-        composeRule.onNodeWithText("家庭关系图").assertIsDisplayed()
-        composeRule.onNodeWithText("至亲").assertIsDisplayed()
-    }
-
-    @Test
-    fun 记一次联系打开统一面板并在保存时回调() {
-        var loggedPerson: String? = null
-        val contact = FamilyHomeFixtures.careItems().first { it.actionType == io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType.LOG_CONTACT }
-        val st = FamilyHomeFixtures.state(
-            FamilyHomeFixtures.fivePersonOverview(),
-            careItems = listOf(contact)
-        )
-        setFamily(st, onLogContact = { pid, _, _, _ -> loggedPerson = pid })
-        waitIdle()
-        composeRule.onNodeWithText("记一次").performClick()
-        waitIdle()
-        composeRule.onNodeWithText("记一次联系").assertIsDisplayed()
-        composeRule.onNodeWithText("保存").performClick()
-        waitIdle()
-        assertEquals("p1", loggedPerson)
-    }
-
-    @Test
-    fun 回家看看条目动作直接回调计划id() {
-        var loggedHome: String? = null
-        val home = io.github.xiaohaoz1.jiarenxia.domain.HomeCareItem(
-            id = "home:h1",
-            kind = io.github.xiaohaoz1.jiarenxia.domain.HomeCareKind.HOME_VISIT,
-            priority = 6,
-            personId = "p2",
-            personLabel = "母亲",
-            title = "该回家看看母亲了。",
-            subtitle = "上次回去 9月1日",
-            actionLabel = "记一次",
-            actionType = io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType.LOG_HOME_VISIT,
-            actionTarget = "h1",
-            rowType = io.github.xiaohaoz1.jiarenxia.domain.HomeCareActionType.NONE
-        )
-        val st = FamilyHomeFixtures.state(
-            FamilyHomeFixtures.fivePersonOverview(),
-            careItems = listOf(home)
-        )
-        setFamily(st, onLogHomeVisit = { loggedHome = it })
-        waitIdle()
-        composeRule.onNodeWithText("记一次").performClick()
-        assertEquals("h1", loggedHome)
     }
 }
