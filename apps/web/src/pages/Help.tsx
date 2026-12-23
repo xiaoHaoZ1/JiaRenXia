@@ -19,7 +19,7 @@ const T = {
   zh: {
     h1: "帮助",
     intro: "给家里老人看的图文教程：每一屏都配了 App 里的样子，跟着点就行。还有搞不懂的地方，加 QQ 群问作者。",
-    shot1Alt: "家庭页截图：顶部是“杨家”和“查找”“添加”按钮，下面是今天要惦记的事、家庭关系图入口，以及按“至亲”“兄弟姐妹”分组的家人名单，名字旁标着称谓",
+    shot1Alt: "家庭页截图：顶部是“杨家”和“查找”“添加”按钮，下面是家庭关系图、共享与连接入口，以及按“至亲”“兄弟姐妹”分组的家人名单，名字旁标着称谓",
     sec1H: "一打开：家人都在这里",
     sec1P: "App 底下三个标签：家庭、家事、我的。打开就是「家庭」，家里人都在这一屏，名字旁边的小框写着 TA 和你的关系。",
     sec1Steps: [
@@ -78,7 +78,7 @@ const T = {
   en: {
     h1: "Help",
     intro: "An illustrated tutorial for family elders: every screen shows the real app — just follow along. Still stuck? Ask the author in the QQ group.",
-    shot1Alt: "Family tab screenshot: the family name with Search and Add buttons on top, then today's reminder, the family graph entry, and family members grouped as close family and siblings, each with a kinship title next to the name",
+    shot1Alt: "Family tab screenshot: the family name with Search and Add buttons on top, then the family graph and sharing shortcuts, and family members grouped as close family and siblings, each with a kinship title next to the name",
     sec1H: "On opening: the whole family is here",
     sec1P: "Three tabs at the bottom: Family, Matters, Me. It opens on \"Family\" — everyone lives on this screen, with a small tag next to each name showing how they're related to you.",
     sec1Steps: [
