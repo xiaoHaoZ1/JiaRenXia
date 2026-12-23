@@ -16,21 +16,21 @@ export const SITE = {
   qqGroupUrl: "https://qm.qq.com/q/Z94pErlPmo",
   qqGroupQr: "/qq-group.jpg",
   /** 当前可下载的 Android 版本；留空表示尚未发布。 */
-  apkVersion: "2.9.0",
+  apkVersion: "2.9.1",
   /** 与安装包一致的 versionCode；App 端「联网检查更新」按它判断新旧。 */
-  apkVersionCode: 71,
+  apkVersionCode: 72,
   /** 本版更新说明（App 更新弹窗与下载页都可能展示；发布时与安装包同步更新）。 */
-  apkNotes: "家书换上暖白和松绿色。点家庭页的相机可自定义封面，长按家人即可置顶。家庭页按人显示生日和联系提示，家事页分开展示待办、今日提醒和后续安排。新版也更新了人物详情、我的和底部导航，保留经典主题。封面只保存在本机，不随备份或共享导出。",
+  apkNotes: "恢复 2.8.0 的家庭首页、家事、人物详情、我的和底部导航。直接覆盖升级即可，无需卸载。",
   /** APK 文件大小与 SHA-256（供下载页核对；发布时与安装包同步更新）。 */
-  apkSizeBytes: 4533151,
-  apkSha256: "211a5c34a8911b8e3449ef0e469810bf8dcdd7c70c5836bc0a6426d11713fbed",
+  apkSizeBytes: 4345635,
+  apkSha256: "0241a77dcb5caf0a541d8708820da8c2e5195be99fc0a83816374b580de2eba1",
   /** APK 下载地址：下载服务 dl.jiarenxia.com（Worker jrx-dl + R2 jrx-download），
    * 按版本命名；按 ?src=（web/update/legacy/direct）分日期计数到 D1。 */
-  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.9.0.apk`,
+  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.9.1.apk`,
   /** 备用下载：同一个正式包上传到公开仓库 GitHub Release（tag v<版本>，文件名同 R2），
    * 国内部分线路比 dl 快。留空则下载页不显示备用链接；须与 apkVersion 一致，
    * 不一致时 prerender 直接让构建失败。 */
-  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.9.0/jiarenxia-2.9.0.apk",
+  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.9.1/jiarenxia-2.9.1.apk",
 };
 
 /** 家人侠测试版：debug 构建（applicationId com.jiarenxia.app.debug、debug 签名，

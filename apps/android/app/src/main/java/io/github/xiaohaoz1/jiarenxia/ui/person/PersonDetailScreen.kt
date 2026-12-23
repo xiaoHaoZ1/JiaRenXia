@@ -594,7 +594,10 @@ fun PersonDetailContent(
                 .navigationBarsPadding()
         ) {
             var customDialog by remember { mutableStateOf(false) }
-            DetailHeader {
+            // 渐变页头：透明顶栏盖在上面
+            PageHeader(
+                contentPadding = PaddingValues(top = 64.dp, bottom = 20.dp)
+            ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1851,14 +1854,4 @@ private fun AddDateRow(label: String, onClick: () -> Unit) {
             )
         }
     }
-}
-
-@Composable
-private fun DetailHeader(content: @Composable () -> Unit) {
-    val padding = PaddingValues(top = 64.dp, bottom = 20.dp)
-    if (io.github.xiaohaoz1.jiarenxia.ui.theme.isJiashuTheme) {
-        io.github.xiaohaoz1.jiarenxia.ui.designsystem.FamilyCover(false) {
-            Box(Modifier.padding(padding)) { content() }
-        }
-    } else PageHeader(contentPadding = padding, content = content)
 }

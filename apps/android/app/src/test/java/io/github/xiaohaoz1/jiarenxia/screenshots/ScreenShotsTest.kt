@@ -272,9 +272,10 @@ class ScreenShotsTest {
         // 右上文字入口（与家书一致的信息架构）：查找、添加均可点击
         composeRule.onNodeWithText("查找").assertHasClickAction()
         composeRule.onNodeWithText("添加").assertHasClickAction()
-        // 经典名单改为单列，头像后的姓名左缘应保持对齐。
+        // 核心家人两列各自左对齐：同列每格内容的左缘一致（居中排列时参差不齐）
         listOf(
-            listOf("杨建国", "李桂英", "李雪", "杨小雨", "李国强", "王秀兰", "陈美华")
+            listOf("杨建国", "李桂英", "李雪", "杨小雨", "李国强"),
+            listOf("王秀兰", "陈美华")
         ).forEach { column ->
             column.map { composeRule.onNodeWithText(it).getBoundsInRoot().left.value }
                 .zipWithNext { a, b ->
@@ -285,7 +286,7 @@ class ScreenShotsTest {
         }
     }
 
-    /** 「家书」家庭页：「杨家」标题+家字印、生日提示、至亲行式名单。 */
+    /** 「家书」家庭页：「杨家」标题+家字印、近期关怀、至亲行式名单。 */
     @Test
     @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
     fun familyJiashu() = shot("family_home_js") {
@@ -293,17 +294,16 @@ class ScreenShotsTest {
             Demo.familyState().copy(
                 contactOverdue = mapOf("fil" to 23),
                 generationCount = 4,
+                careItems = Demo.careItems()
             ),
             Demo.lunar, {}, {}, {}, {}, {}
         )
     }.also {
-        assertTexts("杨家", "共 18 位家人 · 健在 17 位 · 4代同堂", "今天生日", "至亲",
+        assertTexts("杨家", "共 18 位家人 · 健在 17 位 · 4代同堂", "近期关怀",
+            "今天是母亲的生日", "打个电话", "18 天没联系了", "全部家事", "至亲",
             "家庭关系图", "共享与连接", "故去的家人", "管理常用家人")
-        composeRule.onNodeWithContentDescription("查找").assertHasClickAction()
-        composeRule.onNodeWithContentDescription("添加").assertHasClickAction()
-        composeRule.onNodeWithContentDescription("更换家庭封面").performClick()
-        assertTexts("家庭封面", "选择照片", "恢复默认")
-        composeRule.onNodeWithText("恢复默认").performClick()
+        composeRule.onNodeWithText("查找").assertHasClickAction()
+        composeRule.onNodeWithText("添加").assertHasClickAction()
         // 家书页不再有经典版文案与旧「今日惦记」区块
         assertNoTexts("核心家人", "查找家人", "今日惦记")
     }
@@ -312,12 +312,11 @@ class ScreenShotsTest {
     @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
     fun familyBirthdayToday() = shot("family_birthday_today") {
         FamilyContent(
-            Demo.familyState(),
+            Demo.familyState().copy(careItems = Demo.careItems()),
             Demo.lunar, {}, {}, {}, {}, {}
         )
     }.also {
-        assertTexts("今天生日")
-        assertNoTexts("近期关怀", "全部家事")
+        assertTexts("近期关怀", "今天是母亲的生日", "打个电话")
     }
 
     @Test

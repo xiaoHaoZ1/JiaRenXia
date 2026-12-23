@@ -23,7 +23,7 @@ test("语言切换器在两种语言间往返", async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
   await navEn.locator("a.nav-lang").click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: /把牵挂/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /记得联系家人/, level: 1 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 

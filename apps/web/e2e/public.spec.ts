@@ -8,7 +8,7 @@ import { ROOT, shot } from "./helpers";
 
 test("公共页面与导航", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /把牵挂/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /记得联系家人/, level: 1 })).toBeVisible();
   await shot(page, testInfo, "home");
   await page.getByRole("link", { name: "看看怎么转发" }).click();
   await expect(page).toHaveURL(/\/help#share-task$/);
@@ -193,8 +193,8 @@ test("系统深色模式下官网仍为浅色", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // 默认「家书」主题，暖白底
-  expect(bg).toBe("rgb(250, 247, 240)");
+  // 默认「家书」主题，纸色底
+  expect(bg).toBe("rgb(243, 237, 226)");
 });
 
 test("页脚有源代码链接", async ({ page }) => {

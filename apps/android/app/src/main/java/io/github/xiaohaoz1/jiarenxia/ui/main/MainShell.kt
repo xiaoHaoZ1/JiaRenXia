@@ -1,5 +1,6 @@
 package io.github.xiaohaoz1.jiarenxia.ui.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.Home
@@ -38,6 +40,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +56,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.family.FamilyScreen
 import io.github.xiaohaoz1.jiarenxia.ui.mine.MineScreen
 import io.github.xiaohaoz1.jiarenxia.ui.reminder.ReminderScreen
 import io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle
+import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxColors
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 
 /**
@@ -61,7 +66,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 private data class MainTab(
     val route: String,
     val label: String,
-    /** 两套底栏共用的图标。 */
+    /** 经典底栏图标；「家书」底栏纯文字不用图标。 */
     val icon: ImageVector
 )
 
@@ -73,7 +78,7 @@ private fun tabs(showGuardian: Boolean) = listOfNotNull(
 )
 
 /**
- * 底部导航栏：按主题风格分流——「家书」图标和松绿色选中态，经典 Material 图标栏。
+ * 底部导航栏：按主题风格分流——「家书」纯文字 + 朱砂点，经典 Material 图标栏。
  * 抽出供截图测试直接渲染。
  */
 @Composable
@@ -101,12 +106,14 @@ private fun ClassicBottomBar(currentRoute: String?, showGuardian: Boolean = fals
 }
 
 /**
- * 「家书」底栏等宽排列，选中项使用主题主色和粗体文字。
+ * 「家书」底栏（2.22）：三项等宽，只有文字，不用图标与 Material 指示器；
+ * 选中项墨色粗体、下方一个朱砂圆点，未选中 outline 色；顶部一条发丝线。
  * 自己处理系统导航栏留白。
  */
 @Composable
 private fun JiashuBottomBar(currentRoute: String?, showGuardian: Boolean = false, onSelect: (String) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+    val jrx = LocalJrxColors.current
+    Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().selectableGroup()) {
@@ -124,12 +131,19 @@ private fun JiashuBottomBar(currentRoute: String?, showGuardian: Boolean = false
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        val color = if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(23.dp))
-                        Spacer(Modifier.height(4.dp))
-                        Text(tab.label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold
-                            else FontWeight.Normal, color = color)
+                        Text(
+                            tab.label,
+                            fontSize = 16.sp,
+                            letterSpacing = 2.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selected) MaterialTheme.colorScheme.onBackground
+                            else MaterialTheme.colorScheme.outline
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Box(
+                            Modifier.size(5.dp).clip(CircleShape)
+                                .background(if (selected) jrx.seal else Color.Transparent)
+                        )
                     }
                 }
             }
@@ -216,7 +230,9 @@ fun MainShell(
                     onOpenGraph = onOpenGraph,
                     onShareConnect = onShareConnect,
                     onManageFavorites = onManageFavorites,
+                    onOpenTask = { onOpenTaskEdit(it, null, null, null) },
                     onGuardian = { selectTab("guardian") },
+                    onOpenAffairs = { selectTab("reminder") }
                 )
             }
             composable("reminder") {

@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -64,7 +65,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.backup.backupFileName
 import io.github.xiaohaoz1.jiarenxia.ui.backup.lastBackupSubtitle
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle
+import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitleBlock
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PersonAvatar
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.SealMark
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.jrxActionShape
@@ -227,13 +228,12 @@ fun MineContent(
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (jiashu) {
-                PageHeader { PageTitle("我的") }
+                PageHeader { PageTitleBlock("我的") }
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    val colors = MaterialTheme.colorScheme
+                    // 我是谁：56dp 方角头像 + 姓名行（发丝线分隔）
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
-                            .background(colors.primaryContainer, MaterialTheme.shapes.large)
                             .then(
                                 if (self != null)
                                     Modifier.clickable(role = Role.Button) {
@@ -241,10 +241,13 @@ fun MineContent(
                                     }
                                 else Modifier
                             )
-                            .padding(16.dp)
+                            .padding(vertical = 16.dp)
                     ) {
                         PersonAvatar(
-                            self?.avatarPath, self?.name ?: "我", 64.dp, shape = CircleShape
+                            self?.avatarPath, self?.name ?: "我", 56.dp,
+                            ring = io.github.xiaohaoz1.jiarenxia.ui.theme
+                                .LocalJrxColors.current.seal,
+                            shape = RoundedCornerShape(4.dp)
                         )
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
@@ -265,9 +268,10 @@ fun MineContent(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth()
-                        .background(colors.surfaceContainerLowest, MaterialTheme.shapes.large).padding(16.dp)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    // 备份块：主按钮只有一种——墨青实心小方角
+                    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                         Text("备份", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -290,65 +294,64 @@ fun MineContent(
                             )
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth()
-                        .background(colors.surfaceContainerLowest, MaterialTheme.shapes.large)
-                        .padding(horizontal = 16.dp)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    // 五个入口：发丝线行，无卡片
+                    SettingsNavRow(
+                        icon = Icons.Rounded.SystemUpdate,
+                        title = "检查更新",
+                        subtitle = updateSubtitle,
+                        badge = if (updateBadge) "新版" else null,
+                        arrow = false,
+                        onClick = onCheckUpdate
+                    )
+                    RowDivider()
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Storage,
+                        title = "数据管理",
+                        subtitle = "备份、恢复与清空",
+                        onClick = onDataManage
+                    )
+                    RowDivider()
+                    SettingsNavRow(
+                        icon = Icons.Rounded.TextFields,
+                        title = "外观与字号",
+                        subtitle = appearanceSummary(themeMode, themeStyle, fontScaleFactor),
+                        onClick = onAppearance
+                    )
+                    RowDivider()
+                    SettingsNavRow(
+                        icon = Icons.Rounded.Security,
+                        title = "本机守护",
+                        subtitle = "紧急联系人、响铃确认与求助",
+                        onClick = onOpenGuardian
+                    )
+                    RowDivider()
+                    SettingsNavRow(
+                        icon = Icons.Rounded.GridView,
+                        title = "功能介绍与管理",
+                        subtitle = "认识各项功能",
+                        onClick = onModules
+                    )
+                    RowDivider()
+                    SettingsNavRow(
+                        icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                        title = "帮助与关于",
+                        subtitle = "隐私说明 · 新手引导 · 问题反馈",
+                        onClick = onAbout
+                    )
+                    // 演示版：四个二级入口之后加「重置演示数据」（与入口同行组件）
+                    if (demoName != null) {
+                        RowDivider()
                         SettingsNavRow(
-                            icon = Icons.Rounded.SystemUpdate,
-                            title = "检查更新",
-                            subtitle = updateSubtitle,
-                            badge = if (updateBadge) "新版" else null,
+                            icon = Icons.Rounded.RestartAlt,
+                            title = "重置演示数据",
+                            subtitle = "恢复成刚装好时的${demoName}家；重拍前两部手机都点一下",
                             arrow = false,
-                            onClick = onCheckUpdate
+                            onClick = onDemoResetRequest
                         )
-                        RowDivider()
-                        SettingsNavRow(
-                            icon = Icons.Rounded.Storage,
-                            title = "数据管理",
-                            subtitle = "备份、恢复与清空",
-                            onClick = onDataManage
-                        )
-                        RowDivider()
-                        SettingsNavRow(
-                            icon = Icons.Rounded.TextFields,
-                            title = "外观与字号",
-                            subtitle = appearanceSummary(themeMode, themeStyle, fontScaleFactor),
-                            onClick = onAppearance
-                        )
-                        RowDivider()
-                        SettingsNavRow(
-                            icon = Icons.Rounded.Security,
-                            title = "本机守护",
-                            subtitle = "紧急联系人、响铃确认与求助",
-                            onClick = onOpenGuardian
-                        )
-                        RowDivider()
-                        SettingsNavRow(
-                            icon = Icons.Rounded.GridView,
-                            title = "功能介绍与管理",
-                            subtitle = "认识各项功能",
-                            onClick = onModules
-                        )
-                        RowDivider()
-                        SettingsNavRow(
-                            icon = Icons.AutoMirrored.Rounded.HelpOutline,
-                            title = "帮助与关于",
-                            subtitle = "隐私说明 · 新手引导 · 问题反馈",
-                            onClick = onAbout
-                        )
-                        // 演示版：四个二级入口之后加「重置演示数据」（与入口同行组件）
-                        if (demoName != null) {
-                            RowDivider()
-                            SettingsNavRow(
-                                icon = Icons.Rounded.RestartAlt,
-                                title = "重置演示数据",
-                                subtitle = "恢复成刚装好时的${demoName}家；重拍前两部手机都点一下",
-                                arrow = false,
-                                onClick = onDemoResetRequest
-                            )
-                        }
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     // 落款：朱砂「侠」印 + 隐私声明
                     Row(

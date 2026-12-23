@@ -1,27 +1,30 @@
-/* 家书主题采用暖白、松绿和杏色。经典主题仍沿用 styles.css。 */
+/* 「家书」主题：默认启用；页头主题切换器选「经典」时给 <html> 加
+   data-theme="classic"，本文件全部规则随之失效，回到 styles.css 的经典版。
+   与 App 2.3.0 家书同源：纸色底、墨色字、朱砂管喜事与印章、墨青管可点的操作；
+   信纸横线、卡片顶部双线、称谓细框、方形小圆角。 */
 
 html:not([data-theme="classic"]) {
 
   /* ---------- 令牌（覆盖 styles.css 的 :root） ---------- */
-  --primary: #146555;          /* 墨青：可点操作 */
-  --on-primary: #FAF7F0;
+  --primary: #0C4247;          /* 墨青：可点操作 */
+  --on-primary: #F3EDE2;
   --primary-bg: #E3EBE8;
-  --on-primary-bg: #146555;
+  --on-primary-bg: #0C4247;
   --secondary: #776F63;
   --secondary-bg: #EFE7D6;
   --on-secondary-bg: #3A3226;
   --tertiary: #57755B;
   --tertiary-bg: #EAF0E9;
-  --bg: #FAF7F0;               /* 纸色（与 App 一致） */
-  --card: #FFFFFF;             /* 信纸亮面 */
+  --bg: #F3EDE2;               /* 纸色（与 App 一致） */
+  --card: #FBF7EE;             /* 信纸亮面 */
   --card-alt: #F1E9DA;
   --surface: #EDE4D2;
   --surface-high: #E6DCC6;
-  --text: #24372F;             /* 墨色 */
+  --text: #1F2A29;             /* 墨色 */
   --text-2: #776F63;
   --border: #D9CFBE;           /* 发丝线 */
   --outline: #857B6E;
-  --radius: 18px;
+  --radius: 4px;
   --warm: #EAE0CB;
   --warm-bg: #F4EDDD;
   /* 家书专用 */
@@ -32,9 +35,13 @@ html:not([data-theme="classic"]) {
   --huang: #A87B12;            /* 藤黄：纪念日 */
 }
 
-/* ---------- 页面底：暖白底色 ---------- */
+/* ---------- 页面底：纸色 + 淡淡的信纸横线 ---------- */
 html:not([data-theme="classic"]) body {
-  background: var(--bg);
+  background:
+    repeating-linear-gradient(to bottom,
+      transparent 0 34px,
+      color-mix(in srgb, var(--border) 50%, transparent) 34px 35px),
+    var(--bg);
 }
 
 /* ---------- 标题字距：家书标题靠字号、粗细与字距 ---------- */
@@ -42,7 +49,7 @@ html:not([data-theme="classic"]) h1,
 html:not([data-theme="classic"]) h2 { letter-spacing: 0.06em; }
 html:not([data-theme="classic"]) h3 { letter-spacing: 0.03em; }
 
-/* ---------- 按钮与小件：柔和圆角 ---------- */
+/* ---------- 按钮与小件：统一 4px 方角 ---------- */
 html:not([data-theme="classic"]) :is(
   .btn, .btn-lg, .btn-big, .nav a, .nav-btn, .menu-btn,
   input, select, textarea,
@@ -54,7 +61,7 @@ html:not([data-theme="classic"]) :is(
   .family-demo-node, .family-demo-detail, .family-demo-cta,
   .kin-stage, .kin-chip, .float-card, .ext-qr img, .ext-ico, .ext-appicon,
   .admin-nav a, .theme-switch
-) { border-radius: 14px; }
+) { border-radius: 4px; }
 
 html:not([data-theme="classic"]) .btn { font-weight: 600; letter-spacing: 1px; }
 html:not([data-theme="classic"]) .btn-primary.btn-lg { box-shadow: none; }

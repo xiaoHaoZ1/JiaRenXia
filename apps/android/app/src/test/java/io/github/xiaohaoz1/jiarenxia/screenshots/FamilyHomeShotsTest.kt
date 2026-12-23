@@ -379,30 +379,149 @@ class FamilyHomeShotsTest {
         }
     }
 
-    private fun directoryState() = FamilyHomeFixtures.state(
-        FamilyHomeFixtures.fivePersonOverview(),
-        favoriteIds = listOf("p2", "p1"),
-        contactOverdue = mapOf("p1" to 32, "p2" to 21)
-    )
+    // ---------- 10.5 近期关怀（样式 / 展开 / 深色 / 大字号 / 空 / 大家庭） ----------
 
     @Test
-    fun memberHintsJiashu() = shotFamily("directory_jiashu", directoryState()) {
-        assertTexts("今天生日", "32 天未联系", "常用家人", "至亲")
-        assertNoTexts("近期关怀", "全部家事", "21 天未联系")
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareJiashu() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_jiashu", st) {
+            assertTexts(
+                "近期关怀", "全部家事", "今天是母亲的生日",
+                "18 天没联系了", "12:30", "展开另外 2 项",
+                "家庭关系图", "共享与连接", "至亲"
+            )
+            assertNoTexts("今日惦记", "养老金资格认证", "结婚 4 周年")
+            // 顶部双入口各出现一次，底部不再有重复入口
+            check(
+                composeRule.onAllNodes(hasText("共享与连接"))
+                    .fetchSemanticsNodes().size == 1
+            ) { "共享与连接应只在顶部出现一次" }
+        }
     }
 
     @Test
-    fun memberHintsClassic() = shotFamily("directory_classic", directoryState(), style = JrxStyle.CLASSIC) {
-        assertTexts("今天生日", "32 天未联系", "常用家人", "至亲")
-        assertNoTexts("近期关怀", "全部家事", "21 天未联系")
+    @Config(qualifiers = "w412dp-h2800dp-xxhdpi")
+    fun familyHomeCareExpanded() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        capture(
+            name = "family_home_care_expanded",
+            beforeCapture = {
+                composeRule.onNodeWithText("展开另外 2 项").performClick()
+                composeRule.waitForIdle()
+            }
+        ) {
+            FamilyContent(
+                st = st,
+                lunar = FamilyHomeFixtures.lunar,
+                onOpenPerson = {}, onAddFamily = {}, onSearch = {},
+                onOpenGraph = {}, onDial = {}
+            )
+        }
+        assertTexts("收起", "养老金资格认证", "结婚 4 周年，还有 6 天")
     }
 
     @Test
-    fun memberHintsDark() = shotFamily("directory_dark", directoryState(), dark = true)
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareClassic() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_classic", st, style = JrxStyle.CLASSIC) {
+            assertTexts(
+                "近期关怀", "全部家事", "今天是母亲的生日",
+                "家庭关系图", "共享与连接", "至亲"
+            )
+        }
+    }
 
     @Test
-    @Config(qualifiers = "w320dp-h1500dp-xxhdpi")
-    fun memberHintsNarrow() = shotFamily("directory_narrow", directoryState(), appFontScale = 1.6f)
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareDark() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_jiashu_dark", st, dark = true) {
+            assertTexts("近期关怀", "全部家事", "今天是母亲的生日", "展开另外 2 项")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2600dp-xxhdpi")
+    fun familyHomeCareClassicDark() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily(
+            "family_home_care_classic_dark", st,
+            dark = true, style = JrxStyle.CLASSIC
+        ) {
+            assertTexts("近期关怀", "全部家事", "今天是母亲的生日")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h3600dp-xxhdpi")
+    fun familyHomeCareLargeFont() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.fivePersonOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily(
+            "family_home_care_large",
+            st,
+            systemFontScale = 1.6f,
+            appFontScale = 1.3f
+        ) {
+            assertTexts("近期关怀", "全部家事", "家庭关系图", "至亲")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
+    fun familyHomeCareEmpty() {
+        val st = FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview())
+        shotFamily("family_home_care_empty", st) {
+            assertTexts("家庭关系图", "共享与连接", "至亲")
+            assertNoTexts("近期关怀", "全部家事")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2600dp-xxhdpi")
+    fun familyHomeCareLargeFamily() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.large55Overview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_large_family", st) {
+            assertTexts(
+                "共 55 位家人", "近期关怀", "今天是母亲的生日",
+                "全部家事", "查看全部至亲（", "故去的家人"
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h2000dp-xxhdpi")
+    fun familyHomeCareLongNames() {
+        val st = FamilyHomeFixtures.state(
+            FamilyHomeFixtures.longNamesOverview(),
+            careItems = FamilyHomeFixtures.careItems()
+        )
+        shotFamily("family_home_care_long_names", st) {
+            assertTexts("欧阳家", "近期关怀", "今天是母亲的生日", "至亲")
+        }
+    }
 
     // ---------- 11. 160% 大字号与组合大字号 ----------
 

@@ -704,16 +704,6 @@
 - 刷新：`FamilyViewModel` 共用 `coreDataFlow`（单订阅关系图/默认号码/联系计划与记录），避免重复查询和称谓重复推导；`today` 与当前分钟来自注入的 `ContactStatsClock`（跨天/改时间时区/回前台信号触发重算）。联系「记一次」复用 `ContactLogEditorDialog`，`logContact`；回家「记一次」走 `HomeVisitRepository.logHomeVisit`；事项动作进现有事项编辑页；保存后由 Room 流自动刷新条目。
 - 导航：`MainShell` 向家庭页传 `onOpenTask` 与 `onOpenAffairs`（切换到家事 Tab）；底部仍三栏。
 - 不做：守护模块接入与守护 Tab、跨 App 桥接、数据库 schema 变更、权限/联网变更、非首页重构。
-
-### 2.25 家庭名单与家事分工（2.8.0 后）
-
-本节取代 2.24 中的家庭首页布局与聚合规则。本机守护已随 2.8.0 接入。
-
-- 家庭页用于找人和联系。保留顶部并排的关系图和共享入口。只在本机守护异常时显示单独的检查入口。取消独立的「近期关怀」和「全部家事」入口。
-- 两种主题都按单列显示家人。分组用底色、留白、人数和折叠箭头区分。常用家人保持手动排序，故去的家人默认收起，内部小组使用弱化标题。
-- 每行至多一条提示。七天内的生日优先，双生日取最近一次。其次为到期联系或主动关怀，无联系记录时不虚构间隔。孕周与宝宝月龄仅作补充。本人和故去的家人不显示生日或联系提示。大字号或窄屏时把提示移到姓名和称谓下方。
-- 点行查看详情。生日或联系提示旁有有效号码时可直接拨号，保留拨前问题和拨后记录。提示不改变成员顺序，不自动展开分组。
-- 事项、本人用药提醒、回家计划、纪念日和日历统一在家事处理。家庭页不再为这些项目订阅数据或按分钟刷新。
 - 验证：新增 `HomeCareDigestTest`（13 例）；扩展 `FamilyHomeInteractionTest` 与 `FamilyHomeShotsTest`（多场景/样式/深色/大字号/空/大家庭/长姓名/展开）；全量验证 `:app:testDebugUnitTest :core:kinship:test :core:model:test :app:lintDebug :app:assembleDebug :app:assembleRelease` 通过（1713 tests，0 failures，lint 0 error）。截图与改版前后对比见 `docs/upgrade/screenshots/`。
 
 ## 3. 开发阶段

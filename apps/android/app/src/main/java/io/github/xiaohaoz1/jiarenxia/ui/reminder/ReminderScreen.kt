@@ -642,9 +642,7 @@ fun ReminderContent(
                         modifier = Modifier.padding(horizontal = 24.dp))
                 }
                 item {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.large)
-                        .padding(horizontal = 14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                         next30.forEachIndexed { i, entry ->
                             JiashuCalItem(
                                 date = entry.date,
@@ -784,14 +782,10 @@ fun ReminderContent(
 private fun TodaySection(title: String, count: Int, jiashu: Boolean, extra: Boolean = false, rows: @Composable () -> Unit) {
     val total = count + if (extra) 1 else 0
     if (jiashu) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             SectionHeader(title, countLabel = "$total 件")
-            if (count > 0) {
-                val scheme = MaterialTheme.colorScheme
-                val panel = if (title == "今日提醒") scheme.tertiaryContainer else scheme.surfaceContainerLowest
-                Column(Modifier.fillMaxWidth().background(panel, MaterialTheme.shapes.large)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)) { rows() }
-            }
+            rows()
+            if (count > 0) HairLine()
         }
     } else {
         Text("$title（$total）", style = MaterialTheme.typography.titleMedium,

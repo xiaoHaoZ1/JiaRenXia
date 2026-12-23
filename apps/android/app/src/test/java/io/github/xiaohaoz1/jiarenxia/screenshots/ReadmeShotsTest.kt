@@ -129,9 +129,7 @@ class ReadmeShotsTest {
     private fun shotHome(publicSample: Boolean, aliveChinese: Boolean, out: File) {
         render(dark = false, route = "family") {
             FamilyContent(
-                Demo.familyState(publicSample = publicSample, aliveChinese = aliveChinese).let { state ->
-                    if (aliveChinese) state.copy(favoriteIds = listOf("mom", "dad", "gmd"), home = null) else state
-                },
+                Demo.familyState(publicSample = publicSample, aliveChinese = aliveChinese),
                 Demo.lunar, {}, {}, {}, {}, {}
             )
         }
