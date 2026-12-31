@@ -16,21 +16,21 @@ export const SITE = {
   qqGroupUrl: "https://qm.qq.com/q/Z94pErlPmo",
   qqGroupQr: "/qq-group.jpg",
   /** 当前可下载的 Android 版本；留空表示尚未发布。 */
-  apkVersion: "2.10.0",
+  apkVersion: "2.10.1",
   /** 与安装包一致的 versionCode；App 端「联网检查更新」按它判断新旧。 */
-  apkVersionCode: 74,
+  apkVersionCode: 75,
   /** 本版更新说明（App 更新弹窗与下载页都可能展示；发布时与安装包同步更新）。 */
-  apkNotes: "新增「工具」页，可直接记下每次用药时间，按天查看、补记、更正或跳过。每天次数和提醒时刻可分开设置，已记录或跳过的次数不再提醒。新增「今日用药」桌面小组件和用药记录快捷方式。记录随完整加密备份保存，不参与家人共享。",
+  apkNotes: "家庭首页移除重复的关系图和共享入口，家人名单恢复头像与至亲两列卡片，姓名旁显示称谓和最近生日资料。家书主题顶部改用可点击的封面卡片，点击图片即可更换全家福背景或恢复默认；分组标题改为清爽字标，「兄弟姐妹的家庭」并入「兄弟姐妹」，「子女的家庭」改为「子女及晚辈」。",
   /** APK 文件大小与 SHA-256（供下载页核对；发布时与安装包同步更新）。 */
-  apkSizeBytes: 4330679,
-  apkSha256: "c102987b972f72957b224a09cf99d031a9fab3ecc0e769c9666080cee90d5ce0",
+  apkSizeBytes: 4567351,
+  apkSha256: "967f6077bb0ea94b3650f70c49bd9f5542aa140822a509db21ff43ee0be7636a",
   /** APK 下载地址：下载服务 dl.jiarenxia.com（Worker jrx-dl + R2 jrx-download），
    * 按版本命名；按 ?src=（web/update/legacy/direct）分日期计数到 D1。 */
-  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.10.0.apk`,
+  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.10.1.apk`,
   /** 备用下载：同一个正式包上传到公开仓库 GitHub Release（tag v<版本>，文件名同 R2），
    * 国内部分线路比 dl 快。留空则下载页不显示备用链接；须与 apkVersion 一致，
    * 不一致时 prerender 直接让构建失败。 */
-  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.10.0/jiarenxia-2.10.0.apk",
+  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.10.1/jiarenxia-2.10.1.apk",
 };
 
 /** 家人侠测试版：debug 构建（applicationId com.jiarenxia.app.debug、debug 签名，
