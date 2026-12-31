@@ -12,8 +12,8 @@ import "./family-home.css";
 
 const copy = {
   zh: {
-    kicker: "家人侠 · 安卓家庭记事本",
-    title: ["认全家族所有人，", "记住该惦记的事。"],
+    kicker: "家人侠 · 家庭关怀记事本",
+    title: ["该惦记的人、该办的事，", "都替你记着。"],
     lead: "给需要常联系的家人设个提醒，记下生日、纪念日和要办的家事；把爸妈的药和看诊记录存好，微信群里约好的事转给它就能记成待办。资料只存在你的手机里，不联网、不用注册。",
     download: "免费下载安卓版",
     unreleased: "查看安卓版",
@@ -55,8 +55,8 @@ const copy = {
     guardianText: "为独居长辈设置手机久未使用提醒",
   },
   en: {
-    kicker: "JiaRenXia · Android family notebook",
-    title: ["Know your whole family.", "Remember what matters."],
+    kicker: "JiaRenXia · Family care notebook",
+    title: ["Calls, birthdays, meds & plans —", "all remembered for you."],
     lead: "Set reminders to call the family, save birthdays and anniversaries, keep a record of parents' medicines and turn a WeChat family message into a to-do. Everything stays on your phone — offline, no account needed.",
     download: "Free Android download",
     unreleased: "View Android download",

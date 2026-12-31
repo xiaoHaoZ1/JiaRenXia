@@ -19,7 +19,7 @@ export const OG_IMAGE = {
   path: "/og-cover.png",
   width: 1200,
   height: 630,
-  alt: "家人侠 — 认全家族所有人，记住该惦记的事。",
+  alt: "家人侠 — 该惦记的人、该办的事，都替你记着。",
 };
 
 export type PageSeo = {

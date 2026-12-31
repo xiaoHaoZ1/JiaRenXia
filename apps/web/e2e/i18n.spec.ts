@@ -21,7 +21,7 @@ test("语言切换器在两种语言间往返", async ({ page, isMobile }) => {
   await expect(page).toHaveURL(/\/en\/?$/);
   await skipIntro(page);
   await expect(
-    page.getByRole("heading", { name: /know your whole family/i, level: 1 })
+    page.getByRole("heading", { name: /all remembered for you/i, level: 1 })
   ).toBeVisible();
   // 客户端切页后 <html lang> 与标题应跟着换
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -32,7 +32,7 @@ test("语言切换器在两种语言间往返", async ({ page, isMobile }) => {
   await navEn.locator("a.nav-lang").click();
   await expect(page).toHaveURL(/\/$/);
   await skipIntro(page);
-  await expect(page.getByRole("heading", { name: /认全家族所有人/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /该惦记的人、该办的事/, level: 1 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 
@@ -47,7 +47,7 @@ test("切换器指向同页的另一语言版本", async ({ page, isMobile }) =>
 test("英文各页直接打开且显示英文标题", async ({ page }, testInfo) => {
   await page.goto("/en");
   await skipIntro(page);
-  await expect(page.getByRole("heading", { name: /Know your whole family/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /all remembered for you/, level: 1 })).toBeVisible();
   await shot(page, testInfo, "en-home");
 
   for (const [path, heading] of [
@@ -110,7 +110,7 @@ test("英文页 hydrate 后控制台没有报错", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/en");
   await skipIntro(page);
-  await expect(page.getByRole("heading", { name: /Know your whole family/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /all remembered for you/, level: 1 })).toBeVisible();
   await page.goto("/en/download");
   await expect(page.getByRole("heading", { name: /Download/ }).first()).toBeVisible();
   expect(errors).toEqual([]);

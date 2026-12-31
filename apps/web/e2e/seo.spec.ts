@@ -50,7 +50,7 @@ test("首页静态 HTML 含结构化数据与首屏文案", async ({ request }) 
   const html = await (await request.get("/")).text();
   expect(html).toContain('<script type="application/ld+json">');
   expect(html).toContain("SoftwareApplication");
-  expect(html).toContain("认全家族所有人");
+  expect(html).toContain("该惦记的人、该办的事");
 });
 
 test("分享卡片与站点图标齐全", async ({ request }) => {
@@ -107,7 +107,7 @@ test("预渲染页面能正常 hydrate，控制台没有报错", async ({ page }
   await page.goto("/");
   const skip = page.getByRole("button", { name: "跳过" });
   if (await skip.isVisible().catch(() => false)) await skip.click();
-  await expect(page.getByRole("heading", { name: /认全家族所有人/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /该惦记的人、该办的事/, level: 1 })).toBeVisible();
   await page.goto("/help");
   await expect(page.getByRole("heading", { name: "帮助", exact: true })).toBeVisible();
   expect(errors).toEqual([]);

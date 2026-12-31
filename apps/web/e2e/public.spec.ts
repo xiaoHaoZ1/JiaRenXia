@@ -11,7 +11,7 @@ test("公共页面与导航", async ({ page }, testInfo) => {
   await expect(page.locator(".family-intro-question")).toBeVisible();
   const skip = page.getByRole("button", { name: "跳过" });
   if (await skip.isVisible()) await skip.click();
-  await expect(page.getByRole("heading", { name: /认全家族所有人/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /该惦记的人、该办的事/, level: 1 })).toBeVisible();
   await shot(page, testInfo, "home");
   await page.getByRole("link", { name: "看看怎么转发" }).click();
   await expect(page).toHaveURL(/\/help#share-task$/);
@@ -291,7 +291,7 @@ test("首页开场逐字提问并揭示产品", async ({ page }) => {
   await expect(question).toBeVisible();
   await expect(question).toContainText("想给家里打个电话", { timeout: 6000 });
   await page.getByRole("button", { name: "跳过" }).click();
-  await expect(page.getByRole("heading", { name: /认全家族所有人/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /该惦记的人、该办的事/, level: 1 })).toBeVisible();
   await expect(page.locator(".family-intro-reveal .family-home-download")).toBeVisible();
 });
 
