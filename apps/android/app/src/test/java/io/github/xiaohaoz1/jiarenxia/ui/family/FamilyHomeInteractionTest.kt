@@ -307,7 +307,7 @@ class FamilyHomeInteractionTest {
         try {
             setFamily(FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview()))
             waitIdle()
-            composeRule.onNodeWithText("换背景").performClick()
+            composeRule.onNodeWithContentDescription("更换家庭背景").performClick()
             waitIdle()
             composeRule.onNodeWithText("家庭背景").assertIsDisplayed()
             composeRule.onNodeWithText("选择照片").assertIsDisplayed()

@@ -9,10 +9,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,11 +29,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import io.github.xiaohaoz1.jiarenxia.R
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DialogTitle
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxColors
@@ -39,13 +49,14 @@ import java.io.File
 
 /**
  * 家庭页顶部封面：默认用内置湖畔合影，也可以换成自己的全家福。
+ * 封面卡片有清楚的照片边界，整张图片可点击更换。
  * 照片降采样、按 EXIF 转正后写入 noBackupFilesDir，只保存在本机，
  * 不随备份、共享或家人共享导出。
  */
 @Composable
-internal fun FamilyCover(
+internal fun FamilyCoverCard(
     modifier: Modifier = Modifier,
-    content: @Composable (onEdit: () -> Unit) -> Unit
+    content: @Composable BoxScope.() -> Unit
 ) {
     val context = LocalContext.current
     val file = remember { File(context.noBackupFilesDir, "family-cover.jpg") }
@@ -120,7 +131,19 @@ internal fun FamilyCover(
         }
     }
     val bg = LocalJrxColors.current.pageHeaderBackground
-    Box(modifier.fillMaxWidth().background(bg)) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier.fillMaxWidth().heightIn(min = 136.dp)
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "更换家庭背景",
+                onClick = { menu = true }
+            )
+            .semantics { contentDescription = "更换家庭背景" }
+    ) {
         val image = photo
         if (image != null) {
             Image(
@@ -137,25 +160,20 @@ internal fun FamilyCover(
                 contentScale = ContentScale.Crop
             )
         }
+        // 左侧纸色渐变只负责让「X家」和摘要清晰，照片右侧与四边保持完整可见。
         Box(
             Modifier.matchParentSize().background(
                 Brush.horizontalGradient(
-                    listOf(
-                        bg.copy(alpha = 0.94f),
-                        bg.copy(alpha = 0.66f),
-                        bg.copy(alpha = 0.10f)
+                    colorStops = arrayOf(
+                        0f to bg.copy(alpha = 0.90f),
+                        0.34f to bg.copy(alpha = 0.72f),
+                        0.62f to bg.copy(alpha = 0.20f),
+                        1f to bg.copy(alpha = 0.04f)
                     )
                 )
             )
         )
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(
-                    listOf(bg.copy(alpha = 0.86f), bg.copy(alpha = 0.06f), bg)
-                )
-            )
-        )
-        Box(Modifier.statusBarsPadding()) { content { menu = true } }
+        content()
     }
     if (menu) {
         AlertDialog(

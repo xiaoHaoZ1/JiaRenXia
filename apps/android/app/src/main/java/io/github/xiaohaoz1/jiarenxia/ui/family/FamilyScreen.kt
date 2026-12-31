@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.DropdownMenu
@@ -81,11 +81,11 @@ import io.github.xiaohaoz1.jiarenxia.domain.PersonOverview
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.BirthdayMath
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarFormat
+import io.github.xiaohaoz1.jiarenxia.ui.designsystem.DoubleRule
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.EmptyState
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitle
-import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageTitleBlock
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PersonAvatar
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.SealMark
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.TopTextAction
@@ -232,42 +232,47 @@ fun FamilyContent(
         Column(modifier = Modifier.fillMaxSize()) {
             // 1. 页头（固定，不随列表滚动）
             if (jiashu) {
-                // 「家书」：封面背景 + 右上查找/添加/换背景 +「X家」与家字印 + 摘要 + 双线
-                FamilyCover {
-                    onEditCover ->
-                    Column(
-                        Modifier.fillMaxWidth().padding(
-                            start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp
+                // 「家书」：原版查找/添加 + 可点击的带边界封面卡片（「X家」与家字印 + 摘要）+ 双线
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(LocalJrxColors.current.pageHeaderBackground)
+                        .statusBarsPadding()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TopTextAction(Icons.Rounded.Search, "查找", onSearch)
+                        TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
+                    }
+                    FamilyCoverCard(
+                        Modifier.padding(
+                            start = 20.dp, end = 20.dp, top = 2.dp, bottom = 12.dp
                         )
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            Modifier.align(Alignment.CenterStart)
+                                .padding(horizontal = 18.dp, vertical = 12.dp)
                         ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest
-                                    .copy(alpha = 0.92f),
-                                shape = RoundedCornerShape(28.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TopTextAction(Icons.Rounded.Search, "查找", onSearch)
-                                    TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
-                                    TopTextAction(
-                                        Icons.Rounded.PhotoCamera, "换背景", onEditCover
-                                    )
-                                }
-                            }
-                        }
-                        PageTitleBlock(
-                            title = FamilyTitle.of(ov?.self?.person?.name),
-                            summary = home?.let { jiashuFamilySummary(st, it) },
-                            titleTrailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PageTitle(FamilyTitle.of(ov?.self?.person?.name))
+                                Spacer(Modifier.width(10.dp))
                                 SealMark("家", size = 30.dp,
                                     modifier = Modifier.offset(y = 3.dp))
                             }
-                        )
+                            home?.let {
+                                Text(
+                                    jiashuFamilySummary(st, it),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                        }
                     }
+                    DoubleRule(Modifier.padding(horizontal = 24.dp))
+                    Spacer(Modifier.height(14.dp))
                 }
             } else {
                 // 「经典」：标题 + 摘要 + 右上文字动作（与家书共享同一信息架构）
