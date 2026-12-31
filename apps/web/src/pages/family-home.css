@@ -271,9 +271,10 @@ html[lang="zh-CN"] .family-home .family-intro-reveal h1 .h1-line { white-space: 
 .family-intro-skip:hover { color: #f5f5f7; border-color: rgba(255, 255, 255, 0.45); }
 
 /* ---------- 滚动切换真实界面 ---------- */
+/* 固定屏每切到下一条目只需滚约四成屏高（以前是一整屏，体感要滑很多下）。 */
 .family-story {
   position: relative;
-  height: calc(var(--story-steps, 3) * 100vh + 100vh);
+  height: calc(100vh + var(--story-steps, 3) * 44vh);
 }
 
 .family-story-sticky {
@@ -840,7 +841,7 @@ html[lang="zh-CN"] .family-home .family-intro-reveal h1 .h1-line { white-space: 
   .family-home .family-home-guide.btn { flex: 1 1 auto; justify-content: center; }
   .family-intro-scroll { margin-top: 24px; }
 
-  .family-story { height: calc(var(--story-steps, 3) * 92vh + 92vh); }
+  .family-story { height: calc(100svh + var(--story-steps, 3) * 52vh); }
   .family-story-sticky { height: 100svh; padding-top: 8px; }
   .family-story-copy { min-height: 246px; }
   .family-story-desc { font-size: 15px; margin-top: 10px; }
