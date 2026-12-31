@@ -248,7 +248,7 @@ function IntroStage() {
       <div className="family-intro-reveal" aria-hidden={!done}>
         <p className="family-intro-kicker">{t.kicker}</p>
         <div className="family-intro-icon">
-          <img src="/favicon.svg" alt="" width={112} height={112} />
+          <img src="/favicon.svg?v=2" alt="" width={112} height={112} />
         </div>
         <h1 id="family-home-title">
           <span className="h1-line">{t.title[0]}</span>
@@ -498,7 +498,7 @@ export default function Home() {
       </section>
 
       <section className="family-cta" aria-labelledby="family-cta-title">
-        <img src="/favicon.svg" alt="" width={84} height={84} loading="lazy" />
+        <img src="/favicon.svg?v=2" alt="" width={84} height={84} loading="lazy" />
         <h2 id="family-cta-title">{t.ctaTitle}</h2>
         <p>{t.ctaLead}</p>
         <div className="family-cta-actions">

@@ -93,7 +93,7 @@ export function PublicLayout({ lang }: { lang: Lang }) {
         <header className="site-header">
           <div className="container header-inner">
             <Link to={to("/")} className="brand">
-              <img src="/favicon.svg" alt="" />
+              <img src="/favicon.svg?v=2" alt="" />
               {t.brand}
             </Link>
             <button
@@ -134,7 +134,7 @@ export function PublicLayout({ lang }: { lang: Lang }) {
           <div className="container">
             <div className="footer-top">
               <div className="footer-brand">
-                <img src="/favicon.svg" alt="" />
+                <img src="/favicon.svg?v=2" alt="" />
                 <div>
                   <strong>{t.brand}</strong>
                   <span className="footer-motto">{t.motto}</span>
