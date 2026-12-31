@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.DropdownMenu
@@ -231,19 +232,32 @@ fun FamilyContent(
         Column(modifier = Modifier.fillMaxSize()) {
             // 1. 页头（固定，不随列表滚动）
             if (jiashu) {
-                // 「家书」：右上查找/添加（图标加文字）+「X家」与家字印 + 摘要 + 双线
-                PageHeader(
-                    contentPadding = PaddingValues(
-                        start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp)
-                ) {
-                    Column {
+                // 「家书」：封面背景 + 右上查找/添加/换背景 +「X家」与家字印 + 摘要 + 双线
+                FamilyCover {
+                    onEditCover ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(
+                            start = 24.dp, end = 12.dp, top = 0.dp, bottom = 14.dp
+                        )
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TopTextAction(Icons.Rounded.Search, "查找", onSearch)
-                            TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerLowest
+                                    .copy(alpha = 0.92f),
+                                shape = RoundedCornerShape(28.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TopTextAction(Icons.Rounded.Search, "查找", onSearch)
+                                    TopTextAction(Icons.Rounded.PersonAdd, "添加", onAddFamily)
+                                    TopTextAction(
+                                        Icons.Rounded.PhotoCamera, "换背景", onEditCover
+                                    )
+                                }
+                            }
                         }
                         PageTitleBlock(
                             title = FamilyTitle.of(ov?.self?.person?.name),

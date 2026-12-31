@@ -26,6 +26,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -297,6 +298,25 @@ class FamilyHomeInteractionTest {
         waitIdle()
         composeRule.onAllNodesWithText("家庭关系图").assertCountEquals(0)
         composeRule.onAllNodesWithText("共享与连接").assertCountEquals(0)
+    }
+
+    @Test
+    fun 家庭背景可打开更换并恢复默认() {
+        val file = File(composeRule.activity.noBackupFilesDir, "family-cover.jpg")
+        file.writeBytes(byteArrayOf(1, 2, 3))
+        try {
+            setFamily(FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview()))
+            waitIdle()
+            composeRule.onNodeWithText("换背景").performClick()
+            waitIdle()
+            composeRule.onNodeWithText("家庭背景").assertIsDisplayed()
+            composeRule.onNodeWithText("选择照片").assertIsDisplayed()
+            composeRule.onNodeWithText("恢复默认").performClick()
+            waitIdle()
+            assertTrue(!file.exists())
+        } finally {
+            file.delete()
+        }
     }
 
     @Test
