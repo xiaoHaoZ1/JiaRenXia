@@ -8,7 +8,10 @@ import { ROOT, shot } from "./helpers";
 
 test("公共页面与导航", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /记得联系家人/, level: 1 })).toBeVisible();
+  await expect(page.locator(".family-intro-question")).toBeVisible();
+  const skip = page.getByRole("button", { name: "跳过" });
+  if (await skip.isVisible()) await skip.click();
+  await expect(page.getByRole("heading", { name: /该惦记的人、该办的事/, level: 1 })).toBeVisible();
   await shot(page, testInfo, "home");
   await page.getByRole("link", { name: "看看怎么转发" }).click();
   await expect(page).toHaveURL(/\/help#share-task$/);
@@ -282,6 +285,31 @@ test("微信内打开：提示条 + 拦截下载弹窗", async ({ browser }) => 
   }
 });
 
+test("首页开场逐字提问并揭示产品", async ({ page }) => {
+  await page.goto("/");
+  const question = page.locator(".family-intro-question");
+  await expect(question).toBeVisible();
+  await expect(question).toContainText("想给家里打个电话", { timeout: 6000 });
+  await page.getByRole("button", { name: "跳过" }).click();
+  await expect(page.getByRole("heading", { name: /该惦记的人、该办的事/, level: 1 })).toBeVisible();
+  await expect(page.locator(".family-intro-reveal .family-home-download")).toBeVisible();
+});
+
+test("首页滚动切换产品界面", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("button", { name: "跳过" });
+  if (await skip.isVisible()) await skip.click();
+  await page.locator(".family-story").scrollIntoViewIfNeeded();
+  const scrollStory = (ratio: number) => page.evaluate((r) => {
+    const el = document.querySelector(".family-story") as HTMLElement;
+    window.scrollTo(0, el.offsetTop + (el.offsetHeight - window.innerHeight) * r);
+  }, ratio);
+  await scrollStory(0.45);
+  await expect(page.locator(".family-story-step.is-active")).toContainText("该交的、该办的");
+  await scrollStory(0.82);
+  await expect(page.locator(".family-story-step.is-active")).toContainText("家里人多了");
+});
+
 test("首页大标题两行各自单行不折行", async ({ page }) => {
   for (const viewport of [
     { width: 1440, height: 900 },
@@ -289,6 +317,9 @@ test("首页大标题两行各自单行不折行", async ({ page }) => {
   ]) {
     await page.setViewportSize(viewport);
     await page.goto("/");
+    const skip = page.getByRole("button", { name: "跳过" });
+    if (await skip.isVisible()) await skip.click();
+    await page.locator(".family-intro.is-done").waitFor();
     const counts = await page
       .locator("#family-home-title .h1-line")
       .evaluateAll((els) => els.map((el) => {

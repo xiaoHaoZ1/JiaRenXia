@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { shot } from "./helpers";
 
 // 中英双语：语言切换器、英文页渲染、英文下载链接、英文互动演示。
@@ -6,14 +7,21 @@ import { shot } from "./helpers";
 // 导航 aria-label 与切换链接的显示文案都随语言变化：统一用 .nav-lang 类定位切换器
 const NAV = /主导航|Main navigation/;
 
+/** 首页开场是逐字提问，测试里直接跳过再检查标题。 */
+async function skipIntro(page: Page) {
+  const skip = page.getByRole("button", { name: /^(跳过|Skip)$/ });
+  if (await skip.isVisible().catch(() => false)) await skip.click();
+}
+
 test("语言切换器在两种语言间往返", async ({ page, isMobile }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: NAV });
   if (isMobile) await page.getByRole("button", { name: "展开菜单" }).click();
   await nav.locator("a.nav-lang").click();
   await expect(page).toHaveURL(/\/en\/?$/);
+  await skipIntro(page);
   await expect(
-    page.getByRole("heading", { name: /stay in touch/i, level: 1 })
+    page.getByRole("heading", { name: /all remembered for you/i, level: 1 })
   ).toBeVisible();
   // 客户端切页后 <html lang> 与标题应跟着换
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -23,7 +31,8 @@ test("语言切换器在两种语言间往返", async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
   await navEn.locator("a.nav-lang").click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: /记得联系家人/, level: 1 })).toBeVisible();
+  await skipIntro(page);
+  await expect(page.getByRole("heading", { name: /该惦记的人、该办的事/, level: 1 })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 
@@ -37,7 +46,8 @@ test("切换器指向同页的另一语言版本", async ({ page, isMobile }) =>
 
 test("英文各页直接打开且显示英文标题", async ({ page }, testInfo) => {
   await page.goto("/en");
-  await expect(page.getByRole("heading", { name: /Stay in touch/, level: 1 })).toBeVisible();
+  await skipIntro(page);
+  await expect(page.getByRole("heading", { name: /all remembered for you/, level: 1 })).toBeVisible();
   await shot(page, testInfo, "en-home");
 
   for (const [path, heading] of [
@@ -99,7 +109,8 @@ test("英文页 hydrate 后控制台没有报错", async ({ page }) => {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/en");
-  await expect(page.getByRole("heading", { name: /Stay in touch/, level: 1 })).toBeVisible();
+  await skipIntro(page);
+  await expect(page.getByRole("heading", { name: /all remembered for you/, level: 1 })).toBeVisible();
   await page.goto("/en/download");
   await expect(page.getByRole("heading", { name: /Download/ }).first()).toBeVisible();
   expect(errors).toEqual([]);
