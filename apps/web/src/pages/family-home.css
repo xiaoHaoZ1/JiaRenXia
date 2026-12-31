@@ -1,49 +1,5 @@
 /* 官网首页：深色开场逐字提问 → 品牌揭示 → 滚动切换真实界面 → 功能与隐私。
-   整体走 Apple 式的居中大字号与滚动叙事；颜色通过 .site:has(.family-home) 覆盖为深色 token。 */
-
-.site:has(.family-home) {
-  --bg: #050506;
-  --card: #111113;
-  --card-alt: #161618;
-  --surface: #18181b;
-  --surface-high: #222226;
-  --text: #f5f5f7;
-  --text-2: #a1a1a6;
-  --border: rgba(255, 255, 255, 0.12);
-  --outline: #8e8e93;
-  --primary: #ffd04c;
-  --on-primary: #171200;
-  --primary-bg: rgba(255, 208, 76, 0.12);
-  --on-primary-bg: #ffd04c;
-  --secondary: #b8b8bd;
-  --secondary-bg: rgba(255, 255, 255, 0.06);
-  --on-secondary-bg: #f5f5f7;
-  --tertiary: #8ee6c0;
-  --tertiary-bg: rgba(142, 230, 192, 0.1);
-  --seal: #ffd04c;
-  --seal-fg: #171200;
-  --seal-line: rgba(255, 208, 76, 0.5);
-  --rule2: rgba(255, 255, 255, 0.2);
-  --warm: #1d1d20;
-  --warm-bg: #141416;
-  background: #050506;
-  color: var(--text);
-}
-
-html:has(.family-home) { background: #050506; }
-
-.site:has(.family-home) .site-header {
-  background: rgba(10, 10, 11, 0.78);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.09);
-}
-
-.site:has(.family-home) .site-footer {
-  background: #050506;
-  border-top-color: rgba(255, 255, 255, 0.09);
-}
-
-.site:has(.family-home) .footer-brand strong { color: var(--text); }
-.site:has(.family-home) .footer-motto { color: #b8b8bd; }
+   全站共用 styles.css 的深色 token；这里只写首页版式与滚动叙事。 */
 
 .family-home {
   display: grid;

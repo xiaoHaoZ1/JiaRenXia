@@ -191,12 +191,13 @@ test("帮助页有称谓演示", async ({ page }) => {
   await expect(page.getByText("岳父")).toBeVisible();
 });
 
-test("系统深色模式下官网仍为浅色", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  // 默认「家书」主题，纸色底
-  expect(bg).toBe("rgb(243, 237, 226)");
+test("全站统一深色主题且不再有风格切换", async ({ page }) => {
+  for (const path of ["/", "/download", "/help", "/privacy", "/terms"] as const) {
+    await page.goto(path);
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(bg, path).toBe("rgb(5, 5, 6)");
+    await expect(page.locator(".theme-switch")).toHaveCount(0);
+  }
 });
 
 test("页脚有源代码链接", async ({ page }) => {
