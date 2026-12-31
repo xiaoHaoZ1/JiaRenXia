@@ -305,9 +305,9 @@ test("首页滚动切换产品界面", async ({ page }) => {
     window.scrollTo(0, el.offsetTop + (el.offsetHeight - window.innerHeight) * r);
   }, ratio);
   await scrollStory(0.45);
-  await expect(page.locator(".family-story-step.is-active")).toContainText("到日子，它自然会提醒你");
+  await expect(page.locator(".family-story-step.is-active")).toContainText("该交的、该办的");
   await scrollStory(0.82);
-  await expect(page.locator(".family-story-step.is-active")).toContainText("一大家子怎么称呼");
+  await expect(page.locator(".family-story-step.is-active")).toContainText("家里人多了");
 });
 
 test("首页大标题两行各自单行不折行", async ({ page }) => {

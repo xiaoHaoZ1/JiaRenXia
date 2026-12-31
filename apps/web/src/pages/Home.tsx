@@ -14,7 +14,7 @@ const copy = {
   zh: {
     kicker: "家人侠 · 安卓家庭记事本",
     title: ["认全家族所有人，", "记住该惦记的事。"],
-    lead: "给家人设联系提醒，记下农历生日；微信群里约好的事，转发给家人侠就能记成待办。还有一张看得懂的家庭关系图，谁该怎么称呼一查就明白。",
+    lead: "给需要常联系的家人设个提醒，记下生日、纪念日和要办的家事；把爸妈的药和看诊记录存好，微信群里约好的事转给它就能记成待办。资料只存在你的手机里，不联网、不用注册。",
     download: "免费下载安卓版",
     unreleased: "查看安卓版",
     help: "查看使用指南",
@@ -23,21 +23,24 @@ const copy = {
     skip: "跳过",
     scrollHint: "向下滚动，看看它长什么样",
     storyLabel: "家人侠界面",
-    scenesKicker: "更多功能",
-    scenes: "每天用得上的三件事",
-    scenesLead: "不用学就会用：该联系谁、谁生日快到了、约好的事别忘了。",
-    call: ["每周给爷爷打个电话", "选一个联系周期。到期提醒你，打完记一次，下次从这天算。", "上次联系 · 7 天前"],
-    birthday: ["农历生日也记得住", "记下奶奶的农历生日，每年按当年的日期提醒，提前准备一句祝福。", "奶奶 · 农历八月十五"],
-    tasks: ["微信里的事，转发就能记", "把家人发的消息转到家人侠，核对日期后保存。待办会排进家事时间线，也能设到期提醒。", "“周六陪姥姥去复查”"],
+    scenesKicker: "日常真用得上",
+    scenes: "它替你记着这四件事",
+    scenesLead: "从联系、生日到用药和家里的事，都是日子里真的会忘、又真的要紧的。",
+    call: ["该给谁打电话，到点提醒你", "给需要常联系的家人设个周期，到点提醒你；打完记一次，下次从这天算。还能记下「回家看看」，多久没回去它都替你记着。", "上次联系 · 7 天前"],
+    birthday: ["生日、纪念日和忌日，都别忘了", "农历生日、结婚领证纪念日、忌日都能记，到日子提前提醒；生日当天还能一键发祝福。", "奶奶 · 农历八月十五"],
+    tasks: ["缴费、认证、约好的事，别再逾期", "医保缴费、养老金资格认证、证件换证……到期提醒，逾期置顶；微信群里约好的事，转发给家人侠就能记成待办。", "“周六陪姥姥去复查”"],
+    meds: ["爸妈的药拍下来，看病时给医生看", "把正在吃的药、用量、疗程和药盒照片存进用药档案；自己按时吃的药到点响铃提醒。", "每天 1 片 · 早饭后"],
     callName: "爷爷",
     logCall: "记一次",
     birthdayName: "奶奶 · 农历生日",
     calMonth: "八月",
     calDay: "十五",
     todoText: "周六 · 陪姥姥去复查",
+    medName: "我的按时吃提醒",
+    medTime: "08:00",
     shareHelp: "看看怎么转发",
     valuesKicker: "为什么放心用",
-    valuesTitle: "免费、离线，资料只在自己手机里",
+    valuesTitle: "免费、离线，资料只在本机",
     values: [
       ["0", "账号", "不用注册，打开就能用"],
       ["离线", "可用", "日常功能不依赖网络"],
@@ -54,7 +57,7 @@ const copy = {
   en: {
     kicker: "JiaRenXia · Android family notebook",
     title: ["Know your whole family.", "Remember what matters."],
-    lead: "Set reminders to call, save lunar birthdays, and turn a WeChat family message into a to-do. The relationship graph shows how everyone is related and what to call them — all stored on your phone.",
+    lead: "Set reminders to call the family, save birthdays and anniversaries, keep a record of parents' medicines and turn a WeChat family message into a to-do. Everything stays on your phone — offline, no account needed.",
     download: "Free Android download",
     unreleased: "View Android download",
     help: "Read the user guide",
@@ -63,18 +66,21 @@ const copy = {
     skip: "Skip",
     scrollHint: "Scroll to see how it works",
     storyLabel: "JiaRenXia screens",
-    scenesKicker: "More features",
-    scenes: "Three things you'll use every day",
-    scenesLead: "No manual needed: who to call, whose birthday is coming, and the plans you agreed on.",
-    call: ["Call Grandpa every week", "Choose how often to check in. When you log a call, the next reminder is counted from that day.", "Last call · 7 days ago"],
-    birthday: ["Remember lunar birthdays", "Save Grandma's lunar birthday once and get a reminder on the right day every year.", "Grandma · Lunar Aug 15"],
-    tasks: ["Save a to-do from WeChat", "Share a family message to JiaRenXia, check the date, and save it. It appears on your timeline and you can get a reminder when it’s due.", "“Grandma’s visit is on Saturday”"],
+    scenesKicker: "Real everyday help",
+    scenes: "Four things it remembers for you",
+    scenesLead: "Calling family, birthdays and anniversaries, medicines and the paperwork of family life — the things easy to forget and important to remember.",
+    call: ["Get reminded when it's time to call", "Set a check-in cycle for the family you want to keep in touch with. Log a call and the next reminder starts from that day. You can also set a 'visit home' schedule.", "Last call · 7 days ago"],
+    birthday: ["Never miss a birthday or anniversary", "Save lunar birthdays, wedding and registration anniversaries, and memorial days with reminders ahead of time. Send a birthday message in one tap.", "Grandma · Lunar Aug 15"],
+    tasks: ["Bills, checks and plans — never overdue", "Health insurance, pension verification, ID renewals: reminded before due and overdue items stay on top. Forward a WeChat family message to save it as a to-do.", "“Grandma’s visit is on Saturday”"],
+    meds: ["Keep parents' medicines on record", "Save medicine names, dosage, course and photos of the boxes. For your own scheduled doses, get an alarm at the right time.", "1 tablet · after breakfast"],
     callName: "Grandpa",
     logCall: "Log call",
     birthdayName: "Grandma · Lunar birthday",
     calMonth: "Aug",
     calDay: "15",
     todoText: "Sat · Grandma's check-up",
+    medName: "My dose reminder",
+    medTime: "08:00",
     shareHelp: "How to share a message",
     valuesKicker: "Why it feels safe",
     valuesTitle: "Free, offline, and stored on your phone",
@@ -97,14 +103,14 @@ const questions = {
   zh: [
     "你是否经常想给家里打个电话，却总因为工作忙而忘掉？",
     "你是否总是忘记家里人的生日？",
-    "过年见到亲戚，你是否总叫不对称呼？",
-    "微信群里约好的事，转头就忘？",
+    "爸妈在吃什么药、吃了多久，你是否总记不清？",
+    "缴费、认证和约好的家里事，是不是总没人记着？",
   ],
   en: [
     "Do you often mean to call home, but work gets in the way?",
     "Do you keep forgetting family birthdays?",
-    "Do you freeze when it’s time to greet a relative?",
-    "Did the plan you made in the family group chat slip your mind?",
+    "Do you lose track of which medicines your parents take — or for how long?",
+    "Do bills, pension checks and family plans slip through the cracks?",
   ],
 };
 
@@ -112,25 +118,25 @@ const story = {
   zh: [
     {
       key: "home",
-      eyebrow: "家庭首页",
+      eyebrow: "近期关怀",
       title: "今天该惦记谁，打开就知道",
-      desc: "母亲的生日、该联系谁、全家人名单，都摆在第一屏。点开一位家人，还能看到 TA 的口味、忌口和小心愿。",
+      desc: "生日、该联系谁、今天要吃的药、多久没回家、快到期的事，首页替你排好队；点一下就能打电话、记一次或去办。",
       img: homeShot,
-      alt: "家人侠家庭页截图：杨家 18 位家人、今日惦记和至亲列表",
+      alt: "家人侠家庭页截图：近期关怀列出母亲的生日、父亲该联系和今天要吃的药",
     },
     {
       key: "affairs",
       eyebrow: "家事时间线",
-      title: "到日子，它自然会提醒你",
-      desc: "给爷爷设每周联系，记下奶奶的农历生日；微信里约好的事存进来，也会排进家事时间线，到日子提醒你。",
+      title: "该交的、该办的、约好的，\n到日子都会提醒你",
+      desc: "医保缴费、养老金资格认证、证件换证……到期提醒、逾期置顶；农历生日、纪念日和微信里约好的事也一起排进时间线。",
       img: affairsShot,
-      alt: "家人侠家事页截图：联系提醒、农历生日和家事待办",
+      alt: "家人侠家事页截图：医保缴费逾期提醒、联系奶奶、母亲生日和养老金资格认证",
     },
     {
       key: "graph",
       eyebrow: "家庭关系图",
-      title: "一大家子怎么称呼，\n一查就明白",
-      desc: "父亲、母亲和配偶三边的亲戚画进同一张关系图，六种视角分开看；称呼始终相对「我」自动计算。",
+      title: "家里人多了，\n谁是谁一查就清楚",
+      desc: "爸妈两边和配偶那边的亲戚画进同一张关系图，六种视角分开看；该怎么称呼自动算，家里叫法不同还能自己改。",
       img: graphShot,
       alt: "家人侠家庭关系图截图：三代家人的称呼和关系连线",
     },
@@ -138,25 +144,25 @@ const story = {
   en: [
     {
       key: "home",
-      eyebrow: "Family home",
+      eyebrow: "Recent care",
       title: "Open the app and know who to check in on",
-      desc: "Mom's birthday, who to call and the whole family roster live on the first screen. Tap a person to see their food preferences, allergies and little wishes.",
+      desc: "Birthdays, who to call, today's medicine, when to visit home and tasks coming due are lined up on the first screen. Tap to call, log a contact or open the item.",
       img: homeShot,
-      alt: "JiaRenXia family screen showing 18 relatives, today's reminders and close family",
+      alt: "JiaRenXia family screen with recent care: mom's birthday, a call reminder and dad's medicine today",
     },
     {
       key: "affairs",
       eyebrow: "Family timeline",
-      title: "It reminds you at the right time",
-      desc: "Set a weekly check-in for Grandpa, save Grandma's lunar birthday, or forward a plan from WeChat — everything lands on one timeline with reminders.",
+      title: "Bills, checks and plans,\nall on one timeline",
+      desc: "Health insurance, pension verification and ID renewals get reminders before they are due, with overdue items on top. Lunar birthdays, anniversaries and WeChat plans join the same timeline.",
       img: affairsShot,
-      alt: "JiaRenXia timeline showing check-in reminders, lunar birthdays and to-dos",
+      alt: "JiaRenXia timeline with an overdue insurance bill, a call reminder, a birthday and pension verification",
     },
     {
       key: "graph",
       eyebrow: "Relationship graph",
-      title: "Know how everyone is related — and what to call them",
-      desc: "Both sides of the family and your spouse's side in one graph, with six separate views. Forms of address are calculated relative to you.",
+      title: "Big family? See who is who at a glance",
+      desc: "Both sides of the family and your spouse's side in one graph, with six separate views. Forms of address are calculated relative to you, and custom family names can be saved.",
       img: graphShot,
       alt: "JiaRenXia relationship graph showing three generations and how they are connected",
     },
@@ -390,6 +396,7 @@ export default function Home() {
     { key: "call", icon: "phone", content: t.call },
     { key: "birthday", icon: "cake", content: t.birthday },
     { key: "tasks", icon: "tasks", content: t.tasks },
+    { key: "meds", icon: "med", content: t.meds },
   ] as const;
 
   return (
@@ -441,6 +448,18 @@ export default function Home() {
                     <span className="scene-todo">
                       <Icon name="check" size={15} />
                       {t.todoText}
+                    </span>
+                  </div>
+                )}
+                {key === "meds" && (
+                  <div className="scene-mock scene-mock--meds">
+                    <span className="scene-med-icon" aria-hidden="true"><Icon name={icon} size={19} /></span>
+                    <span className="scene-mock-copy">
+                      <strong>{t.medName}</strong>
+                      <small>{example}</small>
+                    </span>
+                    <span className="scene-chip scene-chip--meds">
+                      <Icon name="bell" size={14} />{t.medTime}
                     </span>
                   </div>
                 )}

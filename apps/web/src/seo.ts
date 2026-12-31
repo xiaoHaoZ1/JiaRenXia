@@ -38,7 +38,7 @@ export const PAGES: Record<string, PageSeo> = {
     title: "家人侠 — 家庭关系图、联系提醒与农历生日",
     description:
       "家人侠是一款免费的安卓家庭记事本。记下家人的生日和关系，" +
-      "给家人设联系提醒，把微信消息转成家庭待办，到期提醒。" +
+      "设联系提醒、家庭待办，存下用药档案，到期提醒。" +
       "所有资料只保存在自己手机里，默认不联网、不上传、不用注册。",
     priority: "1.0",
     changefreq: "weekly",
@@ -91,7 +91,7 @@ export const PAGES_EN: Record<string, PageSeo> = {
     title: "JiaRenXia — Family graph, check-in reminders and lunar birthdays",
     description:
       "JiaRenXia is a free Android family notebook. Save birthdays and relationships, " +
-      "set check-in reminders, turn WeChat messages into to-dos, and get reminded on time. " +
+      "set check-in reminders and family to-dos, keep medicine records, and get reminded on time. " +
       "Your records stay on your phone. No account is required.",
     priority: "1.0",
     changefreq: "weekly",
