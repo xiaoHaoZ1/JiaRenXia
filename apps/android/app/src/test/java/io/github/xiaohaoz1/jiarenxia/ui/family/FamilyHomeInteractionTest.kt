@@ -47,6 +47,7 @@ class FamilyHomeInteractionTest {
         onDial: (String) -> Unit = {},
         onShareConnect: () -> Unit = {},
         onOpenTask: (String) -> Unit = {},
+        onOpenDiary: () -> Unit = {},
         onOpenAffairs: () -> Unit = {},
         onLogContact: (String, Long, io.github.xiaohaoz1.jiarenxia.core.model.ContactMethod, String?) -> Unit = { _, _, _, _ -> },
         onLogHomeVisit: (String) -> Unit = {},
@@ -84,6 +85,7 @@ class FamilyHomeInteractionTest {
                         },
                         onManageFavorites = onManage,
                         onOpenTask = onOpenTask,
+                        onOpenDiary = onOpenDiary,
                         onOpenAffairs = onOpenAffairs,
                         onLogContact = onLogContact,
                         onLogHomeVisit = onLogHomeVisit
@@ -347,6 +349,7 @@ class FamilyHomeInteractionTest {
     @Test
     fun 近期关怀默认三条展开五条并触发各族动作() {
         var openedPerson: String? = null
+        var diaryClicks = 0
         var dialed: String? = null
         var openedTask: String? = null
         var openedAffairs = 0
@@ -357,6 +360,7 @@ class FamilyHomeInteractionTest {
         setFamily(
             st,
             onOpenPerson = { openedPerson = it },
+            onOpenDiary = { diaryClicks++ },
             onDial = { dialed = it },
             onOpenTask = { openedTask = it },
             onOpenAffairs = { openedAffairs++ }
@@ -374,7 +378,12 @@ class FamilyHomeInteractionTest {
         composeRule.onNodeWithText("打个电话").performClick()
         assertEquals("13912345678", dialed)
         composeRule.onNodeWithText("查看").performClick()
-        assertEquals("me", openedPerson)
+        assertEquals(1, diaryClicks)
+        assertEquals(null, openedPerson)
+        composeRule.onNodeWithText("你今天 12:30 的药。").performClick()
+        assertEquals(2, diaryClicks)
+        composeRule.onNodeWithText("今天是母亲的生日。").performClick()
+        assertEquals("p2", openedPerson)
         composeRule.onNodeWithText("全部家事 ›").performClick()
         assertEquals(1, openedAffairs)
 

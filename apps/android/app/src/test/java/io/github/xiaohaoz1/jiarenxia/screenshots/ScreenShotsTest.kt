@@ -2030,12 +2030,10 @@ class ScreenShotsTest {
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineWithNav() = navShot("mine_with_nav", "mine") {
-        // 隐藏守护家人侠推荐卡：本截图只验底栏，「守护」断言防的是守护标签复活
         MineContent(
             self = Demo.demoOverview().self.person,
-            guardianPromoDismissed = true
         )
-    }.also { assertTexts("家庭", "家事", "我的", "功能介绍与管理"); assertNoTexts("守护") }
+    }.also { assertTexts("家庭", "家事", "工具", "我的", "功能介绍与管理"); assertNoTexts("守护") }
 
     @Test
     fun navBarDark() = shot("nav_bar_dark", dark = true) {
@@ -4782,6 +4780,8 @@ class ScreenShotsTest {
                 onDone = {}
             )
         }.also {
+            composeRule.onNodeWithText("拿药时问清楚").performClick()
+            composeRule.onNodeWithText("更多设置 · 规格、饭前饭后和备注").performClick()
             assertTexts("记一种药", "拿药时问清楚",
                 "吃多久？能不能长期吃？", "药名", "治什么（可不填）",
                 "每次用量（可不填，如 1 片）", "药品规格（可不填，如 500mg/片）",
@@ -5139,7 +5139,7 @@ class ScreenShotsTest {
             onAdd = { _, _ -> }, onUpdate = { _, _, _ -> }, onDelete = {})
     }
 
-    /** 「我的」页守护家人侠推荐卡（经典）。 */
+    /** 「我的」页不再重复展示守护推荐卡（经典）。 */
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineGuardianPromo() = shot(
@@ -5148,27 +5148,16 @@ class ScreenShotsTest {
     ) {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
+        assertNoTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
     }
 
-    /** 「我的」页守护家人侠推荐卡（家书）。 */
+    /** 「我的」页不再重复展示守护推荐卡（家书）。 */
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineGuardianPromoJiashu() = shot("mine_guardian_promo_jiashu") {
         MineContent(self = Demo.demoOverview().self.person)
     }.also {
-        assertTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
-    }
-
-    /** 「不再显示」后推荐卡整卡隐藏（本机设置，不进备份）。 */
-    @Test
-    fun mineGuardianPromoDismissed() = shot("mine_guardian_promo_dismissed") {
-        MineContent(
-            self = Demo.demoOverview().self.person,
-            guardianPromoDismissed = true
-        )
-    }.also {
-        assertNoTexts("给爸妈的手机装上「守护家人侠」")
+        assertNoTexts("给爸妈的手机装上「守护家人侠」", "去看看", "不再显示")
     }
 
     /** 「帮助与关于」常驻守护家人侠入口行。 */

@@ -22,6 +22,7 @@ import androidx.room.RoomDatabase
  *   其余字段（id、周期、期数、办理记录、提醒）原样保留。
  * v18 +person_facts（「关于TA」，私密：进备份、不进共享/碰一碰/合并）。
  * v19 +home_visit_plans / home_visit_members（回家看看，FAMILY_AFFAIRS 20）。
+ * v27 +med_plans / med_entries（用药计划和本人记录，FAMILY_AFFAIRS 23）。
  * v20 +pregnancies / pregnancy_babies（孕期记录，FAMILY_AFFAIRS 26）；
  *   family_tasks +pregnancy_id / archived（产检事项与归档）。
  * v21 +checklists / checklist_items（待产包等清单，FAMILY_AFFAIRS 26）。
@@ -54,13 +55,13 @@ import androidx.room.RoomDatabase
         ChecklistEntity::class,
         ChecklistItemEntity::class,
         BabyCelebrationEntity::class,
-        MedicationEntity::class,
+        MedicationEntity::class, MedPlan::class, MedEntry::class,
         MedicationPhotoEntity::class,
         MedicationTimeEntity::class,
         MedicationPersonPrefsEntity::class,
         CallQuestionEntity::class
     ],
-    version = 26,
+    version = 27,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -86,6 +87,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun checklistDao(): ChecklistDao
     abstract fun checklistItemDao(): ChecklistItemDao
     abstract fun babyCelebrationDao(): BabyCelebrationDao
+    abstract fun medDiaryDao(): MedDiaryDao
     abstract fun medicationDao(): MedicationDao
     abstract fun medicationTimeDao(): MedicationTimeDao
     abstract fun medicationPersonPrefsDao(): MedicationPersonPrefsDao

@@ -168,7 +168,9 @@ class MedAlarmScheduler @Inject constructor(
         if (slot != null) {
             val fireDate = Instant.ofEpochMilli(scheduledAtMillis)
                 .atZone(ZoneId.systemDefault()).toLocalDate()
+            val handled = medicationRepository.handled(fireDate.toEpochDay())
             val meds = slot.meds.filter {
+                (it.id to it.times.sorted().indexOf(minute)) !in handled &&
                 MedOnTime.scheduledOn(it, fireDate)
             }
             if (meds.isNotEmpty()) {
@@ -212,7 +214,7 @@ class MedAlarmScheduler @Inject constructor(
         val intent = PendingIntent.getActivity(
             context, notifId,
             Intent(context, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_PERSON_ID, personId)
+                .putExtra(MainActivity.EXTRA_TAB, "medLog")
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )

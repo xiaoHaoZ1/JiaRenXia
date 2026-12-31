@@ -52,6 +52,7 @@ data class MedEditUiState(
     val startDate: LocalDate = LocalDate.now(),
     /** 每天服用时刻（0..1439，已排序去重）。 */
     val times: List<Int> = emptyList(),
+    val dailyCount: Int = 0,
     /** 饭前/饭后/随餐；null = 不填。 */
     val meal: MedMeal? = null,
     val note: String = "",
@@ -102,6 +103,7 @@ class MedEditViewModel @Inject constructor(
                 val med = medicationRepository.get(medId)
                 if (med != null) {
                     val photos = medicationRepository.photos(med.id)
+                    val count = medicationRepository.dailyCount(med.id)
                     _ui.value = MedEditUiState(
                         medId = med.id,
                         photos = photos,
@@ -122,6 +124,7 @@ class MedEditViewModel @Inject constructor(
                             ?.let { LocalDate.ofEpochDay(it) },
                         startDate = LocalDate.ofEpochDay(med.startEpochDay),
                         times = med.times,
+                        dailyCount = maxOf(count, med.times.size),
                         meal = med.meal,
                         note = med.note ?: ""
                     )
@@ -184,6 +187,11 @@ class MedEditViewModel @Inject constructor(
         _ui.value = _ui.value.copy(times = (cur + minute).sorted())
     }
 
+    /** 设定每日次数，不要求打开定时提醒。 */
+    fun setDailyCount(count: Int) {
+        _ui.value = _ui.value.copy(dailyCount = count.coerceIn(_ui.value.times.size, MED_TIMES_MAX))
+    }
+
     fun removeTime(minute: Int) {
         _ui.value = _ui.value.copy(times = _ui.value.times - minute)
     }
@@ -197,7 +205,7 @@ class MedEditViewModel @Inject constructor(
         val id = _ui.value.medId ?: return
         viewModelScope.launch {
             when (medicationRepository.markStopped(id, LocalDate.now())) {
-                is FamilyResult.Success -> Unit
+                is FamilyResult.Success -> _ui.value = _ui.value.copy(existing = medicationRepository.get(id))
                 is FamilyResult.Failure ->
                     _ui.value = _ui.value.copy(error = "操作失败，请重试")
             }
@@ -209,7 +217,7 @@ class MedEditViewModel @Inject constructor(
         val id = _ui.value.medId ?: return
         viewModelScope.launch {
             when (medicationRepository.clearStopped(id)) {
-                is FamilyResult.Success -> Unit
+                is FamilyResult.Success -> _ui.value = _ui.value.copy(existing = medicationRepository.get(id))
                 is FamilyResult.Failure ->
                     _ui.value = _ui.value.copy(error = "操作失败，请重试")
             }
@@ -270,6 +278,7 @@ class MedEditViewModel @Inject constructor(
                         note = st.note.ifBlank { null },
                         refillEpochDay = if (usage == MedUsage.LONG_TERM)
                             st.refillDate?.toEpochDay() else null,
+                        dailyCount = st.dailyCount,
                         times = if (!usage.supportsTimes)
                             emptyList() else st.times
                     )

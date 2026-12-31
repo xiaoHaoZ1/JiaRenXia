@@ -1,5 +1,7 @@
 package io.github.xiaohaoz1.jiarenxia.data.backup
 
+import io.github.xiaohaoz1.jiarenxia.data.db.MedPlan
+import io.github.xiaohaoz1.jiarenxia.data.db.MedEntry
 import io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity
 import io.github.xiaohaoz1.jiarenxia.core.model.CalendarType
 import io.github.xiaohaoz1.jiarenxia.core.model.Gender
@@ -167,6 +169,8 @@ data class RestorePlan(
     /** 头像文件名 → 字节。 */
     val avatars: Map<String, ByteArray>,
     /** 文件用途："backup"（默认，旧文件没有该字段）或 "share"（家人共享）。 */
+    val medPlans: List<MedPlan> = emptyList(),
+    val medEntries: List<MedEntry> = emptyList(),
     val medPhotos: List<MedicationPhotoEntity> = emptyList(),
     val purpose: String = "backup",
     /** 家人共享：分享者“我”的 personId。 */
@@ -194,7 +198,8 @@ object BackupJson {
     //   按普通分享/备份解析，collaboration/collabState 字段读取时忽略。
     // v13 备份携带 taskCompletions，分享与碰一碰继续使用 v11；
     //   旧备份缺少该键时按任务 lastDoneDate 补最近一条 legacy 记录。
-    const val SCHEMA_VERSION = 13
+    // v14：私密备份包含每日用药计划和实际记录，分享与碰一碰仍为 v11。
+    const val SCHEMA_VERSION = 14
     const val COLLAB_SCHEMA_VERSION = 12
     /** 解析上限：比本地写出版本高的文件拒绝（更高版本的旧 App 兼容策略）。 */
     const val MAX_SUPPORTED_VERSION = SCHEMA_VERSION
@@ -253,6 +258,8 @@ object BackupJson {
         sharedBy: String? = null,
         /** 人物来源标注（仅碰一碰资料包）：本机人物 id → 当初收到它时的来源 id。 */
         personOrigins: Map<String, String> = emptyMap(),
+        medPlans: List<MedPlan> = emptyList(),
+        medEntries: List<MedEntry> = emptyList(),
         medPhotos: List<MedicationPhotoEntity> = emptyList(),
     ): ByteArray {
         val schemaVersion = if (purpose == "backup") SCHEMA_VERSION else 11
@@ -484,6 +491,21 @@ object BackupJson {
             })
         }
         // 用药记录（可选键）：非空才写——分享/碰一碰文件不携带
+        if (purpose == "backup") {
+            json.put("medPlans", JSONArray().apply {
+                medPlans.forEach { p ->
+                    put(JSONObject().put("id", p.medId).put("since", p.since)
+                        .put("name", p.name).put("dose", p.dose).put("start", p.start)
+                        .put("end", p.end).put("total", p.total).put("times", p.times))
+                }
+            })
+            json.put("medEntries", JSONArray().apply {
+                medEntries.forEach { e ->
+                    put(JSONObject().put("id", e.medId).put("day", e.day)
+                        .put("position", e.position).put("minute", e.minute))
+                }
+            })
+        }
         if (medications.isNotEmpty()) {
             json.put("medications", JSONArray().apply {
                 medications.forEach { (m, times) ->
@@ -1229,6 +1251,32 @@ object BackupJson {
             m to times.map { it.copy(medicationId = m.id) }
         } ?: emptyList()
         uniqueIds(medications.map { it.first.id }, "medications")
+        val medIds = medications.map { it.first.id }.toSet()
+        val privateBackup = root.optString("purpose", "backup") == "backup"
+        fun diaryRows(key: String): List<JSONObject> {
+            if (!privateBackup) return emptyList()
+            val array = root.optJSONArray(key) ?: return emptyList()
+            return List(array.length()) { array.getJSONObject(it) }
+        }
+        val plans = diaryRows("medPlans").map { o ->
+            val p = MedPlan(o.getString("id"), o.getLong("since"), o.getString("name"),
+                if (o.isNull("dose")) null else o.getString("dose"), o.getLong("start"),
+                if (o.isNull("end")) null else o.getLong("end"), o.getInt("total"), o.getString("times"))
+            if (p.medId !in medIds || p.total !in 0..4 || p.name.isBlank() || p.name.length > 30 ||
+                (p.dose?.length ?: 0) > 20 || p.minutes.size > p.total ||
+                p.minutes.any { it !in 0..1439 } || p.minutes.distinct().size != p.minutes.size ||
+                p.times.split(',').sorted() != p.minutes.joinToString(",").split(',').sorted()
+            ) fail("medPlans")
+            p
+        }
+        val entries = diaryRows("medEntries").map { o ->
+            val e = MedEntry(o.getString("id"), o.getLong("day"), o.getInt("position"), o.getInt("minute"))
+            if (e.medId !in medIds || e.position !in 0..3 || e.minute !in -1..1439 ||
+                e.day !in -365243219162L..365241780471L) fail("medEntries")
+            e
+        }
+        if (entries.distinctBy { Triple(it.medId, it.day, it.position) }.size != entries.size ||
+            plans.distinctBy { it.medId to it.since }.size != plans.size) fail("duplicate diary")
 
         // 用药按人开关（可选键）：personId 不在备份人物中的丢弃；
         // on_time_enabled 缺失为 null（第 5 批默认口径）。
@@ -1366,6 +1414,8 @@ object BackupJson {
             checklists = checklists,
             babyCelebrations = babyCelebrations,
             medications = medications,
+            medPlans = plans,
+            medEntries = entries,
             medPhotos = if (root.optString("purpose", "backup") != "backup") emptyList()
             else medications.flatMap { (med, _) ->
                 (0 until MedicationPhotoEntity.LIMIT).mapNotNull { index ->

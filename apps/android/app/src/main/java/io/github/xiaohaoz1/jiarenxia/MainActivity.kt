@@ -83,6 +83,22 @@ class MainActivity : ComponentActivity() {
         // 路由未就绪前保持系统启动页；就绪后按 startRoute 直达首页或进入启动动画
         splash.setKeepOnScreenCondition { startVm.startRoute.value == null }
         super.onCreate(savedInstanceState)
+        // 动态快捷方式使用当前变体包名，正式与调试版各自打开自己的记录。
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val manager = getSystemService(android.content.pm.ShortcutManager::class.java)
+                if (manager != null && manager.dynamicShortcuts.none { it.id == "medLog" }) {
+                    manager.addDynamicShortcuts(listOf(
+                        android.content.pm.ShortcutInfo.Builder(this@MainActivity, "medLog")
+                            .setShortLabel("用药记录")
+                            .setIcon(android.graphics.drawable.Icon.createWithResource(this@MainActivity, R.mipmap.ic_launcher))
+                            .setIntent(Intent(this@MainActivity, MainActivity::class.java)
+                                .setAction(Intent.ACTION_VIEW).putExtra(EXTRA_TAB, "medLog"))
+                            .build()
+                    ))
+                }
+            }
+        }
         enableEdgeToEdge()
         pendingPersonId.value = intent.getStringExtra(EXTRA_PERSON_ID)
         pendingTaskId.value = intent.getStringExtra(EXTRA_TASK_ID)

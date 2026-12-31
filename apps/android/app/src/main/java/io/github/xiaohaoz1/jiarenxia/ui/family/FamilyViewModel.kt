@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
@@ -252,8 +253,10 @@ class FamilyViewModel @Inject constructor(
         coreDataFlow,
         careExtrasFlow,
         carePrefsFlow,
-        nowFlow
-    ) { core, extras, prefs, now ->
+        nowFlow,
+        nowFlow.map { it.today().toEpochDay() }.distinctUntilChanged()
+            .flatMapLatest { medicationRepository.observeHandled(it) }
+    ) { core, extras, prefs, now, handled ->
         if (core.overview == null) return@combine null
         HomeCareSource(
             overview = core.overview,
@@ -266,7 +269,9 @@ class FamilyViewModel @Inject constructor(
             contactLogs = core.logs,
             logsByPerson = core.logsByPerson,
             tasks = extras.tasks,
-            medications = extras.medications,
+            medications = extras.medications.map { med ->
+                med.copy(times = med.times.sorted().filterIndexed { i, _ -> (med.id to i) !in handled })
+            },
             medicationPrefs = extras.medPrefs,
             homePlans = extras.homes,
             careEnabled = prefs.enabled,

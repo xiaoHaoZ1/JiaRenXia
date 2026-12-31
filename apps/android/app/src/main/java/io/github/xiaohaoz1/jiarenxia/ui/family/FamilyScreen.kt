@@ -134,6 +134,7 @@ fun FamilyScreen(
     /** 近期关怀 · 事项：打开事项编辑页。 */
     onOpenTask: (String) -> Unit = {},
     /** 近期关怀 · 全部家事：切到家事 Tab。 */
+    onOpenDiary: () -> Unit = {},
     onOpenAffairs: () -> Unit = {},
     viewModel: FamilyViewModel = hiltViewModel()
 ) {
@@ -168,6 +169,7 @@ fun FamilyScreen(
         onShowAllCore = viewModel::showAllCore,
         onManageFavorites = onManageFavorites,
         onOpenTask = onOpenTask,
+        onOpenDiary = onOpenDiary,
         onOpenAffairs = onOpenAffairs,
         onLogContact = viewModel::logContact,
         onLogHomeVisit = viewModel::logHomeVisit,
@@ -234,6 +236,7 @@ fun FamilyContent(
     /** 近期关怀 → 事项编辑。 */
     onOpenTask: (String) -> Unit = {},
     /** 近期关怀 → 全部家事。 */
+    onOpenDiary: () -> Unit = {},
     onOpenAffairs: () -> Unit = {},
     /** 近期关怀「记一次联系」保存。 */
     onLogContact: (String, Long, ContactMethod, String?) -> Unit = { _, _, _, _ -> },
@@ -336,7 +339,9 @@ fun FamilyContent(
                             onToggleExpand = { careExpanded = !careExpanded },
                             onOpenAffairs = onOpenAffairs,
                             onRow = { item ->
-                                performCareAction(
+                                if (item.kind == io.github.xiaohaoz1.jiarenxia.domain.HomeCareKind.MEDICATION) {
+                                    onOpenDiary()
+                                } else performCareAction(
                                     item = item,
                                     type = item.rowType,
                                     target = item.rowTarget,
@@ -349,7 +354,9 @@ fun FamilyContent(
                                 )
                             },
                             onAction = { item ->
-                                performCareAction(
+                                if (item.kind == io.github.xiaohaoz1.jiarenxia.domain.HomeCareKind.MEDICATION) {
+                                    onOpenDiary()
+                                } else performCareAction(
                                     item = item,
                                     type = item.actionType,
                                     target = item.actionTarget,

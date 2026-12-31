@@ -17,4 +17,6 @@
     <string name="widget_empty_sub">点按查看家事页</string>
     <string name="widget_error">读取失败</string>
     <string name="widget_open_app">点按打开应用</string>
+    <string name="widget_diary_name">今日用药</string>
+    <string name="widget_diary_desc">查看今日进度，展开药名后可逐次记录</string>
 </resources>

@@ -477,6 +477,23 @@ class JrxWidgetRenderTest {
         }
     }
 
+    @Test
+    fun diaryWidget() {
+        captureRemoteViews("diary", WidgetState.Empty, WidgetKind.TIMELINE, 320, 220,
+            WidgetThemeMode.LIGHT, object : GlanceAppWidget() {
+                override suspend fun provideGlance(context: Context, id: GlanceId) {
+                    val day = FIXED_TODAY.toEpochDay()
+                    val data = io.github.xiaohaoz1.jiarenxia.data.DiaryDay("me", FIXED_TODAY,
+                        listOf("示例咀嚼片", "乙片", "丙胶囊").map { name ->
+                            io.github.xiaohaoz1.jiarenxia.data.DiaryRow(
+                                io.github.xiaohaoz1.jiarenxia.data.db.MedPlan(name, day, name, null,
+                                    day, null, 1, ""), day, emptyList(), true)
+                        })
+                    provideContent { DiaryWidgetContent(context, WidgetColors(WidgetThemeMode.LIGHT), data, true) }
+                }
+            })
+    }
+
     private fun captureRemoteViews(
         name: String,
         state: WidgetState,
@@ -484,11 +501,12 @@ class JrxWidgetRenderTest {
         widthDp: Int,
         heightDp: Int,
         themeMode: WidgetThemeMode,
+        widget: GlanceAppWidget = FixtureWidget(state, themeMode, kind),
     ) {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
         val remoteViews = runBlocking {
-            FixtureWidget(state, themeMode, kind).compose(
+            widget.compose(
                 context = activity,
                 size = DpSize(widthDp.dp, heightDp.dp),
             )

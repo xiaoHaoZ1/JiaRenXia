@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -57,7 +58,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxColors
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 
 /**
- * 主界面外壳：底部导航 3 个标签——家庭 / 家事 / 我的。
+ * 主界面外壳：底部导航 4 个标签——家庭 / 家事 / 工具 / 我的。
  * 守护已拆为独立应用「守护家人侠」（C3），不再有守护标签。
  */
 private data class MainTab(
@@ -70,6 +71,7 @@ private data class MainTab(
 private val tabs = listOf(
     MainTab(route = "family", label = "家庭", icon = Icons.Rounded.Home),
     MainTab(route = "reminder", label = "家事", icon = Icons.Rounded.EventNote),
+    MainTab(route = "tools", label = "工具", icon = Icons.Rounded.Build),
     MainTab(route = "mine", label = "我的", icon = Icons.Rounded.Person)
 )
 
@@ -178,6 +180,8 @@ fun MainShell(
     onOpenTombSettings: () -> Unit = {},
     /** 家事页回家看看行：跳回家看看设置页。 */
     onOpenHomeSettings: () -> Unit = {},
+    onDiary: () -> Unit = {},
+    onEditMed: (String, String) -> Unit = { _, _ -> },
     onOpenAppSettings: () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -224,6 +228,7 @@ fun MainShell(
                     onShareConnect = onShareConnect,
                     onManageFavorites = onManageFavorites,
                     onOpenTask = { onOpenTaskEdit(it, null, null, null) },
+                    onOpenDiary = onDiary,
                     onOpenAffairs = { selectTab("reminder") }
                 )
             }
@@ -242,6 +247,12 @@ fun MainShell(
                     onRecent = onRecent,
                     onOpenTombSettings = onOpenTombSettings,
                     onOpenHomeSettings = onOpenHomeSettings
+                )
+            }
+            composable("tools") {
+                io.github.xiaohaoz1.jiarenxia.ui.med.DiaryScreen(
+                    onEdit = onEditMed, onManage = onOpenPerson,
+                    onDiary = onDiary, onGraph = onOpenGraph, onShare = onShareConnect
                 )
             }
             composable("mine") {

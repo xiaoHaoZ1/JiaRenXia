@@ -9,6 +9,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +46,54 @@ class MedicationRepositoryTest : RepoTestBase() {
         purpose = null, note = null,
         refillEpochDay = refill?.toEpochDay(), times = times
     )
+
+    @Test
+    fun 每日记录_无闹钟_拒绝重复写入_跳过更正和撤销() = runTest {
+        val me = createSelf()
+        val date = LocalDate.now()
+        val id = meds.save(draft(me, start = date).copy(dailyCount = 2)).ok()
+        val repo = MedDiaryRepository(db)
+        suspend fun row() = repo.observe(date).first().rows.single()
+        val first = row()
+        assertEquals(listOf(0, 1), first.remaining)
+        assertTrue(repo.change(me, first, 0, 0, true))
+        assertFalse(repo.change(me, first, 0, 0, true))
+        assertFalse(repo.change(me, row(), 1, 0, true))
+        assertFalse(repo.change("other", row(), 1, -1, false))
+        assertTrue(repo.change(me, row(), 1, -1, false))
+        assertEquals(1, row().recorded)
+        assertTrue(row().remaining.isEmpty())
+        assertTrue(repo.change(me, row(), 1, 0, false))
+        assertEquals(2, row().recorded)
+        assertTrue(repo.change(me, row(), 1, null, false))
+        assertEquals(setOf(id to 0), meds.handled(date.toEpochDay()))
+    }
+
+    @Test
+    fun 调整次数保留旧计划且停用期间不生成待记次数() = runTest {
+        val me = createSelf()
+        val start = LocalDate.now().minusDays(4)
+        fun advance(days: Long) {
+            now = start.plusDays(days).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        }
+        advance(0)
+        val original = draft(me, start = start).copy(dailyCount = 2)
+        val id = meds.save(original).ok()
+        val repo = MedDiaryRepository(db)
+        val row = repo.observe(start).first().rows.single()
+        assertTrue(repo.change(me, row, 0, 600, false))
+        advance(1)
+        meds.save(original.copy(id = id, dailyCount = 1)).ok()
+        advance(2)
+        meds.markStopped(id, start.plusDays(2)).ok()
+        advance(4)
+        meds.clearStopped(id).ok()
+        assertEquals(2, repo.observe(start).first().total)
+        assertEquals(1, repo.observe(start).first().recorded)
+        assertEquals(1, repo.observe(start.plusDays(1)).first().total)
+        assertEquals(0, repo.observe(start.plusDays(3)).first().total)
+        assertEquals(1, repo.observe(start.plusDays(4)).first().total)
+    }
 
     // ---------- 新建与读取 ----------
 
