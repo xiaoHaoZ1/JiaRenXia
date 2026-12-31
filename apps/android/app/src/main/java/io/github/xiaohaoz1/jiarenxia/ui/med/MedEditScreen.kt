@@ -87,6 +87,7 @@ data class MedEditCallbacks(
     val onCoursePending: (Boolean) -> Unit = {},
     val onRefillDate: (LocalDate?) -> Unit = {},
     val onStartDate: (LocalDate) -> Unit = {},
+    val onDailyCount: (Int) -> Unit = {},
     val onAddTime: (Int) -> Unit = {},
     val onRemoveTime: (Int) -> Unit = {},
     val onMeal: (MedMeal?) -> Unit = {},
@@ -135,6 +136,7 @@ fun MedEditScreen(
             onCoursePending = viewModel::setCoursePending,
             onRefillDate = viewModel::setRefillDate,
             onStartDate = viewModel::setStartDate,
+            onDailyCount = viewModel::setDailyCount,
             onAddTime = viewModel::addTime,
             onRemoveTime = viewModel::removeTime,
             onMeal = viewModel::setMeal,
@@ -183,8 +185,8 @@ fun MedEditContent(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    // 「拿药时问清楚」：新建默认展开，编辑默认收起
-    var askOpen by remember(st.medId) { mutableStateOf(st.medId == null) }
+    // 「拿药时问清楚」：默认收起，先展示必填信息
+    var askOpen by remember(st.medId) { mutableStateOf(false) }
 
     var moreFields by remember(st.medId) { mutableStateOf(false) }
     val missing = when {
@@ -325,32 +327,12 @@ fun MedEditContent(
                 TextButton(onClick = { moreFields = true }) { Text(if (st.medId == null) "补充用法、规格和备注" else "查看或编辑用法、规格和备注") }
                 return@Column
             }
-            // 治什么
-            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                OutlinedTextField(
-                    value = st.purpose,
-                    onValueChange = cb.onPurpose,
-                    label = { Text("治什么（可不填）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
             // 每次用量
             JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 OutlinedTextField(
                     value = st.dose,
                     onValueChange = cb.onDose,
                     label = { Text("每次用量（可不填，如 1 片）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            // 药品规格
-            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                OutlinedTextField(
-                    value = st.spec,
-                    onValueChange = cb.onSpec,
-                    label = { Text("药品规格（可不填，如 500mg/片）") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -430,6 +412,22 @@ fun MedEditContent(
             // 每天几点吃（需要时吃不显示）
             if (st.usage?.supportsTimes == true) {
                 JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    if (!st.familyArchive) {
+                        val count = maxOf(st.dailyCount, st.times.size)
+                        Text("每天记录几次", style = MaterialTheme.typography.titleSmall)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.material3.TextButton(
+                                onClick = { cb.onDailyCount(count - 1) }, enabled = count > st.times.size
+                            ) { Text("−") }
+                            Text(if (count == 0) "不记录" else "$count 次")
+                            androidx.compose.material3.TextButton(
+                                onClick = { cb.onDailyCount(count + 1) }, enabled = count < 4
+                            ) { Text("＋") }
+                        }
+                        Text("只记次数也可以。提醒时刻按顺序对应各次记录。",
+                            style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(12.dp))
+                    }
                     Text("每天几点吃（可不填）",
                         style = MaterialTheme.typography.titleSmall)
                     if (st.times.isNotEmpty()) {
@@ -465,6 +463,30 @@ fun MedEditContent(
                         enabled = st.times.size < MED_TIMES_MAX
                     ) { Text("添加时刻") }
                 }
+            }
+            if (!st.familyArchive && st.medId == null && !moreFields) {
+                TextButton(onClick = { moreFields = true }) { Text("更多设置 · 规格、饭前饭后和备注") }
+                return@Column
+            }
+            // 治什么
+            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                OutlinedTextField(
+                    value = st.purpose,
+                    onValueChange = cb.onPurpose,
+                    label = { Text("治什么（可不填）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            // 药品规格
+            JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                OutlinedTextField(
+                    value = st.spec,
+                    onValueChange = cb.onSpec,
+                    label = { Text("药品规格（可不填，如 500mg/片）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
             // 饭前饭后
             JrxCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -536,7 +558,7 @@ fun MedEditContent(
         AlertDialog(
             onDismissRequest = { deleteConfirm = false },
             title = { Text("删除这条用药记录？") },
-            text = { Text("删除后不能恢复。") },
+            text = { Text("药品、照片和历次用药记录都会删除，不能恢复。想保留记录可选择停用。") },
             confirmButton = {
                 TextButton(onClick = { deleteConfirm = false; cb.onDelete() }) {
                     Text("删除", color = MaterialTheme.colorScheme.error)

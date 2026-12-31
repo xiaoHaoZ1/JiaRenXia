@@ -2044,12 +2044,12 @@ class ScreenShotsTest {
     @Test
     @Config(qualifiers = "w412dp-h1500dp-xxhdpi")
     fun mineWithNav() = navShot("mine_with_nav", "mine") {
-        // 未启用时仅保留本机守护入口，底栏为三栏
+        // 未启用时仅保留本机守护入口，底栏为四栏
         MineContent(
             self = Demo.demoOverview().self.person,
         )
     }.also {
-        assertTexts("家庭", "家事", "我的", "功能介绍与管理", "本机守护")
+        assertTexts("家庭", "家事", "工具", "我的", "功能介绍与管理", "本机守护")
         check(composeRule.onAllNodes(hasText("守护", substring = false)).fetchSemanticsNodes().isEmpty())
     }
 
@@ -4658,6 +4658,8 @@ class ScreenShotsTest {
                 onDone = {}
             )
         }.also {
+            composeRule.onNodeWithText("拿药时问清楚").performClick()
+            composeRule.onNodeWithText("更多设置 · 规格、饭前饭后和备注").performClick()
             assertTexts("记一种药", "拿药时问清楚",
                 "吃多久？能不能长期吃？", "药名", "治什么（可不填）",
                 "每次用量（可不填，如 1 片）", "药品规格（可不填，如 500mg/片）",

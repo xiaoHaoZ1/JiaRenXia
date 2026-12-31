@@ -2,6 +2,9 @@ package io.github.xiaohaoz1.jiarenxia.data
 
 import io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity
 import androidx.room.withTransaction
+import io.github.xiaohaoz1.jiarenxia.data.db.MedPlan
+import java.time.Instant
+import java.time.ZoneId
 import io.github.xiaohaoz1.jiarenxia.core.model.MedMeal
 import io.github.xiaohaoz1.jiarenxia.core.model.MedUsage
 import io.github.xiaohaoz1.jiarenxia.core.model.Medication
@@ -37,7 +40,8 @@ data class MedicationDraft(
     /** 每天服用时刻（0..1439，至多 4 个）；AS_NEEDED 忽略。 */
     val times: List<Int>,
     /** null 保留照片，空列表清除照片。 */
-    val photos: List<ByteArray>? = null
+    val photos: List<ByteArray>? = null,
+    val dailyCount: Int? = null
 )
 
 /**
@@ -47,6 +51,11 @@ data class MedicationDraft(
  * AS_NEEDED 清空时刻。
  */
 interface MedicationRepository {
+    /** 未配置时不自动创建额外次数。 */
+    suspend fun dailyCount(id: String): Int = 0
+    /** 已记录或跳过的时刻不再提醒。 */
+    fun observeHandled(day: Long): Flow<Set<Pair<String, Int>>> = kotlinx.coroutines.flow.flowOf(emptySet())
+    suspend fun handled(day: Long): Set<Pair<String, Int>> = emptySet()
     /** 某人的用药记录（新的在前；时刻随药带出）。 */
     fun observeForPerson(personId: String): Flow<List<Medication>>
     /** 全部用药记录（提醒 worker / 同步用；变化触发 reconcile）。 */
@@ -76,6 +85,14 @@ class MedicationRepositoryImpl @Inject constructor(
     private val ids: IdGenerator,
     private val clock: TimeSource
 ) : MedicationRepository {
+
+    override suspend fun dailyCount(id: String) = db.medDiaryDao().latest(id)?.total ?: 0
+
+    override fun observeHandled(day: Long) = db.medDiaryDao().observeDay(day)
+        .map { rows -> rows.map { it.medId to it.position }.toSet() }
+
+    override suspend fun handled(day: Long) = db.medDiaryDao().entriesOn(day)
+        .map { it.medId to it.position }.toSet()
 
     private val medDao get() = db.medicationDao()
     private val timeDao get() = db.medicationTimeDao()
@@ -145,7 +162,8 @@ class MedicationRepositoryImpl @Inject constructor(
         } else {
             draft.times.map { it }.distinct().sorted()
         }
-        if (times.size > 4 || times.any { it !in 0..1439 }) {
+        val total = if (draft.usage.supportsTimes) maxOf(draft.dailyCount ?: 0, times.size) else 0
+        if (total !in 0..4 || times.size > 4 || times.any { it !in 0..1439 }) {
             return FamilyResult.Failure(FamilyError.InvalidMedTimes)
         }
         // 开始日期必须是合法公历日
@@ -208,6 +226,19 @@ class MedicationRepositoryImpl @Inject constructor(
             timeDao.insertAll(
                 times.map { MedicationTimeEntity(medId, it) }
             )
+            if (person.isSelf) {
+                val diary = db.medDiaryDao()
+                val previous = diary.latest(medId)
+                val day = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+                val lastDay = courseDays?.let { draft.startEpochDay + it - 1 }
+                val stopDay = old?.stoppedEpochDay?.minus(1)
+                val plan = MedPlan(medId, if (previous == null) minOf(day, draft.startEpochDay) else day,
+                    name, dose, draft.startEpochDay, listOfNotNull(lastDay, stopDay).minOrNull(),
+                    total, times.joinToString(","))
+                if (previous?.copy(since = plan.since) != plan) {
+                    diary.savePlans(listOf(plan))
+                }
+            }
             FamilyResult.Success(medId)
         }
     }
@@ -220,15 +251,28 @@ class MedicationRepositoryImpl @Inject constructor(
             return@withTransaction FamilyResult.Failure(FamilyError.MedicationNotFound)
         }
         medDao.markStopped(id, today.toEpochDay(), clock.now())
+        // 把停用间隔写入计划，以后重新启用时不产生这几天的待记次数。
+        val day = today.toEpochDay()
+        db.medDiaryDao().latest(id)?.let { plan ->
+            db.medDiaryDao().savePlans(listOf(plan.copy(since = day, end = day - 1)))
+        }
         FamilyResult.Success(Unit)
     }
 
     override suspend fun clearStopped(id: String): FamilyResult<Unit> =
         db.withTransaction {
-            if (medDao.get(id) == null) {
-                return@withTransaction FamilyResult.Failure(FamilyError.MedicationNotFound)
+            val med = medDao.get(id)
+                ?: return@withTransaction FamilyResult.Failure(FamilyError.MedicationNotFound)
+            val now = clock.now()
+            medDao.clearStopped(id, now)
+            if (med.stoppedEpochDay != null && db.personDao().getSelf()?.id == med.personId) {
+                val day = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+                val minutes = timeDao.getForMedication(id).map { it.minuteOfDay }.sorted()
+                val count = db.medDiaryDao().latest(id)?.total ?: minutes.size
+                db.medDiaryDao().savePlans(listOf(MedPlan(id, day, med.name, med.dose,
+                    med.startEpochDay, med.courseDays?.let { med.startEpochDay + it - 1 },
+                    count, minutes.joinToString(","))))
             }
-            medDao.clearStopped(id, clock.now())
             FamilyResult.Success(Unit)
         }
 

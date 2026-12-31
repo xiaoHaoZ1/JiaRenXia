@@ -483,7 +483,7 @@ class BackupManagerTest : RepoTestBase() {
         val plan = BackupJson.parsePlan(plain)
         java.util.zip.ZipInputStream(plain.inputStream()).use { zip ->
             assertEquals("backup.json", zip.nextEntry.name)
-            assertEquals(13, org.json.JSONObject(zip.readBytes().toString(Charsets.UTF_8)).getInt("schemaVersion"))
+            assertEquals(14, org.json.JSONObject(zip.readBytes().toString(Charsets.UTF_8)).getInt("schemaVersion"))
         }
         // 字号系数随设置往返（新格式为数值串）
         assertEquals("1.15", plan.settings?.fontScale)
@@ -2236,9 +2236,23 @@ class BackupManagerTest : RepoTestBase() {
         val full = backup.inspect(ByteArrayInputStream(out.toByteArray()), pw)
             .getOrThrow()
         assertEquals(1, full.medications.size)
+        val diary = db.medDiaryDao()
+        val version = io.github.xiaohaoz1.jiarenxia.data.db.MedPlan("med1", 20000, "测试", null, 20000, null, 2, "480")
+        val entry = io.github.xiaohaoz1.jiarenxia.data.db.MedEntry("med1", 20000, 0, 491)
+        diary.savePlans(listOf(version))
+        diary.saveEntries(listOf(entry))
+        val diaryOut = ByteArrayOutputStream()
+        backup.export(diaryOut, pw)
+        val withDiary = backup.inspect(ByteArrayInputStream(diaryOut.toByteArray()), pw).getOrThrow()
+        db.medicationDao().deleteAll()
+        backup.restore(withDiary)
+        assertEquals(listOf(version), diary.plans())
+        assertEquals(listOf(entry), diary.entries())
         // ShareImport.fromBackup：用药与按人开关一并剥掉
         val stripped = io.github.xiaohaoz1.jiarenxia.domain.ShareImport
-            .fromBackup(full)
+            .fromBackup(withDiary)
+        assertTrue(stripped.medEntries.isEmpty())
+        assertTrue(stripped.medPlans.isEmpty())
         assertEquals(1, full.medPhotos.size)
         assertTrue(stripped.medPhotos.isEmpty())
         assertTrue(stripped.medications.isEmpty())

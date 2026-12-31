@@ -225,6 +225,21 @@ class MedAlarmSchedulerTest : io.github.xiaohaoz1.jiarenxia.data.RepoTestBase() 
     }
 
     @Test
+    fun 同一时刻只提醒尚未记录的药() = runTest {
+        selfId = createSelf()
+        val first = addMed(name = "甲药")
+        addMed(name = "乙药")
+        db.medDiaryDao().saveEntries(listOf(
+            io.github.xiaohaoz1.jiarenxia.data.db.MedEntry(first, today.toEpochDay(), 0, 475)
+        ))
+        val trigger = atToday(480)
+        nowMillis = trigger + 60_000
+        scheduler.onAlarmFired(selfId, 480, trigger)
+        val title = notificationTitles().single()
+        assertTrue("乙药" in title && "甲药" !in title)
+    }
+
+    @Test
     fun `触发后一小时内按时发一小时外不发且排下一次`() = runTest {
         selfId = createSelf()
         addMed()

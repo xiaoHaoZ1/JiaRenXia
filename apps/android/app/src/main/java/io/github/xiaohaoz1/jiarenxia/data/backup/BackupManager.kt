@@ -1,5 +1,7 @@
 package io.github.xiaohaoz1.jiarenxia.data.backup
 
+import io.github.xiaohaoz1.jiarenxia.data.db.MedPlan
+import io.github.xiaohaoz1.jiarenxia.data.db.MedEntry
 import io.github.xiaohaoz1.jiarenxia.data.db.MedicationPhotoEntity
 import android.content.Context
 import android.app.NotificationManager
@@ -97,6 +99,8 @@ class BackupManager @Inject constructor(
                 },
                 medicationPrefs = medicationPrefs,
                 medPhotos = medPhotos,
+                medPlans = persons.medPlans,
+                medEntries = persons.medEntries,
                 callQuestions = callQuestions,
                 settings = BackupSettings(
                     themeMode = settings.themeMode.first(),
@@ -250,6 +254,8 @@ class BackupManager @Inject constructor(
         checklistItems = db.checklistItemDao().getAll(),
         babyCelebrations = db.babyCelebrationDao().getAll(),
         medications = db.medicationDao().getAll(),
+        medPlans = db.medDiaryDao().plans(),
+        medEntries = db.medDiaryDao().entries(),
         medPhotos = db.medicationDao().allPhotos(),
         medicationTimes = db.medicationTimeDao().getAll(),
         medicationPrefs = db.medicationPersonPrefsDao().getAll(),
@@ -502,6 +508,16 @@ class BackupManager @Inject constructor(
                     if (times.isNotEmpty()) db.medicationTimeDao().insertAll(times)
                 }
             }
+            // 旧备份只从原时刻还原计划，不能推断实际服用情况。
+            val planned = plan.medPlans.map { it.medId }.toSet()
+            val legacy = plan.medications.mapNotNull { (m, times) ->
+                if (m.id in planned || times.isEmpty() || m.stoppedEpochDay != null) null
+                else MedPlan(m.id, java.time.LocalDate.MIN.toEpochDay(), m.name, m.dose,
+                    m.startEpochDay, m.courseDays?.let { m.startEpochDay + it - 1 },
+                    times.size, times.map { it.minuteOfDay }.sorted().joinToString(","))
+            }
+            db.medDiaryDao().savePlans(plan.medPlans + legacy)
+            db.medDiaryDao().saveEntries(plan.medEntries)
             if (plan.medPhotos.isNotEmpty()) db.medicationDao().insertPhotos(plan.medPhotos)
             if (plan.medicationPrefs.isNotEmpty()) {
                 db.medicationPersonPrefsDao().upsertAll(plan.medicationPrefs)
@@ -788,6 +804,8 @@ class BackupManager @Inject constructor(
             .CallQuestionEntity>,
         val taskCompletions: List<io.github.xiaohaoz1.jiarenxia.data.db
             .FamilyTaskCompletionEntity>,
-        val medPhotos: List<MedicationPhotoEntity>
+        val medPhotos: List<MedicationPhotoEntity>,
+        val medPlans: List<MedPlan>,
+        val medEntries: List<MedEntry>
     )
 }

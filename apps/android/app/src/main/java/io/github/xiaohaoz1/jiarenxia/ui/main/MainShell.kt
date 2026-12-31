@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -60,8 +61,7 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxColors
 import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 
 /**
- * 主界面外壳：底部导航 3 个标签——家庭 / 家事 / 我的。
- * 守护开启后按需显示第四栏。
+ * 主界面外壳：家庭、家事、工具、我的。守护按需显示。
  */
 private data class MainTab(
     val route: String,
@@ -74,6 +74,7 @@ private fun tabs(showGuardian: Boolean) = listOfNotNull(
     MainTab(route = "family", label = "家庭", icon = Icons.Rounded.Home),
     MainTab(route = "reminder", label = "家事", icon = Icons.Rounded.EventNote),
     if (showGuardian) MainTab("guardian", "守护", Icons.Rounded.Security) else null,
+    MainTab(route = "tools", label = "工具", icon = Icons.Rounded.Build),
     MainTab(route = "mine", label = "我的", icon = Icons.Rounded.Person)
 )
 
@@ -182,6 +183,8 @@ fun MainShell(
     onOpenTombSettings: () -> Unit = {},
     /** 家事页回家看看行：跳回家看看设置页。 */
     onOpenHomeSettings: () -> Unit = {},
+    onDiary: () -> Unit = {},
+    onEditMed: (String, String) -> Unit = { _, _ -> },
     onOpenAppSettings: () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -251,6 +254,13 @@ fun MainShell(
                 )
             }
             composable("guardian") { LocalGuardianScreen(onOpenAppSettings) }
+            composable("tools") {
+                io.github.xiaohaoz1.jiarenxia.ui.med.DiaryScreen(
+                    onEdit = onEditMed, onManage = onOpenPerson,
+                    onGuardian = { selectTab("guardian") },
+                    onDiary = onDiary, onGraph = onOpenGraph, onShare = onShareConnect
+                )
+            }
             composable("mine") {
                 MineScreen(
                     onOpenGuardian = { selectTab("guardian") },

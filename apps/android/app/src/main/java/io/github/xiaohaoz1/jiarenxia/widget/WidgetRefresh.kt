@@ -50,6 +50,9 @@ object WidgetRefresh {
             ep.settings().widgetThemeMode.drop(1).collect { ticks.tryEmit(Unit) }
         }
         scope.launch {
+            ep.settings().elderMode.drop(1).collect { ticks.tryEmit(Unit) }
+        }
+        scope.launch {
             ep.settings().themeStyle.drop(1).collect { ticks.tryEmit(Unit) }
         }
         scope.launch {
@@ -69,12 +72,13 @@ object WidgetRefresh {
         }
     }
 
-    /** 同一份刷新入口同时更新三个插件，关闭未添加的插件时 updateAll 自然无操作。 */
+    /** 同一份刷新入口同时更新所有插件，关闭未添加的插件时 updateAll 自然无操作。 */
     suspend fun refreshAll(context: Context) {
         val app = context.applicationContext
         updateSafely(JrxAppWidget(), app)
         updateSafely(JrxCoupleWidget(), app)
         updateSafely(JrxLifeWidget(), app)
+        updateSafely(DiaryWidget(), app)
     }
 
     private suspend fun updateSafely(widget: GlanceAppWidget, app: Context) {
@@ -102,6 +106,6 @@ object WidgetRefresh {
         "persons", "phone_numbers", "relationships", "custom_titles",
         "person_alias", "important_dates", "reminder_preferences",
         "reminder_offsets", "family_tasks", "family_task_offsets",
-        "contact_plans", "contact_logs",
+        "contact_plans", "contact_logs", "med_plans", "med_entries", "medications",
     )
 }

@@ -79,6 +79,7 @@ fun MedicationCard(
     /** 系统状态提示（通知关 / 缺精确闹钟权限），由调用方按系统实况给出。 */
     onTimeHint: MedOnTimeHint = MedOnTimeHint.NONE,
     onSetOnTime: (Boolean) -> Unit = {},
+    onOpenDiary: () -> Unit = {},
     isSelf: Boolean = false
 ) {
     val active = medications.filter { it.stoppedEpochDay == null }
@@ -164,6 +165,7 @@ fun MedicationCard(
                 }
             }
         }
+        if (isSelf) TextButton(onClick = onOpenDiary) { Text("用药记录  ›") }
         if (isSelf && hasTimed) {
             // 「按时吃提醒」按人开关：生效值显示，两个用药开关都开才可改
             Row(

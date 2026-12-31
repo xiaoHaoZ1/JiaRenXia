@@ -153,6 +153,7 @@ fun PersonDetailScreen(
     /** 用药卡：null = 新建，id = 编辑。 */
     onOpenMedEdit: (String?) -> Unit = {},
     /** 「给医生看」页。 */
+    onOpenDiary: () -> Unit = {},
     onOpenMedDoctor: () -> Unit = {},
     /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
     onOpenContactStats: (String, Boolean) -> Unit = { _, _ -> },
@@ -245,6 +246,7 @@ fun PersonDetailScreen(
         onOpenChecklist = onOpenChecklist,
         onOpenBirth = onOpenBirth,
         onOpenMedEdit = onOpenMedEdit,
+        onOpenDiary = onOpenDiary,
         onOpenMedDoctor = onOpenMedDoctor,
         onOpenContactStats = onOpenContactStats,
         onRecent = onRecent,
@@ -380,6 +382,7 @@ fun PersonDetailContent(
     onOpenBirth: (String, Boolean) -> Unit = { _, _ -> },
     /** 用药卡：null = 新建，id = 编辑。 */
     onOpenMedEdit: (String?) -> Unit = {},
+    onOpenDiary: () -> Unit = {},
     onOpenMedDoctor: () -> Unit = {},
     /** 查看该人物的联系统计（单人会直接筛选到该人）。 */
     onOpenContactStats: (String, Boolean) -> Unit = { _, _ -> },
@@ -1071,6 +1074,7 @@ fun PersonDetailContent(
                         courseRefillEnabled = st.medCourseRefillEnabled,
                         onSetCourseRefill = onSetMedCourseRefill,
                         onOpenEdit = onOpenMedEdit,
+                        onOpenDiary = onOpenDiary,
                         onOpenDoctor = onOpenMedDoctor,
                         onTimeEnabled = st.medOnTimeEffective,
                         onTimeSwitchEnabled = st.medOnTimeSwitchOn,

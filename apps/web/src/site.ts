@@ -16,21 +16,21 @@ export const SITE = {
   qqGroupUrl: "https://qm.qq.com/q/Z94pErlPmo",
   qqGroupQr: "/qq-group.jpg",
   /** 当前可下载的 Android 版本；留空表示尚未发布。 */
-  apkVersion: "2.9.2",
+  apkVersion: "2.10.0",
   /** 与安装包一致的 versionCode；App 端「联网检查更新」按它判断新旧。 */
-  apkVersionCode: 73,
+  apkVersionCode: 74,
   /** 本版更新说明（App 更新弹窗与下载页都可能展示；发布时与安装包同步更新）。 */
-  apkNotes: "家庭首页移除近期关怀、生日倒计时和联系到期提示，保留家人名单、关系图、共享与快捷拨号。待办和提醒统一在家事页查看，原有提醒设置不变。",
+  apkNotes: "新增「工具」页，可直接记下每次用药时间，按天查看、补记、更正或跳过。每天次数和提醒时刻可分开设置，已记录或跳过的次数不再提醒。新增「今日用药」桌面小组件和用药记录快捷方式。记录随完整加密备份保存，不参与家人共享。",
   /** APK 文件大小与 SHA-256（供下载页核对；发布时与安装包同步更新）。 */
-  apkSizeBytes: 4296483,
-  apkSha256: "ad3954634d449424743ff85fd05cdb136b6f8e97b6c3d5ecad94be9b304a027b",
+  apkSizeBytes: 4330679,
+  apkSha256: "c102987b972f72957b224a09cf99d031a9fab3ecc0e769c9666080cee90d5ce0",
   /** APK 下载地址：下载服务 dl.jiarenxia.com（Worker jrx-dl + R2 jrx-download），
    * 按版本命名；按 ?src=（web/update/legacy/direct）分日期计数到 D1。 */
-  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.9.2.apk`,
+  apkDownloadUrl: `${DOWNLOAD_BASE}/jiarenxia-2.10.0.apk`,
   /** 备用下载：同一个正式包上传到公开仓库 GitHub Release（tag v<版本>，文件名同 R2），
    * 国内部分线路比 dl 快。留空则下载页不显示备用链接；须与 apkVersion 一致，
    * 不一致时 prerender 直接让构建失败。 */
-  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.9.2/jiarenxia-2.9.2.apk",
+  apkGithubUrl: "https://github.com/xiaoHaoZ1/JiaRenXia/releases/download/v2.10.0/jiarenxia-2.10.0.apk",
 };
 
 /** 家人侠测试版：debug 构建（applicationId com.jiarenxia.app.debug、debug 签名，

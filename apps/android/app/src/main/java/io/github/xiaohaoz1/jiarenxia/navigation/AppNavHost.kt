@@ -296,7 +296,8 @@ fun AppNavHost(
             onTabPendingConsumed()
             return@LaunchedEffect
         }
-        tabRequests.value = tab
+        if (tab == "medLog") navController.navigate("medLog") { launchSingleTop = true }
+        else if (tab in listOf("family", "reminder", "tools", "mine", "guardian")) tabRequests.value = tab
         onTabPendingConsumed()
     }
 
@@ -438,6 +439,8 @@ fun AppNavHost(
                 onOpenAppSettings = {
                     io.github.xiaohaoz1.jiarenxia.guardian.sys.OemSettings.openAppDetails(context)
                 },
+                onDiary = { navController.navigate("medLog") },
+                onEditMed = { id, owner -> navController.navigate(Routes.medEdit(id, owner)) },
                 onOpenPerson = { navController.navigate(Routes.person(it)) },
                 onAddFamily = { navController.navigate(Routes.ADD_FAMILY) },
                 onSearch = { navController.navigate(Routes.SEARCH) },
@@ -516,6 +519,7 @@ fun AppNavHost(
                 onOpenMedEdit = { medId ->
                     navController.navigate(Routes.medEdit(medId ?: "", personId))
                 },
+                onOpenDiary = { navController.navigate("medLog") },
                 onOpenMedDoctor = {
                     navController.navigate(Routes.medDoctor(personId))
                 },
@@ -523,6 +527,14 @@ fun AppNavHost(
                 onOpenContactStats = { id, history ->
                     navController.navigate(Routes.contactStats(id, history))
                 }
+            )
+        }
+
+        composable("medLog") {
+            io.github.xiaohaoz1.jiarenxia.ui.med.DiaryScreen(
+                onBack = { navController.popBackStack() },
+                onManage = { navController.navigate(Routes.person(it)) },
+                onEdit = { id, owner -> navController.navigate(Routes.medEdit(id, owner)) }
             )
         }
 
