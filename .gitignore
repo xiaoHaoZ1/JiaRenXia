@@ -32,6 +32,7 @@ node_modules/
 /apps/web/public/chishenme.apk
 /apps/web/public/pengyouxia.apk
 /apps/web/test-results/
+/apps/web/test-results*/
 /apps/web/playwright-report/
 __pycache__/
 *.py[cod]
