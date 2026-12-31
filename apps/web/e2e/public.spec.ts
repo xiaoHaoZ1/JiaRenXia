@@ -282,15 +282,16 @@ test("微信内打开：提示条 + 拦截下载弹窗", async ({ browser }) => 
   }
 });
 
-test("首页星图切换家人的提醒示例", async ({ page }) => {
+test("首页提醒示例切换家人", async ({ page }) => {
   await page.goto("/");
-  const stars = page.locator(".constellation");
-  await expect(stars.getByRole("button", { name: "爷爷", pressed: true })).toBeVisible();
-  await stars.getByRole("button", { name: "妈妈" }).click();
-  await expect(stars.locator("output")).toContainText("周六回家，陪她一起包饺子");
-  await expect(stars.getByRole("button", { pressed: true })).toHaveText("妈妈");
-  await expect(stars.locator("img")).toHaveJSProperty("complete", true);
-  expect(await stars.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const board = page.locator(".family-board");
+  await expect(board.getByRole("button", { name: "爷爷", pressed: true })).toBeVisible();
+  await board.getByRole("button", { name: "妈妈" }).click();
+  await expect(board.locator("output")).toContainText("周六回家，陪她一起包饺子");
+  await expect(board.getByRole("button", { pressed: true })).toContainText("妈妈");
+  const avatar = board.locator(".family-board-head img");
+  await expect(avatar).toHaveJSProperty("complete", true);
+  expect(await avatar.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
 test("首页大标题两行各自单行不折行", async ({ page }) => {

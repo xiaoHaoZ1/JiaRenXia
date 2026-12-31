@@ -1,9 +1,56 @@
 <!doctype html><meta charset="utf-8">
 <style>
-body{margin:0;background:radial-gradient(circle at 76% 50%,#594477,#101731 50%);color:white;font:32px "Microsoft YaHei";padding:130px 90px}
-img{float:right;margin:50px 60px;width:260px;transform:rotate(9deg);box-shadow:0 0 0 60px #ffffff0b,0 0 0 140px #ffffff08;border-radius:24%}
-h1{font-size:72px;margin:36px 0}span{color:#ffab92}
+*{box-sizing:border-box}
+body{
+  margin:0;width:1200px;height:630px;position:relative;overflow:hidden;
+  background:
+    repeating-linear-gradient(to bottom,transparent 0 34px,rgba(217,207,190,.42) 34px 35px),
+    #f3ede2;
+  color:#1f2a29;font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+}
+.halo{
+  position:absolute;right:34px;top:42px;width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,208,76,.5) 0%,rgba(255,208,76,0) 68%);
+}
+.art{
+  position:absolute;right:76px;top:118px;width:356px;height:356px;border-radius:24%;
+  overflow:hidden;background:#ffd04c;transform:rotate(2deg);
+  box-shadow:0 28px 56px -28px rgba(125,75,18,.55),0 6px 14px rgba(125,75,18,.14);
+}
+.art img{display:block;width:100%;height:100%;object-fit:cover}
+.copy{position:absolute;left:72px;top:62px;width:650px}
+.brand{display:flex;align-items:center;gap:14px;color:#b23e2d;font-size:26px;font-weight:700;letter-spacing:4px}
+.seal{
+  display:inline-grid;place-items:center;width:44px;height:44px;border-radius:6px;
+  background:#b23e2d;color:#f8ede0;font-family:"KaiTi","STKaiti",serif;font-size:29px;
+  letter-spacing:0;transform:rotate(-4deg);
+}
+h1{margin:30px 0 0;font-size:70px;line-height:1.2;letter-spacing:-2px;font-weight:700}
+h1 span{display:block;color:#b23e2d}
+.feats{
+  display:flex;align-items:center;gap:22px;margin:34px 0 0;padding:0;list-style:none;
+  color:#0c4247;font-size:27px;font-weight:600;letter-spacing:1px;
+}
+.feats li+li{position:relative;padding-left:24px}
+.feats li+li::before{
+  content:"";position:absolute;left:0;top:50%;width:5px;height:5px;border-radius:50%;
+  background:#b23e2d;transform:translateY(-50%);
+}
+.foot{
+  position:absolute;left:72px;bottom:52px;width:660px;padding-top:18px;
+  border-top:1px solid #d9cfbe;display:flex;align-items:center;justify-content:space-between;
+}
+.motto{font-family:"KaiTi","STKaiti",serif;font-size:26px;letter-spacing:2px;color:#776f63}
+.site{font-size:21px;letter-spacing:3px;color:#776f63}
 </style>
-<img src="../../../assets/brand/logo.png">家人侠　·　JIARENXIA.COM
-<h1>记得联系家人，<br><span>也记得家里的事。</span></h1>
-联系提醒　/　农历生日　/　家庭待办
+<div class="halo"></div>
+<div class="art"><img src="../../../assets/brand/logo.png" alt=""></div>
+<div class="copy">
+  <div class="brand"><span class="seal">家</span>家人侠　·　JIARENXIA.COM</div>
+  <h1>记得联系家人，<span>也记得家里的事。</span></h1>
+  <ul class="feats"><li>联系提醒</li><li>农历生日</li><li>家庭待办</li></ul>
+</div>
+<div class="foot">
+  <span class="motto">献给每一位有孝心的人。</span>
+  <span class="site">jiarenxia.com</span>
+</div>

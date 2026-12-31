@@ -1,4 +1,4 @@
-// 从 assets/brand 的彩色和单色原稿生成分享封面、站点和 Android 图标。
+// 从 assets/brand 的彩色原稿生成分享封面、站点和 Android 图标。
 //
 // 为什么要位图：站点原本只有 favicon.svg，而百度、360、微信、QQ 这些平台不认 SVG
 // 图标，搜索结果和分享卡片里会是空白；分享链接也没有缩略图。
@@ -18,7 +18,6 @@ const PUBLIC = join(resolve(HERE, ".."), "public");
 
 const BRAND = resolve(HERE, "../../../assets/brand");
 const original = readFileSync(join(BRAND, "logo.png"));
-const monochrome = readFileSync(join(BRAND, "monochrome.svg"), "utf8");
 
 function iconHtml(size, svg) {
   return `<style>body{margin:0}svg{display:block;width:${size}px}</style>${svg}`;
@@ -95,12 +94,11 @@ writeFileSync(join(PUBLIC, "favicon.ico"), pngToIco(favicon32, 32));
 written.push("favicon-32.png (32×32)", "favicon.ico");
 
 // Android 自适应图标的 108 dp 画布中，中心 72 dp 用于桌面展示。
+// 只生成彩色前景；不使用系统单色主题图标。
 const drawable = resolve(HERE, "../../android/app/src/main/res/drawable-nodpi");
-for (const [kind, svg] of [["foreground", square], ["monochrome", monochrome]]) {
-  const html = iconHtml(288, svg) + "<style>body{padding:72px}</style>";
-  writeFileSync(join(drawable, "ic_launcher_" + kind + ".png"),
-    await shootHtml(html, 432, 432, true));
-}
-written.push("Android 自适应前景与单色图标 (432×432)");
+const foregroundHtml = iconHtml(288, square) + "<style>body{padding:72px}</style>";
+writeFileSync(join(drawable, "ic_launcher_foreground.png"),
+  await shootHtml(foregroundHtml, 432, 432, true));
+written.push("Android 自适应前景图标 (432×432)");
 await browser.close();
 console.log(`品牌图生成完成：\n  ${written.join("\n  ")}`);

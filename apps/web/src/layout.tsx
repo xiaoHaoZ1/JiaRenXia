@@ -31,7 +31,7 @@ const T = {
     contact: "联系邮箱：",
     qqGroupPre: "QQ 群：",
     footerNote:
-      "家人侠官方网站。家人侠的家庭资料只存在你自己的手机里。首页家庭照片为 AI 生成的示意图。",
+      "家人侠官方网站。家人侠的家庭资料只存在你自己的手机里。首页人物插画为 AI 生成的示意图。",
     donateLead:
       "家人侠完全免费。如果它帮你记住了家人的生日、或是陪长辈度过了一天，欢迎用微信扫码请作者喝杯咖啡。",
     donateAlt: "微信收款码：扫码打赏作者",
@@ -54,7 +54,7 @@ const T = {
     qqGroupPre: "QQ group: ",
     footerNote:
       "Official JiaRenXia website. Your family data lives only on your own phone. " +
-      "The family photo on the home page is AI-generated.",
+      "The family illustration on the home page is AI-generated.",
     donateLead:
       "JiaRenXia is completely free. If it helped you remember a birthday or kept an " +
       "elder company for a day, you can scan the WeChat QR code to buy the author a coffee.",
@@ -73,8 +73,20 @@ export function PublicLayout({ lang }: { lang: Lang }) {
   const t = T[lang];
   const to = (p: string) => localizedPath(lang, p);
   // 站内跳转时同步标题与搜索摘要（首屏的 head 由预渲染写好，这里只管后续切换），
-  // 并收起手机菜单：open 是本组件 state，key 只重建子树 DOM 不会重置它
-  useEffect(() => { applyHead(key); setOpen(false); }, [key]);
+  // 并收起手机菜单：open 是本组件 state，key 只重建子树 DOM 不会重置它。
+  // 带 #锚点的跳转在渲染后滚动到目标（浏览器首次解析时目标可能还没挂载）。
+  useEffect(() => {
+    applyHead(key);
+    setOpen(false);
+    if (loc.hash) {
+      const id = decodeURIComponent(loc.hash.slice(1));
+      const scroll = () => document.getElementById(id)?.scrollIntoView();
+      scroll();
+      const frame = requestAnimationFrame(scroll);
+      return () => cancelAnimationFrame(frame);
+    }
+    window.scrollTo(0, 0);
+  }, [key, loc.hash]);
   return (
     <LangContext.Provider value={lang}>
       <div key={key} className="site">

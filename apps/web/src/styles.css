@@ -95,7 +95,7 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   color: var(--text);
   text-decoration: none;
 }
-.brand img { width: 36px; height: 34px; }
+.brand img { width: 36px; height: 36px; border-radius: 8px; }
 .nav {
   display: flex;
   gap: 0.25em;
@@ -370,7 +370,7 @@ textarea { min-height: 7em; }
   justify-content: space-between;
 }
 .footer-brand { display: flex; align-items: center; gap: 0.8rem; }
-.footer-brand img { width: 40px; height: 38px; }
+.footer-brand img { width: 40px; height: 40px; border-radius: 9px; }
 .footer-brand strong { display: block; color: var(--text); font-size: 17px; letter-spacing: 0.04em; }
 /* 落款用楷体（系统有则用，没有回落到正文字体），只用在这一句上 */
 .footer-motto {
