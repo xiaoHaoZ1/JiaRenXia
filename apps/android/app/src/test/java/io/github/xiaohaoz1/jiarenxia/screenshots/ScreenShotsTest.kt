@@ -273,9 +273,10 @@ class ScreenShotsTest {
         // 右上文字入口（与家书一致的信息架构）：查找、添加均可点击
         composeRule.onNodeWithText("查找").assertHasClickAction()
         composeRule.onNodeWithText("添加").assertHasClickAction()
-        // 经典名单改为单列，头像后的姓名左缘应保持对齐。
+        // 至亲为两列卡片：同列姓名左缘对齐，左右两列并排。
         listOf(
-            listOf("杨建国", "李桂英", "李雪", "杨小雨", "李国强", "王秀兰", "陈美华")
+            listOf("杨建国", "李桂英", "杨小雨", "陈美华"),
+            listOf("王秀兰", "李雪", "李国强")
         ).forEach { column ->
             column.map { composeRule.onNodeWithText(it).getBoundsInRoot().left.value }
                 .zipWithNext { a, b ->
@@ -284,9 +285,12 @@ class ScreenShotsTest {
                     )
                 }
         }
+        val leftX = composeRule.onNodeWithText("杨建国").getBoundsInRoot().left.value
+        val rightX = composeRule.onNodeWithText("王秀兰").getBoundsInRoot().left.value
+        org.junit.Assert.assertTrue("左右两列并排", leftX < rightX)
     }
 
-    /** 「家书」家庭页：「杨家」标题+家字印、生日提示、至亲行式名单。 */
+    /** 「家书」家庭页：「杨家」标题+家字印、至亲两列头像卡片、家人生日资料。 */
     @Test
     @Config(qualifiers = "w412dp-h2400dp-xxhdpi")
     fun familyJiashu() = shot("family_home_js") {

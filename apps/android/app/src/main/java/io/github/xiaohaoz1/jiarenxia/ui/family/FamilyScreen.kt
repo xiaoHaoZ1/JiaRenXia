@@ -11,9 +11,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
@@ -55,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -73,7 +77,9 @@ import io.github.xiaohaoz1.jiarenxia.domain.FamilyHomeModel
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyHomeModelData
 import io.github.xiaohaoz1.jiarenxia.domain.FamilyTitle
 import io.github.xiaohaoz1.jiarenxia.domain.PersonOverview
+import io.github.xiaohaoz1.jiarenxia.domain.lunar.BirthdayMath
 import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarCalendar
+import io.github.xiaohaoz1.jiarenxia.domain.lunar.LunarFormat
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.EmptyState
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.JrxCard
 import io.github.xiaohaoz1.jiarenxia.ui.designsystem.PageHeader
@@ -206,6 +212,7 @@ fun FamilyContent(
 ) {
     val ov = st.overview
     val jiashu = LocalJrxStyle.current == JrxStyle.JIASHU
+    val largeFont = LocalDensity.current.fontScale > 1.15f
     // ViewModel 已在后台线程算好 home；截图/测试直接构造状态时按同一纯逻辑补算一次
     val home = remember(
         st.overview, st.favoriteIds, st.groupExpandedOverrides, st.coreShowAll, st.home
@@ -344,8 +351,52 @@ fun FamilyContent(
                             modifier = Modifier.padding(horizontal = if (jiashu) 24.dp else 16.dp)
                         )
                     }
-                    if (coreExpanded) {
-                        items(h.visibleCore, key = { "person:" + it.person.id }) { member(it, false) }
+                    if (coreExpanded && h.visibleCore.isNotEmpty()) {
+                        if (largeFont) {
+                            items(h.visibleCore, key = { "person:" + it.person.id }) { member(it, false) }
+                        } else {
+                            item(key = "core_card") {
+                                val horizontal = if (jiashu) 24.dp else 16.dp
+                                JrxCard(
+                                    Modifier.fillMaxWidth().padding(
+                                        start = horizontal, end = horizontal, top = 2.dp, bottom = 4.dp
+                                    )
+                                ) {
+                                    h.visibleCore.chunked(2).forEachIndexed { rowIndex, pair ->
+                                        if (rowIndex > 0) {
+                                            HorizontalDivider(
+                                                color = MaterialTheme.colorScheme.outlineVariant
+                                            )
+                                        }
+                                        Row(
+                                            Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                                        ) {
+                                            pair.forEachIndexed { index, person ->
+                                                if (index > 0) {
+                                                    Box(
+                                                        Modifier.width(1.dp).fillMaxHeight()
+                                                            .background(
+                                                                MaterialTheme.colorScheme.outlineVariant
+                                                            )
+                                                    )
+                                                }
+                                                val id = person.person.id
+                                                CoreMemberCell(
+                                                    o = person,
+                                                    st = st,
+                                                    lunar = lunar,
+                                                    jiashu = jiashu,
+                                                    onOpenPerson = { onOpenPerson(id) },
+                                                    onPin = { onSetFavorite(id, true) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if (h.canShowAllCore) item(key = "core:showAll") {
                             ShowAllCoreRow(jiashu, h.coreTotal, onShowAllCore)
                         }
@@ -628,7 +679,110 @@ private fun FavoriteToggleMenu(
     }
 }
 
-/** 两种主题共用名单，只展示人物资料。 */
+/** 名单副文案：已故、孕周/宝宝月龄优先，其次最近一次生日日期；只记称呼时补「待补充」。 */
+private fun memberStatusText(
+    o: PersonOverview,
+    st: FamilyUiState,
+    lunar: LunarCalendar
+): String? {
+    if (o.person.livingStatus == LivingStatus.DECEASED) return "已故"
+    val id = o.person.id
+    val age = st.pregnancyByPerson[id]?.let {
+        io.github.xiaohaoz1.jiarenxia.domain.pregnancy.PregnancyMath.familyShortText(it.dueDate, st.today)
+    } ?: BirthdayMath.resolveBirthDate(o.birthdays, lunar).date?.let {
+        io.github.xiaohaoz1.jiarenxia.domain.baby.BabyMath.ageText(it, st.today)
+    }
+    if (age != null) return age
+    val next = o.birthdays.mapNotNull { b ->
+        BirthdayMath.nextOccurrence(b, st.today, lunar)?.let { b to it }
+    }.minByOrNull { it.second }
+    val birthday = next?.let { (b, date) ->
+        LunarFormat.lunarShort(b) ?: "${date.monthValue}月${date.dayOfMonth}日"
+    }
+    return when {
+        birthday != null && o.titleOnly -> "$birthday · 待补充"
+        birthday != null -> birthday
+        o.titleOnly -> "待补充"
+        else -> null
+    }
+}
+
+private fun memberAvatarShape(jiashu: Boolean) =
+    if (jiashu) RoundedCornerShape(4.dp) else CircleShape
+
+/** 至亲两列卡片中的单格：头像 + 姓名/称谓 + 生日等资料小字。 */
+@Composable
+private fun CoreMemberCell(
+    o: PersonOverview,
+    st: FamilyUiState,
+    lunar: LunarCalendar,
+    jiashu: Boolean,
+    onOpenPerson: () -> Unit,
+    onPin: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val deceased = o.person.livingStatus == LivingStatus.DECEASED
+    val jrx = LocalJrxColors.current
+    val status = memberStatusText(o, st, lunar)
+    var menu by remember { mutableStateOf(false) }
+    Box(modifier.fillMaxHeight().heightIn(min = 72.dp)) {
+        Row(
+            modifier = Modifier.fillMaxSize()
+                .then(
+                    if (deceased) Modifier.clickable(onClick = onOpenPerson)
+                    else Modifier.combinedClickable(
+                        onClick = onOpenPerson, onLongClick = { menu = true }
+                    )
+                )
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PersonAvatar(
+                o.person.avatarPath, o.person.name, 34.dp,
+                ring = ringColorOf(o, st.overview?.byId.orEmpty()),
+                deceased = deceased,
+                shape = memberAvatarShape(jiashu)
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        o.person.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (deceased) jrx.deceased else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (o.displayTitle.isNotBlank() && o.displayTitle != o.person.name) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            o.displayTitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (status != null) {
+                    Text(
+                        status,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (deceased) jrx.deceased else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (!deceased) FavoriteToggleMenu(menu, false, { menu = false }, onPin)
+    }
+}
+
+/** 两种主题共用名单：头像 + 姓名/称谓 + 资料小字，保留拨号与长按常用。 */
 @Composable
 private fun DirectoryRow(
     o: PersonOverview,
@@ -643,40 +797,57 @@ private fun DirectoryRow(
     val deceased = o.person.livingStatus == LivingStatus.DECEASED
     val id = o.person.id
     val number = st.defaultNumbers[id]?.takeIf { !deceased && it.isNotBlank() }
-    val age = remember(o, st.today, st.pregnancyByPerson[id], lunar) {
-        if (deceased) null else st.pregnancyByPerson[id]?.let {
-            io.github.xiaohaoz1.jiarenxia.domain.pregnancy.PregnancyMath.familyShortText(it.dueDate, st.today)
-        } ?: io.github.xiaohaoz1.jiarenxia.domain.lunar.BirthdayMath.resolveBirthDate(o.birthdays, lunar)
-            .date?.let { io.github.xiaohaoz1.jiarenxia.domain.baby.BabyMath.ageText(it, st.today) }
-    }
+    val status = memberStatusText(o, st, lunar)
     val jrx = LocalJrxColors.current
     var menu by remember { mutableStateOf(false) }
     val inset = if (jiashu) 24.dp else 16.dp
     Column(Modifier.fillMaxWidth().padding(horizontal = inset)) {
         Box {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp)
                     .then(if (deceased) Modifier.clickable(onClick = onClick)
                         else Modifier.combinedClickable(onClick = onClick, onLongClick = { menu = true }))
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!jiashu) {
-                    PersonAvatar(o.person.avatarPath, o.person.name, 36.dp,
-                        ring = ringColorOf(o, st.overview?.byId.orEmpty()), deceased = deceased)
-                    Spacer(Modifier.width(12.dp))
-                }
+                PersonAvatar(
+                    o.person.avatarPath, o.person.name, 40.dp,
+                    ring = ringColorOf(o, st.overview?.byId.orEmpty()),
+                    deceased = deceased,
+                    shape = memberAvatarShape(jiashu)
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(o.person.name, style = MaterialTheme.typography.titleMedium,
-                        color = if (deceased) jrx.deceased else MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (o.displayTitle.isNotBlank() && o.displayTitle != o.person.name) {
-                        Text(o.displayTitle, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            o.person.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (deceased) jrx.deceased else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (o.displayTitle.isNotBlank() && o.displayTitle != o.person.name) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                o.displayTitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
-                    if (age != null) Text(age, style = MaterialTheme.typography.bodySmall)
-                    if (o.titleOnly) Text("待补充", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (status != null) {
+                        Text(
+                            status,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (deceased) jrx.deceased
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 1.dp)
+                        )
+                    }
                 }
                 if (number != null) {
                     IconButton(onClick = { onPhone(number) }) {
