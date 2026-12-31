@@ -57,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -508,8 +507,8 @@ private fun jiashuFamilySummary(st: FamilyUiState, home: FamilyHomeModelData): S
 }
 
 /**
- * 可折叠分组标题：标题 + 人数 + 箭头（轻量旋转动画），整行可点击；
- * 可选右侧动作（「常用家人」的「管理」）。已故分组使用更克制的次要字色。
+ * 可折叠分组标题：轻量字标（标题 + 人数 + 小箭头），不再用整条色块；
+ * 整行可点，可选右侧动作（「常用家人」的「管理」）。已故与嵌套分组用更克制的字色/字号。
  */
 @Composable
 private fun GroupHeader(
@@ -529,22 +528,14 @@ private fun GroupHeader(
         label = "familyGroupArrow"
     )
     val titleColor = if (deceased) MaterialTheme.colorScheme.onSurfaceVariant
-    else MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onBackground
     Row(
         modifier = modifier.fillMaxWidth()
-            .padding(top = if (nested) 4.dp else 16.dp, bottom = if (nested) 0.dp else 4.dp)
-            .background(
-                if (nested) Color.Transparent
-                else if (deceased) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                else MaterialTheme.colorScheme.primary.copy(alpha = if (jiashu) 0.09f else 0.075f),
-                RoundedCornerShape(if (jiashu) 4.dp else 12.dp)
-            )
-            .padding(horizontal = 12.dp)
-            .heightIn(min = 48.dp),
+            .padding(top = if (nested) 4.dp else 20.dp, bottom = if (nested) 0.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+            modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                 .semantics(mergeDescendants = true) {
                     stateDescription = if (expanded) "已展开" else "已折叠"
                 }
@@ -552,30 +543,39 @@ private fun GroupHeader(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title, style = if (nested) MaterialTheme.typography.labelLarge
-                        else MaterialTheme.typography.titleMedium,
-                    color = titleColor, fontWeight = if (nested) FontWeight.Medium else FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() }
-                )
-            }
-            Text(countLabel, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(6.dp))
+            Text(
+                title,
+                style = when {
+                    nested -> MaterialTheme.typography.labelLarge
+                    jiashu -> MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp, letterSpacing = 0.5.sp
+                    )
+                    else -> MaterialTheme.typography.titleMedium
+                },
+                color = titleColor,
+                fontWeight = if (nested) FontWeight.Medium else FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                countLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.weight(1f))
             Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = if (deceased) MaterialTheme.colorScheme.outline
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp).rotate(rotation)
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                modifier = Modifier.size(18.dp).rotate(rotation)
             )
         }
         if (actionLabel != null && onAction != null) {
             TextButton(
                 onClick = onAction,
                 contentPadding = PaddingValues(horizontal = 8.dp),
-                modifier = Modifier.heightIn(min = 48.dp)
+                modifier = Modifier.heightIn(min = 44.dp)
             ) {
                 Text(actionLabel, style = MaterialTheme.typography.labelLarge)
             }

@@ -57,7 +57,7 @@ class FamilyGroupingTest {
         val (others, byId) = fixture()
         val g = others.associate { it.person.id to FamilyGrouping.groupOf(it, byId) }
         assertEquals(FamilyGrouping.OtherGroup.SIBLINGS, g["bro"])
-        assertEquals(FamilyGrouping.OtherGroup.SIBLING_FAMILY, g["nephew"])
+        assertEquals(FamilyGrouping.OtherGroup.SIBLINGS, g["nephew"])
         assertEquals(FamilyGrouping.OtherGroup.PATERNAL, g["uncle"])
         assertEquals(FamilyGrouping.OtherGroup.MATERNAL, g["aunt"])
         assertEquals(FamilyGrouping.OtherGroup.SPOUSE_FAMILY, g["fil"])
@@ -86,7 +86,6 @@ class FamilyGroupingTest {
         assertEquals(
             listOf(
                 FamilyGrouping.OtherGroup.SIBLINGS,
-                FamilyGrouping.OtherGroup.SIBLING_FAMILY,
                 FamilyGrouping.OtherGroup.PATERNAL,
                 FamilyGrouping.OtherGroup.MATERNAL,
                 FamilyGrouping.OtherGroup.SPOUSE_FAMILY,
@@ -97,8 +96,8 @@ class FamilyGroupingTest {
         )
         // 未关联在最后
         assertEquals(listOf("stranger"), groups.last().second.map { it.person.id })
-        // 兄弟姐妹组内保持传入顺序（nephew 在 bro 之前传入，但分属不同组）
-        assertEquals(listOf("bro"), groups[0].second.map { it.person.id })
+        // 兄弟姐妹一家同组且保持传入顺序（nephew 在 bro 之前传入）
+        assertEquals(listOf("nephew", "bro"), groups[0].second.map { it.person.id })
     }
 
     @Test

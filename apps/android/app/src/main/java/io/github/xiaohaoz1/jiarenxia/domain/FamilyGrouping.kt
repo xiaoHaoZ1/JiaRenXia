@@ -13,13 +13,12 @@ object FamilyGrouping {
 
     /** 分组（展示顺序即枚举顺序）。 */
     enum class OtherGroup(val label: String) {
-        SIBLINGS("兄弟姐妹"),           // 第一步 SIBLING 且路径长度为 1
+        SIBLINGS("兄弟姐妹"),           // 第一步 SIBLING（含其配偶、子女等一家人）
         COUSINS("堂表兄弟姐妹"),         // 第一步 COUSIN（申报堂表亲，无真实路径）
-        SIBLING_FAMILY("兄弟姐妹的家庭"), // 第一步 SIBLING，路径更长
         PATERNAL("父系亲属"),           // 第一步 PARENT 到男性（父亲侧）
         MATERNAL("母系亲属"),           // 第一步 PARENT 到女性（母亲侧）
         SPOUSE_FAMILY("配偶的亲属"),     // 第一步 SPOUSE
-        CHILD_FAMILY("子女的家庭"),      // 第一步 CHILD
+        CHILD_FAMILY("子女及晚辈"),      // 第一步 CHILD（含子女配偶与孙辈）
         UNRELATED("未关联到我")          // kind == UNRELATED，兜底也放这里
     }
 
@@ -28,9 +27,7 @@ object FamilyGrouping {
         if (o.result.kind == KinshipKind.UNRELATED) return OtherGroup.UNRELATED
         val first = o.result.relationshipPath.firstOrNull() ?: return OtherGroup.UNRELATED
         return when (first.type) {
-            RelationshipType.SIBLING ->
-                if (o.result.relationshipPath.size == 1) OtherGroup.SIBLINGS
-                else OtherGroup.SIBLING_FAMILY
+            RelationshipType.SIBLING -> OtherGroup.SIBLINGS
             RelationshipType.PARENT -> {
                 val parent = byId[first.personId]?.person
                 if (parent?.gender == Gender.FEMALE) OtherGroup.MATERNAL
