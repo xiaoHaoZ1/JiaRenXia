@@ -143,7 +143,6 @@ class FamilyHomeShotsTest {
                 onOpenPerson = {},
                 onAddFamily = {},
                 onSearch = {},
-                onOpenGraph = {},
                 onDial = {}
             )
         }
@@ -160,7 +159,9 @@ class FamilyHomeShotsTest {
             FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview())
         ) {
             assertTexts("5 位家人", "至亲", "林建国", "管理常用家人")
-            assertNoTexts("故去的家人", "共 5 位家人 · 健在")
+            assertNoTexts(
+                "故去的家人", "共 5 位家人 · 健在", "家庭关系图", "共享与连接"
+            )
         }
     }
 
@@ -175,8 +176,9 @@ class FamilyHomeShotsTest {
         ) {
             assertTexts(
                 "共 55 位家人", "至亲", "查看全部至亲（", "故去的家人",
-                "管理常用家人", "共享与连接"
+                "管理常用家人"
             )
+            assertNoTexts("家庭关系图", "共享与连接")
             check(
                 composeRule.onAllNodes(hasText("常用家人")).fetchSemanticsNodes().isEmpty()
             ) { "未置顶时不应出现常用家人分区" }
@@ -215,7 +217,7 @@ class FamilyHomeShotsTest {
                 st = st,
                 lunar = FamilyHomeFixtures.lunar,
                 onOpenPerson = {}, onAddFamily = {}, onSearch = {},
-                onOpenGraph = {}, onDial = {}
+                onDial = {}
             )
         }
         assertTexts("常用家人", "管理", "苏晴")

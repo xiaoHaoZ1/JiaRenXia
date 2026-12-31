@@ -169,7 +169,7 @@ fun MainShell(
     onAppearance: () -> Unit = {},
     onModules: () -> Unit = {},
     onAbout: () -> Unit = {},
-    /** 家庭页「共享与连接」：分享、接收、碰一碰。 */
+    /** 工具页「共享与连接」：分享、接收、碰一碰。 */
     onShareConnect: () -> Unit = {},
     /** 家庭页「常用家人管理」入口。 */
     onManageFavorites: () -> Unit = {},
@@ -230,8 +230,6 @@ fun MainShell(
                     onOpenPerson = onOpenPerson,
                     onAddFamily = onAddFamily,
                     onSearch = onSearch,
-                    onOpenGraph = onOpenGraph,
-                    onShareConnect = onShareConnect,
                     onManageFavorites = onManageFavorites,
                     onGuardian = { selectTab("guardian") },
                 )

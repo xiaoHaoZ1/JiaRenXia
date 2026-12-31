@@ -19,7 +19,7 @@ const T = {
   zh: {
     h1: "帮助",
     intro: "给家里老人看的图文教程：每一屏都配了 App 里的样子，跟着点就行。还有搞不懂的地方，加 QQ 群问作者。",
-    shot1Alt: "家庭页截图：顶部是“杨家”和“查找”“添加”按钮，下面是家庭关系图、共享与连接入口，以及按“至亲”“兄弟姐妹”分组的家人名单，名字旁标着称谓",
+    shot1Alt: "家庭页截图：顶部是“杨家”和“查找”“添加”按钮，下面是按“至亲”“兄弟姐妹”分组的家人名单，名字旁标着称谓",
     sec1H: "一打开：家人都在这里",
     sec1P: "App 底下四个标签：家庭、家事、工具、我的。打开就是「家庭」，家里人都在这一屏，名字旁边的小框写着 TA 和你的关系。",
     sec1Steps: [
@@ -53,7 +53,7 @@ const T = {
     shareTaskFallback: "如果微信里找不到「其他应用」，可以先复制文字，再在家人侠的「家事 → 更多 → 粘贴消息记家事」里粘贴。",
     shot4Alt: "家庭关系图截图：一家人按辈分画在一张图上，红框标出“我”，每个名字下面写着称谓，顶部按钮可只看父系、母系或配偶一方",
     sec4H: "谁该叫什么，看图就明白",
-    sec4P: "家庭页里的「家庭关系图」入口，把一家人自动画在一张图上。",
+    sec4P: "工具页里的「家庭关系图」入口，把一家人自动画在一张图上。",
     sec4Steps: [
       "红框是「我」，名字下面写着称谓",
       "顶部按钮可以只看父系、母系或配偶一方",
@@ -78,7 +78,7 @@ const T = {
   en: {
     h1: "Help",
     intro: "An illustrated tutorial for family elders: every screen shows the real app — just follow along. Still stuck? Ask the author in the QQ group.",
-    shot1Alt: "Family tab screenshot: the family name with Search and Add buttons on top, then the family graph and sharing shortcuts, and family members grouped as close family and siblings, each with a kinship title next to the name",
+    shot1Alt: "Family tab screenshot: the family name with Search and Add buttons on top, and family members grouped as close family and siblings, each with a kinship title next to the name",
     sec1H: "On opening: the whole family is here",
     sec1P: "Four tabs at the bottom: Family, Matters, Tools, Me. It opens on \"Family\" — everyone lives on this screen, with a small tag next to each name showing how they're related to you.",
     sec1Steps: [
@@ -112,7 +112,7 @@ const T = {
     shareTaskFallback: "If you don’t see Other apps in WeChat, copy the text and paste it in JiaRenXia under Matters → More → Paste a message.",
     shot4Alt: "Family graph screenshot: the whole family laid out by generation with \"me\" outlined in red, a kinship title under each name, and buttons on top to show only the paternal, maternal or spouse's side",
     sec4H: "What to call everyone — the graph tells you",
-    sec4P: "The \"Family graph\" entry on the Family tab draws everyone automatically.",
+    sec4P: "The \"Family graph\" entry on the Tools tab draws everyone automatically.",
     sec4Steps: [
       "The red box is \"me\"; each name has its kinship title underneath",
       "The buttons on top can show only the paternal side, maternal side, or spouse's side",

@@ -11,11 +11,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,8 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
@@ -58,16 +54,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -96,17 +89,14 @@ import io.github.xiaohaoz1.jiarenxia.ui.theme.LocalJrxStyle
 import kotlinx.coroutines.launch
 
 /**
- * 家庭页：标题页头（搜索/添加）+ 顶部并排双入口（关系图 / 共享与连接）+
- * 分组名单仅显示家人资料和拨号入口。
+ * 家庭页：标题页头（搜索/添加）+ 分组名单。
+ * 关系图与共享统一从工具页进入，首页只展示家人资料和拨号入口。
  */
 @Composable
 fun FamilyScreen(
     onOpenPerson: (String) -> Unit,
     onAddFamily: () -> Unit,
     onSearch: () -> Unit,
-    onOpenGraph: () -> Unit,
-    /** 「共享与连接」：分享家庭档案、接收家人分享、碰一碰（2026-10-09 从「我的」搬来）。 */
-    onShareConnect: () -> Unit = {},
     /** 常用家人管理页入口。 */
     onManageFavorites: () -> Unit = {},
     onGuardian: () -> Unit = {},
@@ -148,8 +138,6 @@ fun FamilyScreen(
         onOpenPerson = onOpenPerson,
         onAddFamily = onAddFamily,
         onSearch = onSearch,
-        onOpenGraph = onOpenGraph,
-        onShareConnect = onShareConnect,
         onToggleGroup = viewModel::setGroupExpanded,
         onSetFavorite = viewModel::setFavorite,
         onShowAllCore = viewModel::showAllCore,
@@ -202,12 +190,9 @@ fun FamilyContent(
     onOpenPerson: (String) -> Unit,
     onAddFamily: () -> Unit,
     onSearch: () -> Unit,
-    onOpenGraph: () -> Unit,
     onDial: (String) -> Unit,
     /** 拨给家人（人、称谓/姓名、号码）：拨前记待提示，回来弹“联系上了吗”。 */
     onPersonDial: (Person, String, String) -> Unit = { _, _, n -> onDial(n) },
-    /** 「共享与连接」入口。 */
-    onShareConnect: () -> Unit = {},
     /** 展开/折叠某个首页分组（分组键见 FamilyHomeModel）。 */
     onToggleGroup: (String, Boolean) -> Unit = { _, _ -> },
     /** 设为/取消常用家人（personId, favorite）。 */
@@ -304,16 +289,7 @@ fun FamilyContent(
             ) {
                 if (ov == null) return@LazyColumn
 
-                // 2. 顶部并排双入口：家庭关系图 / 共享与连接（等宽等高、同层级）
-                if (ov.byId.size > 1) item(key = "quick_links") {
-                    HomeQuickLinks(
-                        jiashu = jiashu,
-                        onOpenGraph = onOpenGraph,
-                        onShareConnect = onShareConnect
-                    )
-                }
-
-                // 3. 本机守护只展示异常，保持独立入口。
+                // 2. 本机守护只展示异常，保持独立入口。
                 guardIssue?.let { issue ->
                     item(key = "guard_issue") {
                         TextButton(onClick = onGuardian, modifier = Modifier.fillMaxWidth()) {
@@ -445,133 +421,6 @@ fun FamilyContent(
         }
     }
 
-}
-
-/** 顶部并排双入口：家庭关系图 / 共享与连接（等宽等高、线性图标 + 文字、无副标题）。 */
-@Composable
-private fun HomeQuickLinks(
-    jiashu: Boolean,
-    onOpenGraph: () -> Unit,
-    onShareConnect: () -> Unit
-) {
-    if (jiashu) {
-        Column(Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                JiashuQuickCell(
-                    label = "家庭关系图",
-                    icon = Icons.Outlined.AccountTree,
-                    onClick = onOpenGraph,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
-                Box(
-                    Modifier.width(1.dp).fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
-                JiashuQuickCell(
-                    label = "共享与连接",
-                    icon = Icons.Outlined.Hub,
-                    onClick = onShareConnect,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                )
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
-    } else {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ClassicQuickTile(
-                label = "家庭关系图",
-                icon = Icons.Outlined.AccountTree,
-                onClick = onOpenGraph,
-                modifier = Modifier.weight(1f)
-            )
-            ClassicQuickTile(
-                label = "共享与连接",
-                icon = Icons.Outlined.Hub,
-                onClick = onShareConnect,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun JiashuQuickCell(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .semantics(mergeDescendants = true) {}
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            label,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun ClassicQuickTile(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp, MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
 }
 
 /** 家庭人数摘要：有已故家人时写「共 N 位家人 · 健在 M 位」，否则只写「N 位家人」。 */

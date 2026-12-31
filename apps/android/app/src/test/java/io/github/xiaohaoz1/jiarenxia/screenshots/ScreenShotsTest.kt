@@ -266,9 +266,10 @@ class ScreenShotsTest {
         "family_home",
         style = io.github.xiaohaoz1.jiarenxia.ui.theme.JrxStyle.CLASSIC
     ) {
-        FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {}, {})
+        FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {})
     }.also {
-        assertTexts("至亲", "家庭关系图", "共享与连接", "故去的家人", "管理常用家人")
+        assertTexts("至亲", "故去的家人", "管理常用家人")
+        assertNoTexts("家庭关系图", "共享与连接")
         // 右上文字入口（与家书一致的信息架构）：查找、添加均可点击
         composeRule.onNodeWithText("查找").assertHasClickAction()
         composeRule.onNodeWithText("添加").assertHasClickAction()
@@ -294,11 +295,12 @@ class ScreenShotsTest {
                 contactOverdue = mapOf("fil" to 23),
                 generationCount = 4,
             ),
-            Demo.lunar, {}, {}, {}, {}, {}
+            Demo.lunar, {}, {}, {}, {}
         )
     }.also {
         assertTexts("杨家", "共 18 位家人 · 健在 17 位 · 4代同堂", "至亲",
-            "家庭关系图", "共享与连接", "故去的家人", "管理常用家人")
+            "故去的家人", "管理常用家人")
+        assertNoTexts("家庭关系图", "共享与连接")
         composeRule.onNodeWithText("查找").assertHasClickAction()
         composeRule.onNodeWithText("添加").assertHasClickAction()
         // 家书页不再有经典版文案与旧「今日惦记」区块
@@ -310,7 +312,7 @@ class ScreenShotsTest {
     fun familyBirthdayToday() = shot("family_birthday_today") {
         FamilyContent(
             Demo.familyState(),
-            Demo.lunar, {}, {}, {}, {}, {}
+            Demo.lunar, {}, {}, {}, {}
         )
     }.also {
         assertNoTexts("今天生日")
@@ -2027,7 +2029,7 @@ class ScreenShotsTest {
     @Test
     @Config(qualifiers = "w412dp-h1400dp-xxhdpi")
     fun familyWithNav() = navShot("family_with_nav", "family") {
-        FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {}, {})
+        FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {})
     }.also { assertTexts("家庭", "家事", "我的", "至亲"); assertNoTexts("守护") }
 
     @Test
@@ -3660,7 +3662,7 @@ class ScreenShotsTest {
                 Demo.familyState().copy(
                     pregnancyByPerson = mapOf("wife" to preg)
                 ),
-                Demo.lunar, {}, {}, {}, {}, {}
+                Demo.lunar, {}, {}, {}, {}
             )
         }.also {
             assertTexts("孕 32 周 3 天")
@@ -3677,7 +3679,7 @@ class ScreenShotsTest {
                 Demo.familyState().copy(
                     pregnancyByPerson = mapOf("wife" to preg)
                 ),
-                Demo.lunar, {}, {}, {}, {}, {}
+                Demo.lunar, {}, {}, {}, {}
             )
         }.also {
             assertTexts("孕 32 周 3 天")
@@ -4418,7 +4420,7 @@ class ScreenShotsTest {
                     defaultNumbers = mapOf("me" to "13800138000"),
                     today = Demo.today
                 ),
-                Demo.lunar, {}, {}, {}, {}, {}
+                Demo.lunar, {}, {}, {}, {}
             )
         }.also {
             assertTexts("小宝", "出生第 18 天")
@@ -4435,7 +4437,7 @@ class ScreenShotsTest {
                     defaultNumbers = mapOf("me" to "13800138000"),
                     today = Demo.today
                 ),
-                Demo.lunar, {}, {}, {}, {}, {}
+                Demo.lunar, {}, {}, {}, {}
             )
         }.also {
             assertTexts("小宝", "出生第 18 天")

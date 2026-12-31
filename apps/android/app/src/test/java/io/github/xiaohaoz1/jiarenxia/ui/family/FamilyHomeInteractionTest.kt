@@ -45,7 +45,6 @@ class FamilyHomeInteractionTest {
         style: JrxStyle = JrxStyle.JIASHU,
         onOpenPerson: (String) -> Unit = {},
         onDial: (String) -> Unit = {},
-        onShareConnect: () -> Unit = {},
         guardIssue: String? = null,
         onGuardian: () -> Unit = {},
         onManage: () -> Unit = {}
@@ -60,9 +59,7 @@ class FamilyHomeInteractionTest {
                         onOpenPerson = onOpenPerson,
                         onAddFamily = {},
                         onSearch = {},
-                        onOpenGraph = {},
                         onDial = onDial,
-                        onShareConnect = onShareConnect,
                         onToggleGroup = { key, expanded ->
                             state.value = state.value.copy(
                                 groupExpandedOverrides =
@@ -284,60 +281,22 @@ class FamilyHomeInteractionTest {
     }
 
     @Test
-    fun 顶部双入口等宽等高同层级且共享与连接只出现一次() {
-        var graphClicks = 0
-        var shareClicks = 0
-        val st = FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview())
-        val state = mutableStateOf(st)
-        composeRule.setContent {
-            JiaRenXiaTheme {
-                Surface {
-                    FamilyContent(
-                        st = state.value,
-                        lunar = FamilyHomeFixtures.lunar,
-                        onOpenPerson = {},
-                        onAddFamily = {},
-                        onSearch = {},
-                        onOpenGraph = { graphClicks++ },
-                        onDial = {},
-                        onShareConnect = { shareClicks++ }
-                    )
-                }
-            }
-        }
+    fun 家书首页不再显示关系图和共享与连接快捷入口() {
+        setFamily(FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview()))
         waitIdle()
-        val graph = composeRule.onNodeWithText("家庭关系图").getBoundsInRoot()
-        val share = composeRule.onNodeWithText("共享与连接").getBoundsInRoot()
-        assertEquals(graph.top.value, share.top.value, 1f)
-        assertEquals(graph.bottom.value, share.bottom.value, 1f)
-        assertEquals(
-            (graph.right - graph.left).value,
-            (share.right - share.left).value, 1.5f
-        )
-        assertTrue((graph.bottom - graph.top).value >= 47f)
-        composeRule.onAllNodesWithText("共享与连接").assertCountEquals(1)
-        // 没有副标题
-        assertTrue(composeRule.onAllNodesWithText("分享家庭档案", substring = true)
-            .fetchSemanticsNodes().isEmpty())
-        composeRule.onNodeWithText("家庭关系图").performClick()
-        composeRule.onNodeWithText("共享与连接").performClick()
-        assertEquals(1, graphClicks)
-        assertEquals(1, shareClicks)
+        composeRule.onAllNodesWithText("家庭关系图").assertCountEquals(0)
+        composeRule.onAllNodesWithText("共享与连接").assertCountEquals(0)
     }
 
     @Test
-    fun 经典风格双入口同样并排等宽等高() {
-        val st = FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview())
-        setFamily(st, style = JrxStyle.CLASSIC)
-        waitIdle()
-        val graph = composeRule.onNodeWithText("家庭关系图").getBoundsInRoot()
-        val share = composeRule.onNodeWithText("共享与连接").getBoundsInRoot()
-        assertEquals(graph.top.value, share.top.value, 1f)
-        assertEquals(graph.bottom.value, share.bottom.value, 1f)
-        assertEquals(
-            (graph.right - graph.left).value,
-            (share.right - share.left).value, 1.5f
+    fun 经典风格首页不再显示关系图和共享与连接快捷入口() {
+        setFamily(
+            FamilyHomeFixtures.state(FamilyHomeFixtures.fivePersonOverview()),
+            style = JrxStyle.CLASSIC
         )
+        waitIdle()
+        composeRule.onAllNodesWithText("家庭关系图").assertCountEquals(0)
+        composeRule.onAllNodesWithText("共享与连接").assertCountEquals(0)
     }
 
     @Test

@@ -130,7 +130,7 @@ class ReadmeShotsTest {
         render(dark = false, route = "family") {
             FamilyContent(
                 Demo.familyState(publicSample = publicSample, aliveChinese = aliveChinese),
-                Demo.lunar, {}, {}, {}, {}, {}
+                Demo.lunar, {}, {}, {}, {}
             )
         }
         save(out, 540)
@@ -243,7 +243,7 @@ class ReadmeShotsTest {
     fun readmeHomeDark() {
         assume()
         render(dark = true, route = "family") {
-            FamilyContent(Demo.familyState(publicSample = true), Demo.lunar, {}, {}, {}, {}, {})
+            FamilyContent(Demo.familyState(publicSample = true), Demo.lunar, {}, {}, {}, {})
         }
         save(File("../../../docs/images/screenshot_home_dark.png"), 540)
     }
@@ -406,7 +406,7 @@ class ReadmeShotsTest {
         assume()
         for (fs in listOf(1.3f, 1.5f)) {
             fontShot("family_home", fs) {
-                FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {}, {})
+                FamilyContent(Demo.familyState(), Demo.lunar, {}, {}, {}, {})
             }
         }
     }
