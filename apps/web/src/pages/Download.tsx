@@ -3,9 +3,8 @@
 // 微信内不能直接下载安装包：显示提示条，所有安装包链接都拦成「请用浏览器打开」弹窗。
 
 import { useEffect, useState, type MouseEventHandler } from "react";
-import { Link } from "react-router";
 import { downloadSourceFromSearch, type WebDownloadSource } from "../downloadSource";
-import { useLang, useTo } from "../i18n";
+import { useLang } from "../i18n";
 import { APK_BETA, APK_DEMO, SITE } from "../site";
 import { SITE_URL } from "../seo";
 import {
@@ -65,14 +64,11 @@ const T = {
       "一部手机装朱棣，另一部装徐皇后。",
     downloadDemoGroom: "下载演示版 · 朱棣",
     downloadDemoBride: "下载演示版 · 徐皇后",
-    sourcePre: "家人侠和守护家人侠的源代码以 GPL-3.0 协议公开：",
+    sourcePre: "家人侠的源代码以 GPL-3.0 协议公开：",
     sourceJrx: "家人侠",
-    sourceShx: "守护家人侠",
     sourcePost: "。",
-    gxPre: "守护功能由独立应用「守护家人侠」提供（正式版，可在",
-    gxLink: "「守护家人侠」",
-    gxPost:
-      "页下载）。各家品牌手机对后台、自启动的限制不一样，装好守护家人侠后请先做一次「实机演练」走一遍流程，确认能响能拨，再放心交给它。",
+    gxNote:
+      "「本机守护」已内置在家人侠中，在「我的 → 本机守护」开启，无需另装其他应用；开启前请先完成一次「实机演练」，确认能响铃、能拨号。",
     free: "家人侠完全免费：所有功能，包括导出表格和高清关系图，不收取任何费用。",
   },
   en: {
@@ -130,16 +126,12 @@ const T = {
       "\"tap to become spouses\": install Zhu Di on one phone and Empress Xu on the other.",
     downloadDemoGroom: "Download demo · Zhu Di",
     downloadDemoBride: "Download demo · Empress Xu",
-    sourcePre: "The source code of JiaRenXia and FamilyGuardian is published under GPL-3.0: ",
+    sourcePre: "The source code of JiaRenXia is published under GPL-3.0: ",
     sourceJrx: "JiaRenXia",
-    sourceShx: "FamilyGuardian",
     sourcePost: ".",
-    gxPre: "The guardian feature lives in a separate app, FamilyGuardian (stable release — get it on the ",
-    gxLink: "FamilyGuardian",
-    gxPost:
-      " page). Phone brands restrict background work and auto-start differently, so after " +
-      "installing please run the built-in live drill once to confirm it can ring and dial " +
-      "before relying on it.",
+    gxNote:
+      "The local guardian feature is built into JiaRenXia (Me → Local guardian), with no separate app needed. " +
+      "Run the built-in live drill once to confirm it can ring and dial before relying on it.",
     free: "JiaRenXia is completely free: every feature, including spreadsheet export and HD family graph images, costs nothing.",
   },
 } as const;
@@ -151,7 +143,6 @@ export default function Download() {
   const [wxOpen, setWxOpen] = useState(false);
   const lang = useLang();
   const t = T[lang];
-  const to = useTo();
   const inWeChat = useInWeChat();
   useEffect(() => {
     setDownloadSource(downloadSourceFromSearch(window.location.search));
@@ -319,13 +310,9 @@ export default function Download() {
       <p className="muted">
         {t.sourcePre}
         <a href={SITE.sourceUrl} target="_blank" rel="noopener">{t.sourceJrx}</a>
-        {lang === "en" ? ", " : "、"}
-        <a href={SITE.guardianSourceUrl} target="_blank" rel="noopener">{t.sourceShx}</a>
         {t.sourcePost}
       </p>
-      <p className="muted">
-        {t.gxPre}<Link to={to("/shouhuxia")}>{t.gxLink}</Link>{t.gxPost}
-      </p>
+      <p className="muted">{t.gxNote}</p>
       <p className="muted">{t.free}</p>
 
       {wxOpen && <WeChatModal onClose={() => setWxOpen(false)} />}

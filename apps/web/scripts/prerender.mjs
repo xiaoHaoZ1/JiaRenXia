@@ -22,7 +22,7 @@ if (!existsSync(entry)) {
   process.exit(1);
 }
 const {
-  render, OG_IMAGE, SITE_NAME, SITE_URL, SITE, SHOUHUXIA, APK_BETA, APK_DEMO,
+  render, OG_IMAGE, SITE_NAME, SITE_URL, SITE, APK_BETA, APK_DEMO,
   allIndexablePaths, canonicalFor, hreflangFor, isIndexable, jsonLdFor, langOf, seoFor,
 } = await import(pathToFileURL(entry).href);
 
@@ -170,10 +170,12 @@ written.push(
     "_redirects",
     [
       "/jiarenxia.apk " + SITE.apkDownloadUrl + "?src=legacy 302",
-      `/${SHOUHUXIA.id}.apk ${SHOUHUXIA.file}?src=legacy 302`,
-      // 旧「小侠家族」页地址 → 守护家人侠单品页（旧链接与旧二维码仍可用）
-      "/extensions /shouhuxia 301",
-      "/en/extensions /en/shouhuxia 301",
+      "/shouhuxia.apk " + SITE.apkDownloadUrl + "?src=legacy 302",
+      // 守护功能已集中在家人侠 App，旧的守护家人侠页面与下载地址回到首页 / 主安装包
+      "/shouhuxia / 301",
+      "/en/shouhuxia /en 301",
+      "/extensions / 301",
+      "/en/extensions /en 301",
       "",
     ].join("\n")
   )

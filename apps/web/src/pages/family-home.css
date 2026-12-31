@@ -785,31 +785,6 @@ html[lang="zh-CN"] .family-home .family-intro-reveal h1 .h1-line { white-space: 
 
 .family-cta-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.family-guardian {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
-  padding: 12px 18px 12px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  background: transparent;
-  color: #f5f5f7;
-  text-decoration: none;
-  transition: border-color 0.18s ease, background 0.18s ease;
-}
-
-.family-guardian:hover { border-color: rgba(255, 255, 255, 0.32); background: rgba(255, 255, 255, 0.04); }
-.family-guardian img { flex: none; border-radius: 11px; background: #f9c147; }
-.family-guardian strong,
-.family-guardian small { display: block; }
-.family-guardian strong { font-size: 16px; letter-spacing: 0.02em; }
-.family-guardian small { color: #a1a1a6; font-size: 14px; }
-.family-guardian > svg { flex: none; margin-left: 4px; color: #8e8e93; }
-.family-guardian:hover strong { color: #ffd04c; }
-
 /* ---------- 窄屏 ---------- */
 @media (max-width: 900px) {
   .family-story-inner { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -854,7 +829,6 @@ html[lang="zh-CN"] .family-home .family-intro-reveal h1 .h1-line { white-space: 
   .family-value { border-left: none; padding: 0; }
   .family-value + .family-value { padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.09); }
   .family-cta { border-radius: 22px; padding-inline: 18px; }
-  .family-guardian { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -865,6 +839,5 @@ html[lang="zh-CN"] .family-home .family-intro-reveal h1 .h1-line { white-space: 
   .family-story-step,
   .family-story-phone img,
   .family-story-bars span,
-  .family-home .family-home-download.btn svg,
-  .family-guardian { transition: none; }
+  .family-home .family-home-download.btn svg { transition: none; }
 }

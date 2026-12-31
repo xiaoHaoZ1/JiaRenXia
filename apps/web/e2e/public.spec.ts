@@ -19,7 +19,6 @@ test("公共页面与导航", async ({ page }, testInfo) => {
 
   for (const [path, heading] of [
     ["/download", "下载"],
-    ["/shouhuxia", /它会替/],
     ["/help", "帮助"],
     ["/privacy", "隐私政策"],
     ["/terms", "用户协议"],
@@ -274,12 +273,6 @@ test("微信内打开：提示条 + 拦截下载弹窗", async ({ browser }) => 
     await expect(page).toHaveURL(/\/download$/);
     await dialog.getByRole("button", { name: "知道了" }).click();
     await expect(dialog).toBeHidden();
-
-    // 守护家人侠页下载卡同样拦截
-    await page.goto("/shouhuxia");
-    await page.locator("#dl a[href*='dl.jiarenxia.com']").click();
-    await expect(dialog).toBeVisible();
-    await expect(page).toHaveURL(/\/shouhuxia$/);
   } finally {
     await context.close();
   }
@@ -332,7 +325,7 @@ test("首页大标题两行各自单行不折行", async ({ page }) => {
 });
 
 test("安装包链接全部带 nofollow", async ({ page }) => {
-  for (const path of ["/download", "/shouhuxia"] as const) {
+  for (const path of ["/download"] as const) {
     await page.goto(path);
     const links = page.locator("a[href*='dl.jiarenxia.com']");
     const n = await links.count();

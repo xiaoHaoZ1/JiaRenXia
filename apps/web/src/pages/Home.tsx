@@ -7,7 +7,6 @@ import { useLang, useTo } from "../i18n";
 import affairsShot from "../assets/shots/affairs.png";
 import graphShot from "../assets/shots/graph.png";
 import homeShot from "../assets/shots/home.png";
-import shouhuxiaIcon from "../assets/shouhuxia-icon.png";
 import "./family-home.css";
 
 const copy = {
@@ -51,8 +50,6 @@ const copy = {
     policy: "查看隐私政策",
     ctaTitle: "把家里的事，交给家人侠记着",
     ctaLead: "安卓 8.0 及以上 · 免费 · 无广告 · 不用注册",
-    guardian: "独立应用 · 守护家人侠",
-    guardianText: "为独居长辈设置手机久未使用提醒",
   },
   en: {
     kicker: "JiaRenXia · Family care notebook",
@@ -94,8 +91,6 @@ const copy = {
     policy: "Read the privacy policy",
     ctaTitle: "Let JiaRenXia remember for you",
     ctaLead: "Android 8.0+ · Free · No ads · No sign-up",
-    guardian: "Separate app · FamilyGuardian",
-    guardianText: "Set up inactivity alerts for a loved one who lives alone",
   },
 } as const;
 
@@ -505,18 +500,9 @@ export default function Home() {
           <Link className="btn btn-primary family-home-download" to={to("/download")}>
             {download}<Icon name="arrowRight" size={19} />
           </Link>
-          <a className="family-cta-link" href={to("/help")}>{t.help}</a>
+          <Link className="family-cta-link" to={to("/help")}>{t.help}</Link>
         </div>
       </section>
-
-      <Link className="family-guardian" to={to("/shouhuxia")}>
-        <img src={shouhuxiaIcon} alt="" width={46} height={46} loading="lazy" />
-        <span>
-          <strong>{t.guardian}</strong>
-          <small>{t.guardianText}</small>
-        </span>
-        <Icon name="arrowRight" size={18} />
-      </Link>
     </div>
   );
 }

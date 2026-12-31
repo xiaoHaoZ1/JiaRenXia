@@ -51,15 +51,6 @@ export const PAGES: Record<string, PageSeo> = {
     priority: "0.9",
     changefreq: "weekly",
   },
-  "/shouhuxia": {
-    title: "守护家人侠 — 手机太久没人动，它会替你喊家里人",
-    description:
-      "守护家人侠是给独居长辈手机用的免费安卓应用：锁屏太久没人用，先响铃请对方确认，" +
-      "没人应答就群发短信、按顺序拨打紧急联系人，还能每天发一条平安短信。" +
-      "不联网、不注册，设置只存在这台手机里。",
-    priority: "0.7",
-    changefreq: "monthly",
-  },
   "/help": {
     title: "使用帮助 - 家人侠",
     description:
@@ -103,15 +94,6 @@ export const PAGES_EN: Record<string, PageSeo> = {
       "verification. Requires Android 8.0+. Completely free, no ads, no in-app purchases, no sign-up.",
     priority: "0.9",
     changefreq: "weekly",
-  },
-  "/shouhuxia": {
-    title: "FamilyGuardian — calls you when an elder's phone sits still too long",
-    description:
-      "FamilyGuardian is a free Android app for an elder who lives alone: if the phone stays untouched " +
-      "too long after lock, it rings to ask for confirmation; with no answer it texts all emergency " +
-      "contacts and dials them in order, plus an optional daily check-in text. Offline, no sign-up.",
-    priority: "0.7",
-    changefreq: "monthly",
   },
   "/help": {
     title: "User guide - JiaRenXia",
