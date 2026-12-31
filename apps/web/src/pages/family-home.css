@@ -1,9 +1,9 @@
 .family-home {
-  --family-ink: #203e36;
-  --family-muted: #54635a;
+  --family-ink: #19254a;
+  --family-muted: #505c74;
   display: grid;
   gap: clamp(48px, 7vw, 96px);
-  padding-block: clamp(28px, 5vw, 64px) 16px;
+  padding-bottom: 16px;
 }
 
 .family-home-hero {
@@ -39,15 +39,6 @@
   row-gap: 4px;
 }
 
-.family-home-actions .btn {
-  min-height: 48px;
-  padding-inline: 18px;
-  background: var(--family-ink);
-  border-color: var(--family-ink);
-  border-radius: 10px;
-}
-
-.family-home-actions .btn:hover { background: #33574b; }
 .family-home-guide,
 .family-home-privacy a {
   display: inline-flex;
@@ -61,43 +52,101 @@
 
 .family-home-intro .family-home-system { margin: 12px 0 0; font-size: 14px; }
 
-.family-home-preview {
+.site-main:has(.family-home) { padding-top:0; overflow:visible; }
+.site:has(.family-home) { overflow-x:clip; background:#f5f6fb; }
+.site:has(.family-home) .site-header {
+  --bg:#0c1126;
+  --text:#f6f7ff;
+  --text-2:#c3cbe2;
+  --border:#ffffff22;
+  --primary-bg:#283453;
+  --on-primary-bg:white;
+  --seal:#ffac90;
+  --card:#253250;
+  background:#0c1126;
+}
+.site:has(.family-home) .theme-switch button.on { background:#293554; color:white; }
+@keyframes starlight { 50% { opacity:.2; } }
+@media (prefers-reduced-motion:no-preference) {
+  .constellation > svg > circle:nth-child(7n) { animation:starlight 4s ease-in-out infinite; }
+  .constellation > svg > circle:nth-child(14n) { animation-delay:-2s; }
+}
+.family-home-hero {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 1.18;
-  min-width: 0;
-  overflow: hidden;
-  background: #e6ded1;
-  border-radius: 24px;
+  padding-block: clamp(40px,5vw,76px);
+  --family-ink: white;
+  --family-muted: #c5cee6;
 }
-
-.family-home-photo {
+.family-home-hero::before {
+  content: "";
   position: absolute;
-  inset: 0 auto auto 0;
-  display: block;
-  width: 88%;
-  height: 86%;
-  object-fit: cover;
-  object-position: center;
-  border-radius: 0 0 24px 0;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 36% 66% at 75% 48%, #623f66, transparent 65%),
+    radial-gradient(circle at 76% 45%, #213878, #101731 45%, #0c1126);
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
 }
-
-.family-home-phone {
-  position: absolute;
-  right: 5%;
-  top: 32%;
-  width: 35%;
-  padding: 5px;
-  background: #20332d;
-  border-radius: clamp(12px, 2vw, 23px);
-  box-shadow: 0 12px 30px #1f211d58;
+.orbit-label { color:#ffb69f; letter-spacing:.21em; font: bold 14px monospace; margin-bottom:24px; }
+.orbit-label::before { content:""; display:inline-block; width:32px; border-top:2px solid; vertical-align:middle; margin-right:12px; }
+.family-home-intro .h1-line:last-child { color:#ffb49a; }
+.family-home-actions .btn.btn-primary {
+  min-height: 48px;
+  color:#261323; background:#ffac90; border:none; border-radius:30px; padding-inline:24px;
 }
-
-.family-home-phone img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: clamp(8px, 1.5vw, 17px);
+.family-home-actions .btn.btn-primary:hover { background:#ffcbb5; }
+.constellation {
+  position:relative;
+  aspect-ratio:500/440;
+  width:100%;
+  max-width:590px;
+  margin:0 auto 28px;
+  color:white;
+}
+.constellation > svg { width:100%; display:block; }
+.constellation > img, .constellation button {
+  position:absolute;
+  transform:translate(-50%,-50%);
+}
+.constellation > img {
+  top:44%; left:50%; width:17%; border-radius:24%;
+  box-shadow:0 0 46px #ff816b84, 0 0 90px #ec679844;
+}
+.constellation button {
+  display:grid;
+  justify-items:center;
+  min-width:44px;
+  width:13%;
+  padding:0;
+  border:0;
+  background:none;
+  color:white;
+  font-size:14px;
+  cursor:pointer;
+  line-height:24px;
+  margin-top:12px;
+  text-shadow:0 1px 4px #101731;
+}
+.constellation button svg {
+  width:100%;
+  border-radius:50%;
+  box-shadow:0 0 0 4px #ffffff24;
+  transition:transform .25s;
+}
+.constellation button:hover svg { transform:scale(1.08); }
+.constellation [aria-pressed=true] svg {
+  box-shadow:0 0 0 3px #141c3e,0 0 0 5px #ffbd8d,0 0 32px #ff996caa;
+}
+.constellation output {
+  position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:max-content; max-width:100%; text-align:center;
+  border-radius:24px; border:1px solid #ffffff30; background:#ffffff0f;
+  padding:9px 16px; font-size:clamp(13px,1.2vw,16px);
+}
+.constellation b { color:#ffbd98; margin-right:12px; }
+@media (prefers-reduced-motion: reduce) {
+  .constellation button svg { transition:none; }
 }
 
 .family-home h2 {
@@ -117,9 +166,9 @@
 
 .family-home-scene {
   padding: clamp(18px, 2.2vw, 28px);
-  border: 1px solid #e8e0d6;
+  border: 1px solid #dce2f1;
   border-radius: 16px;
-  background: #fffdfa;
+  background: #ffffff;
 }
 
 .family-home-example {
@@ -146,7 +195,7 @@
   align-items: center;
   gap: 18px;
   padding: clamp(19px, 3vw, 36px);
-  background: #e7ede4;
+  background: #e7ecfa;
   border-radius: 18px;
 }
 
@@ -180,7 +229,8 @@
 
 @media (max-width: 760px) {
   .family-home-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .family-home-preview { aspect-ratio: 1.24; }
+  .family-home-hero::before { background:radial-gradient(circle at 50% 75%,#513b69,#182954 24%,#0c1126 60%); }
+  .orbit-label { margin-bottom:16px; }
   .family-home .family-home-intro h1 { font-size: clamp(30px, 7.2vw, 49px); }
   .family-home-intro p { margin-block: 14px 18px; }
   .family-home-scene-grid { grid-template-columns: minmax(0, 1fr); }
@@ -190,4 +240,17 @@
     gap: 8px 12px;
   }
   .family-home-privacy a { grid-column: 2; margin: 0; }
+}
+/* 窄屏上给较长的提醒留出独立的空间，避免遮住爸爸的名字。 */
+@media (max-width: 380px), (min-width: 761px) and (max-width: 820px) {
+  .constellation { margin-bottom:76px; }
+  .constellation output { bottom:-34px; }
+  .constellation small { margin-top:34px; }
+}
+.constellation small {
+  position:absolute;
+  top:calc(100% + 8px);
+  width:100%;
+  text-align:center;
+  color:#bdc6dc;
 }

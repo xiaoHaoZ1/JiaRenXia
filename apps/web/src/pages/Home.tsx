@@ -2,9 +2,7 @@ import { Link } from "react-router";
 import { Icon } from "../icons";
 import { SITE } from "../site";
 import { useLang, useTo } from "../i18n";
-import affairsShot from "../assets/shots/affairs.png";
-import heroFamily from "../assets/photos/hero-family-1200.webp";
-import heroFamilySmall from "../assets/photos/hero-family-760.webp";
+import { useState } from "react";
 import shouhuxiaIcon from "../assets/shouhuxia-icon.png";
 import "./family-home.css";
 
@@ -16,8 +14,6 @@ const copy = {
     unreleased: "查看安卓版",
     help: "查看使用指南",
     system: "Android 8.0 及以上",
-    familyAlt: "一家三代人坐在客厅合影",
-    screenshotAlt: "家人侠的家事页面，列出联系家人、农历生日和家庭待办",
     scenes: "日常用得上的三件事",
     call: ["每周给爷爷打个电话", "选一个联系周期。到期提醒你，打完记一次，下次从这天算。", "上次联系 · 7 天前"],
     birthday: ["农历生日也记得住", "记下奶奶的农历生日，每年按当年的日期提醒，提前准备一句祝福。", "奶奶 · 农历八月十五"],
@@ -36,8 +32,6 @@ const copy = {
     unreleased: "View Android download",
     help: "Read the user guide",
     system: "Android 8.0 or later",
-    familyAlt: "Three generations of a family together in their living room",
-    screenshotAlt: "The JiaRenXia timeline shows family check-ins, lunar birthdays, and to-dos",
     scenes: "Three ways to use it every day",
     call: ["Call Grandpa every week", "Choose how often to check in. When you log a call, the next reminder is counted from that day.", "Last call · 7 days ago"],
     birthday: ["Remember lunar birthdays", "Save Grandma's lunar birthday once and get a reminder on the right day every year.", "Grandma · Lunar Aug 15"],
@@ -50,6 +44,62 @@ const copy = {
     guardianText: "Set up inactivity alerts for a loved one who lives alone",
   },
 } as const;
+
+const family = [
+  ["爷爷", "Grandpa", "今晚打个电话，问问菜园收成", "Call about the garden tonight", 22, 26, "#99dada"],
+  ["奶奶", "Grandma", "农历八月十五，记得订蛋糕", "Order a cake for lunar Aug 15", 64, 14, "#ffbc91"],
+  ["妈妈", "Mom", "周六回家，陪她一起包饺子", "Make dumplings together on Saturday", 84, 52, "#ffabae"],
+  ["爸爸", "Dad", "周日早上，一起去钓鱼", "Go fishing on Sunday morning", 45, 72, "#acb9ff"],
+  ["妹妹", "Sis", "明天下午，去车站接她", "Meet her train tomorrow afternoon", 12, 61, "#ffda82"],
+] as const;
+
+/** 用合成示例演示每位家人的提醒。 */
+function Constellation() {
+  const zh = useLang() === "zh";
+  const [active, select] = useState(0);
+  const person = family[active];
+  return <div className="constellation">
+    <svg viewBox="0 0 500 440" aria-hidden="true">
+      {Array.from({ length: 110 }, (_, i) =>
+        <circle key={i} cx={(i * 137) % 500} cy={(i * i * 41) % 430}
+          r={i % 7 === 0 ? 1.8 : .8} fill="#c3ddff" opacity={.2 + i % 6 / 8} />)}
+      <g fill="none" stroke="#aacbff" strokeOpacity=".32" transform="rotate(-17 250 194)">
+        <ellipse cx="250" cy="194" rx="245" ry="112"/>
+        <ellipse cx="250" cy="194" rx="218" ry="167" strokeDasharray="3 6"/>
+        <ellipse cx="250" cy="194" rx="120" ry="90"/>
+        <circle cx="250" cy="194" r="66"/>
+      </g>
+      {family.map(([,name,,,x,y], i) =>
+        <line key={name} x1="250" y1="194" x2={5*x} y2={4.4*y}
+          stroke={active === i ? "#ffbb92" : "#99caff55"} strokeWidth={active === i ? 2 : 1}/>)}
+    </svg>
+    <img src="/favicon.svg" alt="" />
+    {family.map(([label,name,,,x,y,color], i) => {
+      const hair = i < 2 ? "#eef0fc" : "#312839";
+      return <button key={name} aria-pressed={i === active} onClick={() => select(i)}
+        style={{left: x+"%",top: y+"%"}}>
+        <svg viewBox="0 0 64 64" aria-hidden="true" style={{background:color}}>
+          {i === 1 && <circle cx="33" cy="10" r="10" fill={hair}/>}
+          {i === 2 && <rect x="9" y="9" width="46" height="50" rx="22" fill={hair}/>}
+          {i === 4 && [11,53].map(cx => <circle key={cx} cx={cx} cy="24" r="10" fill={hair}/>)}
+          <circle cx="32" cy="73" r="24" fill={["#375486","#bd4664","#f56a45","#314766","#fff"][i]}/>
+          <rect x="13" y="12" width="38" height="40" rx="18" fill="#ffcea7"/>
+          <path fill={hair} d={i === 0 ? "M12 32Q8 6 32 8T52 32Q43 6 23 18Z" :
+            i === 4 ? "M11 31Q10 7 32 7T53 31L40 25L38 19L35 26H15Z" :
+            "M11 34Q5 9 25 9Q55 1 53 34Q42 29 36 18Q27 28 11 29"}/>
+          <g stroke="#443344" fill="none" strokeLinecap="round">
+            <path strokeWidth="3" d="M24 33v2m16-2v2"/>
+            <path strokeWidth="2" d="M28 42q4 4 8 0"/>
+            {(i===0 || i===3) && <path strokeWidth="1.6" d="M30 34a6 6 0 1 1 0-.1h4a6 6 0 1 1 0 .1"/>}
+          </g>
+        </svg>
+        {zh ? label : name}
+      </button>;
+    })}
+    <output><b>{person[zh ? 0 : 1]}</b>{person[zh ? 2 : 3]}</output>
+    <small>{zh ? "点一点头像，看看家人的提醒示例" : "Choose a face to explore sample reminders"}</small>
+  </div>;
+}
 
 export default function Home() {
   const lang = useLang();
@@ -66,6 +116,7 @@ export default function Home() {
     <div className="family-home">
       <section className="family-home-hero" aria-labelledby="family-home-title">
         <div className="family-home-intro">
+          <div className="orbit-label">JIARENXIA.COM</div>
           <h1 id="family-home-title">
             <span className="h1-line">{t.title[0]}</span>
             <span className="h1-line">{t.title[1]}</span>
@@ -79,15 +130,7 @@ export default function Home() {
           </div>
           <p className="family-home-system">{t.system}</p>
         </div>
-        <div className="family-home-preview">
-          <img className="family-home-photo" src={heroFamily}
-            srcSet={`${heroFamilySmall} 760w, ${heroFamily} 1200w`}
-            sizes="(max-width: 760px) 90vw, 600px" width={1200} height={800}
-            alt={t.familyAlt} fetchPriority="high" />
-          <div className="family-home-phone">
-            <img src={affairsShot} width={540} height={1200} alt={t.screenshotAlt} />
-          </div>
-        </div>
+        <Constellation />
       </section>
 
       <section className="family-home-scenes" aria-labelledby="family-home-scenes-title">
